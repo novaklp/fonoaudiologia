@@ -1,0 +1,33 @@
+<?php
+
+use App\Http\Middleware\EnsureActive;
+use App\Livewire;
+use App\Models\AuditoriaLog;
+use App\Models\Usuario;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => redirect(Usuario::exists() ? '/inicio' : '/configuracion-inicial'));
+Route::middleware('guest')->group(function () {
+    Route::get('/ingresar', Livewire\Login::class)->name('login');
+    Route::get('/configuracion-inicial', Livewire\Setup::class)->name('setup');
+});
+Route::middleware(['auth', EnsureActive::class])->group(function () {
+    Route::view('/inicio', 'dashboard')->name('dashboard');
+    Route::get('/gestion/{kind}', Livewire\Catalog::class)->where('kind', 'clinicas|obras-sociales|resoluciones|usuarios')->name('catalog');
+    Route::get('/configuracion', Livewire\Settings::class)->name('settings');
+    Route::get('/auditoria', function () {
+        Gate::authorize('administrar');
+
+        return view('audit', ['logs' => AuditoriaLog::orderByDesc('aud_id')->paginate(25)]);
+    })->name('audit');
+    Route::post('/salir', function (Request $request) {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/ingresar');
+    })->name('logout');
+});

@@ -1,0 +1,116 @@
+ctuá como Ingeniero de Software Principal y Arquitecto Full-Stack especializado en Laravel 11, MySQL 8 y sistemas contables/clínicos de alta integridad.
+
+Tu misión es diseñar, construir, testear y dejar 100% operativo un Sistema Web de Gestión Integral, Facturación ARCA, Conciliación Bancaria, Liquidación de Comisiones, Auditoría Documental y Reportes para un consultorio de Fonoaudiología (Lic. María Florencia Guzmán — M.P. 6835, administrado por Iván Novak).
+
+================================================================================
+1. RESTRICCIONES DE ENTORNO Y STACK TECNOLÓGICO (SIN DOCKER)
+================================================================================
+- **PROHIBIDO USAR DOCKER / SAIL:** el entorno de desarrollo y ejecución debe ser nativo y liviano (PHP 8.3+, Composer, MySQL 8.0+, Node.js + Vite, compatible directamente con Laragon / Apache / Nginx / `php artisan serve`).
+- **Backend:** Laravel 11 con arquitectura por capas limpia (`Controllers` / `Livewire Components` delgados -> `FormRequests` -> `Services` transaccionales -> `Models` -> `Policies`).
+- **Base de Datos:** MySQL 8.0 (motor InnoDB, charset `utf8mb4_unicode_ci`). Todos los importes monetarios y porcentajes deben usar `DECIMAL(12,2)` y `DECIMAL(5,2)` respectivamente (NUNCA `FLOAT` ni `DOUBLE`).
+- **Frontend Mobile-First (PWA):** Tailwind CSS + Livewire 3 + Alpine.js. Diseño 100% adaptable a celular y escritorio:
+  - En escritorio: sidebar lateral colapsable y tablas de alta densidad.
+  - En celular: barra de navegación inferior fija (Bottom Nav: Inicio, Pacientes, Facturas, Cobros, Comisiones), formularios táctiles rápidos y transformación automática de tablas en tarjetas (cards) legibles sin desbordes horizontales.
+  - Soporte PWA (`manifest.json` + íconos) para instalar como app en el teléfono.
+- **Paquetes obligatorios:**
+  - `spatie/laravel-medialibrary` (gestión de adjuntos: PDFs ARCA, planillas de asistencia firmadas, capturas de transferencias, recibos de cobro, hojas manuscritas de clínicas).
+  - `barryvdh/laravel-dompdf` o `spatie/laravel-pdf` (reportes PDF horizontales A4 Landscape).
+  - `maatwebsite/excel` (Libro Maestro Excel multi-hoja con fórmulas reales).
+  - `laravel/breeze` (Livewire) para autenticación y roles (`admin`, `profesional`).
+
+================================================================================
+2. OBJETIVOS, ALCANCE FUNCIONAL Y MÓDULO DE CONFIGURACIÓN
+================================================================================
+El sistema debe centralizar, automatizar y auditar el ciclo completo mes a mes:
+
+A. **Módulo de Configuración y Parametrización Global (`configuraciones`):**
+   - Datos fiscales y profesionales configurables desde la UI (Razón Social, CUIT, Matrícula, Punto de Venta ARCA por defecto, domicilio fiscal, email de notificaciones).
+   - Reglas globales editables: habilitación de alertas de vencimiento de CAE, días de anticipación para alertas de recibos de cobro, umbral de redondeo/rezago aceptable en rendiciones, y configuración de respaldos (storage local / S3 / Google Drive).
+   - Gestión de Usuarios y Roles (`admin` con acceso total contable/configuración; `profesional` con acceso a pacientes, planillas, agenda/cobros y consulta).
+   - Gestión parametrizable de **Resoluciones Arancelarias** (`resoluciones_arancelarias`): alta/edición de resoluciones SSSalud/ANDIS por período (`YYYY-MM`) con valor unitario de sesión vigente para cálculo automático al facturar.
+
+B. **Gestión Clínica y Obras Sociales:**
+   - **Clínicas / Sedes (`clinicas`):** Senderos (25%), CITBE (30%), Meraki (25%), Consultorio Propio (0%), ETP Institucional (0%), con % de comisión configurable por sede.
+   - **Obras Sociales (`obras_sociales`):** CUIT, URL del portal de prestadores, email de facturación, % de facturación habitual (100% u 80% nomenclador), bandera `os_requiere_recibo` + `os_plazo_recibo_horas` (ej. ANDAR 48 h, OSPIA), retención IIBB/ARBA estimada y notas/reglas particulares (ej. leyenda "INTEGRACION", firma/fecha en planilla).
+   - **Pacientes (`pacientes`):** código interno (`PAC-001`), nombre completo, DNI, N° de afiliado, clínica asignada, obra social, sesiones autorizadas por mes, estado (`activo`, `baja`) y motivo/fecha de baja.
+
+C. **Ciclo de Facturación ARCA y Trazabilidad de Reemplazos:**
+   - Emisión/carga de Facturas C (`FC`) y Notas de Crédito (`NC`), número de comprobante, CAE, vencimiento de CAE, período prestacional (`YYYY-MM`), sesiones, importe bruto y % aplicado (100%/80%).
+   - Flujo explícito de **Anulación / Reemplazo**: si una factura es observada o emitida con error, permite registrar la `NC` o reemplazo vinculando `fac_reemplazada_por_id`, excluyéndola automáticamente de la cartera exigible para evitar doble conteo.
+   - Soporte tanto para facturación **Ambulatoria** (por paciente) como **ETP Institucional** (facturación global mensual 100% Flor).
+
+D. **Presentaciones, Observaciones y Detector de Saltos Cronológicos:**
+   - Registro de presentaciones (`presentaciones`) en portales o por email con fecha, canal, estado (`en_auditoria`, `observada`, `aprobada`) y texto de observaciones del portal (ej. observaciones SAAS APRES).
+   - **Detector Automático de Saltos Cronológicos:** servicio que identifica si un paciente tiene períodos anteriores pendientes de cobro mientras ya posee un período posterior cobrado, disparando alerta prioritaria `SALTO — Mes post. cobrado`.
+
+E. **Conciliación Bancaria por Lotes (`OP`) y Recibos de Cobro:**
+   - Registro de acreditaciones bancarias reales (`cobros_bancarios`: Banco BNA/Galicia/LINK, fecha de acreditación, N° OP/Referencia, importe bruto liquidado, retenciones sufridas, neto acreditado y comprobante adjunto).
+   - Imputación flexible **1:1 o 1:N (Lotes Conjuntos)** mediante `cobro_imputaciones`: permite desglosar una única transferencia (ej. lote OSUTHGRA `OP. 5678285` o APRES `PADISC 1475`) en múltiples facturas manteniendo visible la referencia del lote compartido.
+   - Generación automática de tareas pendientes en `recibos_cobro` cuando la Obra Social exige recibo tras el cobro, con semáforo de vencimiento y adjunto del recibo enviado.
+
+F. **Liquidación de Comisiones a Clínicas (Cero Duplicados):**
+   - Selección de clínica y facturas **cobradas con comisión pendiente**.
+   - Validación dura anti-duplicados: bloquea en backend e interfaz cualquier intento de liquidar dos veces el mismo `(pac_id, fac_periodo)` en distintas rendiciones.
+   - Soporte de **Pagos Anticipados / Saldos a Favor**: permite imputar excedentes abonados en una rendición (ej. error de sesiones cobradas de más) para saldar por adelantado el período siguiente del mismo paciente, registrando cualquier rezago menor absorbido.
+   - Registro opcional dentro de la misma hoja de rendición de importes de **IOMA** y **Particulares** para que el total de la hoja manuscrita o transferencia cuadre al centavo.
+
+G. **Notificaciones y Auditoría:**
+   - Centro de notificaciones en la app (vencimientos de recibos de cobro, facturas observadas, saltos cronológicos, CAE próximo a vencer) configurable por el usuario.
+   - Log inmutable (`auditoria_logs`) de toda creación, edición, imputación o anulación.
+
+================================================================================
+3. CONVENCIÓN ESTRICTA DE BASE DE DATOS MYSQL (`prefijo_columna`)
+================================================================================
+**REGLA OBLIGATORIA:** Todas las tablas deben usar nombres en español minúscula `snake_case`, y **CADA COLUMNA** de cada tabla debe llevar obligatoriamente el **prefijo de la tabla seguido de guion bajo (`prefijo_nombre_columna`)**, incluyendo claves primarias, foráneas y timestamps si aplica (o manteniendo `created_at`/`updated_at` solo si Eloquent lo requiere, configurando `CREATED_AT` / `UPDATED_AT` con el prefijo correspondiente en cada Modelo).
+
+Implementá exactamente estas tablas y prefijos:
+
+1. `usuarios` (prefijo `usu_`): `usu_id`, `usu_nombre`, `usu_email`, `usu_password`, `usu_rol` (`admin`, `profesional`), `usu_activo`, `usu_remember_token`, `usu_created_at`, `usu_updated_at`.
+2. `configuraciones` (prefijo `cfg_`): `cfg_id`, `cfg_clave` (unique), `cfg_valor` (text/json), `cfg_grupo` (`fiscal`, `notificaciones`, `comisiones`, `sistema`), `cfg_descripcion`, `cfg_updated_at`.
+3. `clinicas` (prefijo `cli_`): `cli_id`, `cli_nombre`, `cli_porcentaje_comision`, `cli_email`, `cli_es_propio`, `cli_notas`, `cli_created_at`, `cli_updated_at`.
+4. `obras_sociales` (prefijo `os_`): `os_id`, `os_nombre`, `os_cuit`, `os_portal_url`, `os_email_facturacion`, `os_requiere_recibo`, `os_plazo_recibo_horas`, `os_porcentaje_facturacion`, `os_retencion_estimada_pct`, `os_reglas_facturacion`, `os_created_at`, `os_updated_at`.
+5. `pacientes` (prefijo `pac_`): `pac_id`, `pac_codigo` (unique), `pac_nombre_completo`, `pac_dni`, `pac_numero_afiliado`, `pac_cli_id` (FK -> `clinicas.cli_id`), `pac_os_id` (FK -> `obras_sociales.os_id`), `pac_sesiones_autorizadas`, `pac_estado` (`activo`, `baja`), `pac_nota_estado`, `pac_created_at`, `pac_updated_at`.
+6. `resoluciones_arancelarias` (prefijo `res_`): `res_id`, `res_codigo`, `res_anio`, `res_mes`, `res_valor_sesion`, `res_vigente_desde`, `res_created_at`, `res_updated_at`.
+7. `facturas` (prefijo `fac_`): `fac_id`, `fac_pac_id` (nullable FK -> `pacientes.pac_id`), `fac_cli_id` (FK -> `clinicas.cli_id`), `fac_os_id` (FK -> `obras_sociales.os_id`), `fac_res_id` (nullable FK -> `resoluciones_arancelarias.res_id`), `fac_tipo` (`FC`, `NC`), `fac_punto_venta`, `fac_numero` (unique), `fac_cae`, `fac_cae_vencimiento`, `fac_fecha_emision`, `fac_periodo` (`YYYY-MM`), `fac_sesiones`, `fac_valor_unitario`, `fac_importe_bruto`, `fac_porcentaje_aplicado`, `fac_es_institucional`, `fac_estado` (`emitida`, `presentada`, `observada`, `aprobada`, `cobrada`, `anulada_nc`, `reemplazada`), `fac_reemplazada_por_id` (nullable FK self -> `facturas.fac_id`), `fac_observaciones`, `fac_created_at`, `fac_updated_at`.
+8. `presentaciones` (prefijo `pre_`): `pre_id`, `pre_fac_id` (FK -> `facturas.fac_id`), `pre_fecha`, `pre_canal` (`portal`, `email`), `pre_destino`, `pre_estado_portal`, `pre_observacion`, `pre_created_at`, `pre_updated_at`.
+9. `cobros_bancarios` (prefijo `cob_`): `cob_id`, `cob_os_id` (FK -> `obras_sociales.os_id`), `cob_banco`, `cob_fecha_acreditacion`, `cob_op_numero`, `cob_referencia_lote`, `cob_importe_bruto_liquidado`, `cob_retenciones`, `cob_importe_neto_acreditado`, `cob_observaciones`, `cob_created_at`, `cob_updated_at`.
+10. `cobro_imputaciones` (prefijo `imp_`): `imp_id`, `imp_cob_id` (FK -> `cobros_bancarios.cob_id`), `imp_fac_id` (FK -> `facturas.fac_id`), `imp_monto_asignado`, `imp_created_at`.
+11. `recibos_cobro` (prefijo `rec_`): `rec_id`, `rec_fac_id` (FK -> `facturas.fac_id`), `rec_cob_id` (FK -> `cobros_bancarios.cob_id`), `rec_estado` (`sin_solicitud`, `solicitado`, `enviado`, `confirmado`), `rec_fecha_solicitud`, `rec_fecha_limite`, `rec_fecha_envio`, `rec_observaciones`, `rec_created_at`, `rec_updated_at`.
+12. `liquidaciones_clinicas` (prefijo `liq_`): `liq_id`, `liq_cli_id` (FK -> `clinicas.cli_id`), `liq_fecha_rendicion`, `liq_referencia_hoja`, `liq_monto_entregado`, `liq_ioma_incluido`, `liq_particulares_incluido`, `liq_observaciones`, `liq_created_at`, `liq_updated_at`.
+13. `comisiones_detalle` (prefijo `com_`): `com_id`, `com_liq_id` (FK -> `liquidaciones_clinicas.liq_id`), `com_fac_id` (FK -> `facturas.fac_id`), `com_pac_id` (nullable FK -> `pacientes.pac_id`), `com_periodo` (`YYYY-MM`), `com_monto_esperado`, `com_monto_pagado`, `com_tipo` (`normal`, `anticipada`, `ajuste_saldo`), `com_created_at`. *(Incluir índice único compuesto para impedir pagos duplicados normales sobre la misma factura/período).*
+14. `notificaciones_sistema` (prefijo `not_`): `not_id`, `not_tipo` (`recibo_vence`, `salto_cronologico`, `factura_observada`, `cae_vence`), `not_titulo`, `not_mensaje`, `not_leida`, `not_referencia_tipo`, `not_referencia_id`, `not_created_at`.
+15. `auditoria_logs` (prefijo `aud_`): `aud_id`, `aud_usu_id`, `aud_entidad`, `aud_entidad_id`, `aud_accion`, `aud_valores_anteriores` (json), `aud_valores_nuevos` (json), `aud_created_at`.
+16. `ia_conversaciones` (`iac_`) e `ia_mensajes` (`iam_`): para la fase final del Agente de IA.
+
+================================================================================
+4. REPORTES OBLIGATORIOS DEL SISTEMA
+================================================================================
+Implementá un `ReportesController` / `ReportesService` que exporte al instante:
+1. **Libro Maestro Consolidado (`.xlsx` multi-hoja con fórmulas):** Resumen Ejecutivo KPI, Universo Ambulatorio, Cobros y Lotes Bancarios, Liquidaciones por Clínica y ETP Institucional, con formato moneda `$ #.##0,00`.
+2. **Reporte Completo de Cobros, Comisiones y Recibos de Obras Sociales (PDF Horizontal A4):** orden cronológico inverso de acreditación, lote/OP, % y monto comisión, estado comisión y columna de Recibo de Cobro.
+3. **Auditoría de Comisiones por Clínica — Pagado vs. Pendiente (PDF Horizontal A4):** desglosado por Senderos, CITBE y Meraki, con subtotales pagados, pasivo exigible y detalle de rendiciones.
+4. **Cartera Pendiente de Cobro por Paciente con Portales y Alertas de Salto (PDF Horizontal A4):** agrupado por paciente con subtotales, link al portal/email de la O.S. y badge rojo `SALTO — Mes post. cobrado`.
+5. **Balanza Mensual Cobrado vs. En Auditoría + ETP Institucional (PDF Horizontal A4).**
+*(Todos los PDFs deben usar `table-layout: fixed`, `word-break: break-word` sin recortes laterales, encabezados repetibles y pie `Página X de Y`.)*
+
+================================================================================
+5. PLAN DE EJECUCIÓN ORDENADO POR FASES (EJECUTAR EN SECUENCIA)
+================================================================================
+Ejecutá el proyecto respetando estrictamente este orden, validando cada fase antes de avanzar a la siguiente:
+
+- **Fase 1 — Estructura Base, Auth, Configuración y Esquema MySQL:**
+  Inicializá el proyecto Laravel 11 nativo, configurá Breeze + Livewire + Tailwind Mobile-First (con Bottom Nav móvil + PWA), creá todas las migraciones con la convención estricta `prefijo_columna`, configurá los Modelos Eloquent (`$primaryKey`, `CREATED_AT`, `UPDATED_AT`, relaciones y casts `decimal:2`), creá el módulo de **Configuración Global** y los **Seeders** base (clínicas, obras sociales con portales, resoluciones 2026 y usuarios).
+- **Fase 2 — Núcleo Clínico, Facturación ARCA, Reemplazos y Adjuntos:**
+  Construí los CRUDs mobile-first de Clínicas, Obras Sociales, Resoluciones y Pacientes, el motor de Facturación ARCA (`FC`/`NC` + reemplazos sin doble conteo), presentaciones en portales, Spatie MediaLibrary para adjuntos con visor en celular/PC, y el servicio `SaltoCronologicoService` + centro de notificaciones.
+- **Fase 3 — Conciliación Bancaria por Lotes (`OP`) y Recibos de Cobro:**
+  Construí el flujo transaccional `DB::transaction` para registrar acreditaciones bancarias, imputar lotes 1:N (`cobro_imputaciones`) manteniendo la referencia de lote en cada factura, y gestionar la cola de `recibos_cobro` con alertas por plazo (ej. 48 h).
+- **Fase 4 — Liquidación de Comisiones a Clínicas y Control Anti-Duplicados:**
+  Construí `ComisionAuditoriaService` con bloqueo duro de duplicados `(pac_id, fac_periodo)`, soporte de pagos anticipados/saldos a favor, cuadre de hoja manuscrita (OS + IOMA + Particulares) y adjunto fotográfico.
+- **Fase 5 — Dashboard Ejecutivo y Exportación de los 5 Reportes:**
+  Implementá el Dashboard con KPIs en vivo, bandeja de alertas prioritarias, los 4 PDFs horizontales A4 Landscape y el Libro Maestro Excel multi-hoja con fórmulas reales.
+- **Fase 6 — Tests Automatizados (Feature + Unit):**
+  Escribí tests PHPUnit/Pest cubriendo: cálculos decimales exactos, exclusión de facturas anuladas/reemplazadas, imputación de lotes bancarios, bloqueo obligatorio de comisiones duplicadas y generación correcta de reportes.
+- **Fase 7 (Última) — Agente de IA Conversacional Integrado:**
+  Implementá la interfaz de chat mobile-first conectada mediante **Tool Calling** tipado sobre los Services del sistema (`consultar_resumen_financiero`, `consultar_paciente`, `listar_comisiones_pendientes`, `detectar_saltos_cronologicos`, `verificar_duplicado_comision`, `proponer_cobro_bancario`, `proponer_liquidacion_clinica`). El agente nunca ejecutará SQL libre ni mutará datos sin una tarjeta de confirmación explícita del usuario en pantalla; deberá aceptar adjuntos (capturas bancarias, PDFs ARCA, fotos de planillas) para pre-cargar registros con 1 tap.
+
+Comenzá ahora confirmando el entorno local PHP/MySQL disponible y ejecutando la **Fase 1**.

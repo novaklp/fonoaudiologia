@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Providers;
+
+use App\Http\Middleware\EnsureActive;
+use App\Models\Usuario;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void {}
+
+    public function boot(): void
+    {
+        Gate::define('administrar', fn (Usuario $user) => $user->usu_activo && $user->usu_rol === 'admin');
+        Paginator::useTailwind();
+        Livewire::addPersistentMiddleware([EnsureActive::class]);
+    }
+}

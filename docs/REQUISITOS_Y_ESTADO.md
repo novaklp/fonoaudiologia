@@ -1,0 +1,79 @@
+# Gestión fonoaudióloga: base de requisitos
+
+Revisión: 19/11/2026. Documento de trabajo; no acredita implementación.
+
+## Fuentes recuperadas
+- Proyecto de ChatGPT «Gestión fonoaudióloga».
+- Conversaciones «Construcción Fase Uno» y «Crear sistema fonoaudiología», y registros técnicos asociados.
+- Instrucción actual: implementar en C:\xampp\htdocs\fonoaudiologia y discutir las dudas sin inventar reglas ni datos.
+
+## Alcance confirmado
+Sistema para la Lic. María Florencia Guzmán, M.P. 6835, administrado por Iván Novak.
+- Usuarios administrador y profesional, con permisos diferenciados.
+- Configuración fiscal, profesional y operativa editable.
+- Clínicas, obras sociales, pacientes y resoluciones arancelarias.
+- Seguimiento por paciente y período prestacional, con originales adjuntos e historial.
+- Autorizaciones con vigencia, prestaciones, sesiones y condiciones. La extracción automática es una función prevista, todavía no implementada: los datos requieren confirmación y los faltantes o dudosos quedan pendientes de validar.
+- Una autorización puede respaldar varios períodos. La frecuencia semanal no se convierte automáticamente en una cantidad mensual fija.
+- Las planillas de asistencia se completan y firman fuera del sistema; se adjuntan como imagen o PDF. No se leen ni validan automáticamente firmas o tokens. Las sesiones a facturar se confirman manualmente.
+- Facturas C y notas de crédito, reemplazos sin doble conteo, presentaciones y observaciones de obras sociales.
+- Decisión confirmada el 19/11/2026: las facturas se emiten en ARCA y después se cargan al sistema. La primera versión no requiere emisión mediante conexión a ARCA.
+- Plantillas editables de descripción por obra social y copia histórica de los datos usados en cada comprobante.
+- Facturación ambulatoria y facturación institucional mensual ETP.
+- Cobros bancarios, retenciones e imputación de una transferencia a varias facturas, conservando OP y referencia de lote.
+- Recibos requeridos por obras sociales y alertas de vencimiento.
+- Comisiones por clínica, prevención de duplicados, anticipos, saldos a favor y ajustes; cuadre con IOMA y particulares.
+- Alertas de períodos anteriores pendientes cuando ya se cobró uno posterior; notificaciones y auditoría de cambios.
+- Libro maestro Excel y reportes PDF de cartera, cobros, comisiones y balance mensual.
+- Interfaz en español, adaptable a celular y escritorio; PWA prevista.
+- Asistente de IA previsto para una fase posterior, con propuestas sujetas a confirmación.
+
+## Parámetros indicados en el alcance anterior
+Senderos 25%, CITBE 30%, Meraki 25%, Consultorio Propio 0%, ETP Institucional 0%. Porcentajes configurables; conservar historia al modificarlos.
+No completar CUIT, aranceles, portales, credenciales, retenciones ni plazos faltantes con valores supuestos.
+
+## Arquitectura solicitada previamente
+- Ejecución nativa, sin Docker ni Sail.
+- Laravel 11, Livewire 3, Tailwind y Alpine fueron la base pedida originalmente. La versión definitiva del framework sigue pendiente de revisión antes de instalar dependencias.
+- PHP 8.3+ y MySQL 8 fueron los requisitos originales.
+- Importes DECIMAL(12,2), porcentajes DECIMAL(5,2); no FLOAT ni DOUBLE para cálculos monetarios.
+- Tablas y columnas en español con prefijos por tabla, incluidos identificadores y marcas de tiempo.
+- Servicios transaccionales, validación de entradas, políticas de acceso, integridad referencial y auditoría.
+- MediaLibrary para adjuntos, exportación Excel y PDF fueron paquetes/funciones solicitados. Verificar compatibilidad con las versiones definitivas.
+
+## Fases previstas
+1. Base, acceso, configuración y esquema.
+2. Pacientes, catálogos, autorizaciones, comprobantes, presentaciones y adjuntos.
+3. Cobros por lotes, imputaciones y recibos.
+4. Comisiones, anticipos y controles de duplicados.
+5. Tablero y reportes.
+6. Validación integral de los circuitos.
+7. Asistente de IA.
+Validar cada fase antes de continuar. La especificación no equivale a código terminado.
+
+## Estado comprobado localmente
+- La carpeta de destino estaba vacía antes de crear esta documentación.
+- No se localizó Gestion_Fono_Fase_1.zip ni archivos con nombre relacionado con gestión/fono o fono/fase en Descargas, Documentos o Escritorio.
+- Una conversación anterior afirma que existe un ZIP con la Fase 1 y pruebas aprobadas. El archivo no fue inspeccionado en esta sesión y esas pruebas no fueron reproducidas.
+- XAMPP: PHP CLI 8.0.12 y cliente MariaDB 10.4.21. Esto no satisface las versiones originalmente pedidas. La versión del servidor de base de datos en ejecución no se verificó.
+- Node y npm están disponibles en PATH. PHP y Composer no se encontraron en PATH; PHP fue ejecutado desde C:\xampp\php\php.exe. No se concluye que Composer no exista en otra ubicación.
+- No se instalaron dependencias, modificaron servicios ni crearon bases de datos.
+
+## Decisiones pendientes de discutir
+- Recuperar el ZIP previo o autorizar reconstruir la base si no está disponible.
+- Entorno de ejecución y versiones definitivas; no actualizar ni reemplazar XAMPP sin acordar el cambio, porque contiene otros proyectos.
+- Reglas de pagos parciales y criterio de factura totalmente cobrada.
+- Base de cálculo de comisión: bruto, neto, retenciones, cobro parcial y redondeo.
+- Tratamiento exacto de anticipos, ajustes y saldo absorbido; alcance de la unicidad paciente/período cuando existan varias facturas o clínicas.
+- Criterios de validación de sesiones y montos según autorización; diferencias contra el comprobante real y resolución vigente.
+- Datos fiscales, plazos y reglas particulares de obras sociales pendientes de respaldo.
+- Tecnología y alcance de extracción documental, costos y condiciones de uso si requiere un proveedor externo.
+- Matriz definitiva de permisos del profesional y administrador.
+
+Las decisiones pendientes no deben convertirse en reglas implementadas por suposición.
+
+
+## Actualización de implementación 19/11/2026
+
+La instrucción posterior del usuario fue avanzar con una nueva base sin depender del ZIP anterior. Autorizó usar Laravel con soporte. Se implementó la Fase 1 sobre Laravel 12, PHP 8.3 y MySQL 8.4 aislados del XAMPP original. Ver README.md y VALIDACION_FASE_1.md para el estado comprobado. Los puntos anteriores describen el relevamiento inicial, no el estado final.
+

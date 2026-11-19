@@ -1,0 +1,354 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('usuarios', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('usu_id');
+            $t->string('usu_nombre');
+            $t->string('usu_email')->unique();
+            $t->string('usu_password');
+            $t->enum('usu_rol', ['admin', 'profesional']);
+            $t->boolean('usu_activo')->default(false);
+            $t->string('usu_remember_token')->nullable();
+            $t->timestamp('usu_created_at')->nullable();
+            $t->timestamp('usu_updated_at')->nullable();
+        });
+        Schema::create('configuraciones', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('cfg_id');
+            $t->string('cfg_clave')->unique();
+            $t->text('cfg_valor')->nullable();
+            $t->enum('cfg_grupo', ['fiscal', 'notificaciones', 'comisiones', 'sistema']);
+            $t->text('cfg_descripcion')->nullable();
+            $t->timestamp('cfg_updated_at')->nullable();
+        });
+        Schema::create('clinicas', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('cli_id');
+            $t->string('cli_nombre')->unique();
+            $t->decimal('cli_porcentaje_comision', 5, 2);
+            $t->string('cli_email')->nullable();
+            $t->boolean('cli_es_propio')->default(false);
+            $t->text('cli_notas')->nullable();
+            $t->timestamp('cli_created_at')->nullable();
+            $t->timestamp('cli_updated_at')->nullable();
+        });
+        Schema::create('obras_sociales', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('os_id');
+            $t->string('os_nombre')->unique();
+            $t->string('os_cuit')->nullable();
+            $t->string('os_portal_url')->nullable();
+            $t->string('os_email_facturacion')->nullable();
+            $t->boolean('os_requiere_recibo')->default(false);
+            $t->unsignedInteger('os_plazo_recibo_horas')->nullable();
+            $t->decimal('os_porcentaje_facturacion', 5, 2);
+            $t->decimal('os_retencion_estimada_pct', 5, 2)->nullable();
+            $t->text('os_reglas_facturacion')->nullable();
+            $t->timestamp('os_created_at')->nullable();
+            $t->timestamp('os_updated_at')->nullable();
+        });
+        Schema::create('pacientes', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('pac_id');
+            $t->string('pac_codigo')->unique();
+            $t->string('pac_nombre_completo');
+            $t->string('pac_dni');
+            $t->string('pac_numero_afiliado')->nullable();
+            $t->unsignedBigInteger('pac_cli_id');
+            $t->foreign('pac_cli_id')->references('cli_id')->on('clinicas')->restrictOnDelete();
+            $t->unsignedBigInteger('pac_os_id');
+            $t->foreign('pac_os_id')->references('os_id')->on('obras_sociales')->restrictOnDelete();
+            $t->unsignedInteger('pac_sesiones_autorizadas')->nullable();
+            $t->enum('pac_estado', ['activo', 'baja']);
+            $t->text('pac_nota_estado')->nullable();
+            $t->date('pac_fecha_baja')->nullable();
+            $t->timestamp('pac_created_at')->nullable();
+            $t->timestamp('pac_updated_at')->nullable();
+        });
+        Schema::create('resoluciones_arancelarias', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('res_id');
+            $t->string('res_codigo');
+            $t->unsignedInteger('res_anio');
+            $t->unsignedInteger('res_mes');
+            $t->decimal('res_valor_sesion', 12, 2);
+            $t->date('res_vigente_desde');
+            $t->timestamp('res_created_at')->nullable();
+            $t->timestamp('res_updated_at')->nullable();
+            $t->unique(['res_codigo', 'res_anio', 'res_mes']);
+        });
+        Schema::create('facturas', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('fac_id');
+            $t->unsignedBigInteger('fac_pac_id')->nullable();
+            $t->foreign('fac_pac_id')->references('pac_id')->on('pacientes')->restrictOnDelete();
+            $t->unsignedBigInteger('fac_cli_id');
+            $t->foreign('fac_cli_id')->references('cli_id')->on('clinicas')->restrictOnDelete();
+            $t->unsignedBigInteger('fac_os_id');
+            $t->foreign('fac_os_id')->references('os_id')->on('obras_sociales')->restrictOnDelete();
+            $t->unsignedBigInteger('fac_res_id')->nullable();
+            $t->foreign('fac_res_id')->references('res_id')->on('resoluciones_arancelarias')->restrictOnDelete();
+            $t->enum('fac_tipo', ['FC', 'NC']);
+            $t->string('fac_punto_venta');
+            $t->string('fac_numero');
+            $t->string('fac_cae')->nullable();
+            $t->date('fac_cae_vencimiento')->nullable();
+            $t->date('fac_fecha_emision');
+            $t->string('fac_periodo');
+            $t->unsignedInteger('fac_sesiones');
+            $t->decimal('fac_valor_unitario', 12, 2);
+            $t->decimal('fac_importe_bruto', 12, 2);
+            $t->decimal('fac_porcentaje_aplicado', 5, 2);
+            $t->boolean('fac_es_institucional')->default(false);
+            $t->enum('fac_estado', ['emitida', 'presentada', 'observada', 'aprobada', 'cobrada', 'anulada_nc', 'reemplazada']);
+            $t->unsignedBigInteger('fac_reemplazada_por_id')->nullable();
+            $t->foreign('fac_reemplazada_por_id')->references('fac_id')->on('facturas')->restrictOnDelete();
+            $t->text('fac_observaciones')->nullable();
+            $t->timestamp('fac_created_at')->nullable();
+            $t->timestamp('fac_updated_at')->nullable();
+            $t->unique(['fac_tipo', 'fac_punto_venta', 'fac_numero']);
+            $t->index(['fac_pac_id', 'fac_periodo']);
+        });
+        Schema::create('presentaciones', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('pre_id');
+            $t->unsignedBigInteger('pre_fac_id');
+            $t->foreign('pre_fac_id')->references('fac_id')->on('facturas')->restrictOnDelete();
+            $t->dateTime('pre_fecha');
+            $t->enum('pre_canal', ['portal', 'email']);
+            $t->string('pre_destino');
+            $t->enum('pre_estado_portal', ['en_auditoria', 'observada', 'aprobada']);
+            $t->text('pre_observacion')->nullable();
+            $t->timestamp('pre_created_at')->nullable();
+            $t->timestamp('pre_updated_at')->nullable();
+        });
+        Schema::create('cobros_bancarios', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('cob_id');
+            $t->unsignedBigInteger('cob_os_id');
+            $t->foreign('cob_os_id')->references('os_id')->on('obras_sociales')->restrictOnDelete();
+            $t->string('cob_banco');
+            $t->date('cob_fecha_acreditacion');
+            $t->string('cob_op_numero');
+            $t->string('cob_referencia_lote')->nullable();
+            $t->decimal('cob_importe_bruto_liquidado', 12, 2);
+            $t->decimal('cob_retenciones', 12, 2);
+            $t->decimal('cob_importe_neto_acreditado', 12, 2);
+            $t->text('cob_observaciones')->nullable();
+            $t->timestamp('cob_created_at')->nullable();
+            $t->timestamp('cob_updated_at')->nullable();
+        });
+        Schema::create('cobro_imputaciones', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('imp_id');
+            $t->unsignedBigInteger('imp_cob_id');
+            $t->foreign('imp_cob_id')->references('cob_id')->on('cobros_bancarios')->restrictOnDelete();
+            $t->unsignedBigInteger('imp_fac_id');
+            $t->foreign('imp_fac_id')->references('fac_id')->on('facturas')->restrictOnDelete();
+            $t->decimal('imp_monto_asignado', 12, 2);
+            $t->timestamp('imp_created_at')->nullable();
+        });
+        Schema::create('recibos_cobro', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('rec_id');
+            $t->unsignedBigInteger('rec_fac_id');
+            $t->foreign('rec_fac_id')->references('fac_id')->on('facturas')->restrictOnDelete();
+            $t->unsignedBigInteger('rec_cob_id');
+            $t->foreign('rec_cob_id')->references('cob_id')->on('cobros_bancarios')->restrictOnDelete();
+            $t->enum('rec_estado', ['sin_solicitud', 'solicitado', 'enviado', 'confirmado']);
+            $t->dateTime('rec_fecha_solicitud')->nullable();
+            $t->dateTime('rec_fecha_limite')->nullable();
+            $t->dateTime('rec_fecha_envio')->nullable();
+            $t->text('rec_observaciones')->nullable();
+            $t->timestamp('rec_created_at')->nullable();
+            $t->timestamp('rec_updated_at')->nullable();
+        });
+        Schema::create('liquidaciones_clinicas', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('liq_id');
+            $t->unsignedBigInteger('liq_cli_id');
+            $t->foreign('liq_cli_id')->references('cli_id')->on('clinicas')->restrictOnDelete();
+            $t->date('liq_fecha_rendicion');
+            $t->string('liq_referencia_hoja')->nullable();
+            $t->decimal('liq_monto_entregado', 12, 2);
+            $t->decimal('liq_ioma_incluido', 12, 2);
+            $t->decimal('liq_particulares_incluido', 12, 2);
+            $t->text('liq_observaciones')->nullable();
+            $t->timestamp('liq_created_at')->nullable();
+            $t->timestamp('liq_updated_at')->nullable();
+        });
+        Schema::create('comisiones_detalle', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('com_id');
+            $t->unsignedBigInteger('com_liq_id');
+            $t->foreign('com_liq_id')->references('liq_id')->on('liquidaciones_clinicas')->restrictOnDelete();
+            $t->unsignedBigInteger('com_fac_id');
+            $t->foreign('com_fac_id')->references('fac_id')->on('facturas')->restrictOnDelete();
+            $t->unsignedBigInteger('com_pac_id')->nullable();
+            $t->foreign('com_pac_id')->references('pac_id')->on('pacientes')->restrictOnDelete();
+            $t->string('com_periodo');
+            $t->decimal('com_monto_esperado', 12, 2);
+            $t->decimal('com_monto_pagado', 12, 2);
+            $t->enum('com_tipo', ['normal', 'anticipada', 'ajuste_saldo']);
+            $t->timestamp('com_created_at')->nullable();
+            $t->unsignedBigInteger('com_normal_pac_id')->nullable()->storedAs("case when com_tipo = 'normal' then com_pac_id else null end");
+            $t->string('com_normal_periodo')->nullable()->storedAs("case when com_tipo = 'normal' then com_periodo else null end");
+            $t->unique(['com_normal_pac_id', 'com_normal_periodo'], 'com_normal_paciente_periodo_unique');
+            $t->unsignedBigInteger('com_normal_fac_id')->nullable()->storedAs("case when com_tipo = 'normal' then com_fac_id else null end");
+            $t->unique('com_normal_fac_id');
+        });
+        Schema::create('notificaciones_sistema', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('not_id');
+            $t->enum('not_tipo', ['recibo_vence', 'salto_cronologico', 'factura_observada', 'cae_vence']);
+            $t->string('not_titulo');
+            $t->text('not_mensaje');
+            $t->boolean('not_leida')->default(false);
+            $t->string('not_referencia_tipo')->nullable();
+            $t->unsignedInteger('not_referencia_id')->nullable();
+            $t->timestamp('not_created_at')->nullable();
+        });
+        Schema::create('auditoria_logs', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('aud_id');
+            $t->unsignedBigInteger('aud_usu_id')->nullable();
+            $t->foreign('aud_usu_id')->references('usu_id')->on('usuarios')->restrictOnDelete();
+            $t->string('aud_entidad');
+            $t->unsignedInteger('aud_entidad_id');
+            $t->string('aud_accion');
+            $t->json('aud_valores_anteriores')->nullable();
+            $t->json('aud_valores_nuevos')->nullable();
+            $t->timestamp('aud_created_at')->nullable();
+        });
+        Schema::create('ia_conversaciones', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('iac_id');
+            $t->unsignedBigInteger('iac_usu_id');
+            $t->foreign('iac_usu_id')->references('usu_id')->on('usuarios')->restrictOnDelete();
+            $t->string('iac_titulo');
+            $t->timestamp('iac_created_at')->nullable();
+            $t->timestamp('iac_updated_at')->nullable();
+        });
+        Schema::create('ia_mensajes', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('iam_id');
+            $t->unsignedBigInteger('iam_iac_id');
+            $t->foreign('iam_iac_id')->references('iac_id')->on('ia_conversaciones')->restrictOnDelete();
+            $t->string('iam_rol');
+            $t->text('iam_contenido');
+            $t->timestamp('iam_created_at')->nullable();
+        });
+        Schema::create('autorizaciones', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('aut_id');
+            $t->unsignedBigInteger('aut_pac_id');
+            $t->foreign('aut_pac_id')->references('pac_id')->on('pacientes')->restrictOnDelete();
+            $t->unsignedBigInteger('aut_os_id');
+            $t->foreign('aut_os_id')->references('os_id')->on('obras_sociales')->restrictOnDelete();
+            $t->date('aut_vigente_desde')->nullable();
+            $t->date('aut_vigente_hasta')->nullable();
+            $t->json('aut_datos_extraidos')->nullable();
+            $t->json('aut_datos_confirmados')->nullable();
+            $t->enum('aut_estado', ['pendiente_validacion', 'validada']);
+            $t->unsignedBigInteger('aut_validada_por_id')->nullable();
+            $t->foreign('aut_validada_por_id')->references('usu_id')->on('usuarios')->restrictOnDelete();
+            $t->dateTime('aut_validada_at')->nullable();
+            $t->timestamp('aut_created_at')->nullable();
+            $t->timestamp('aut_updated_at')->nullable();
+        });
+        Schema::create('documentos_periodo', function (Blueprint $t) {
+            $t->engine = 'InnoDB';
+            $t->charset = 'utf8mb4';
+            $t->collation = 'utf8mb4_unicode_ci';
+            $t->bigIncrements('doc_id');
+            $t->unsignedBigInteger('doc_pac_id');
+            $t->foreign('doc_pac_id')->references('pac_id')->on('pacientes')->restrictOnDelete();
+            $t->string('doc_periodo');
+            $t->enum('doc_tipo', ['factura', 'asistencia', 'autorizacion', 'otro']);
+            $t->unsignedBigInteger('doc_aut_id')->nullable();
+            $t->foreign('doc_aut_id')->references('aut_id')->on('autorizaciones')->restrictOnDelete();
+            $t->string('doc_nombre_original');
+            $t->string('doc_ruta_privada');
+            $t->string('doc_sha256');
+            $t->unsignedBigInteger('doc_usu_id');
+            $t->foreign('doc_usu_id')->references('usu_id')->on('usuarios')->restrictOnDelete();
+            $t->timestamp('doc_created_at')->nullable();
+            $t->timestamp('doc_updated_at')->nullable();
+        });
+        if (DB::getDriverName() === 'mysql') {
+            DB::unprepared("CREATE TRIGGER aud_no_update BEFORE UPDATE ON auditoria_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Auditoria inmutable'");
+            DB::unprepared("CREATE TRIGGER aud_no_delete BEFORE DELETE ON auditoria_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Auditoria inmutable'");
+        } elseif (DB::getDriverName() === 'sqlite') {
+            DB::unprepared("CREATE TRIGGER aud_no_update BEFORE UPDATE ON auditoria_logs BEGIN SELECT RAISE(ABORT, 'Auditoria inmutable'); END");
+            DB::unprepared("CREATE TRIGGER aud_no_delete BEFORE DELETE ON auditoria_logs BEGIN SELECT RAISE(ABORT, 'Auditoria inmutable'); END");
+        }
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('documentos_periodo');
+        Schema::dropIfExists('autorizaciones');
+        Schema::dropIfExists('ia_mensajes');
+        Schema::dropIfExists('ia_conversaciones');
+        Schema::dropIfExists('auditoria_logs');
+        Schema::dropIfExists('notificaciones_sistema');
+        Schema::dropIfExists('comisiones_detalle');
+        Schema::dropIfExists('liquidaciones_clinicas');
+        Schema::dropIfExists('recibos_cobro');
+        Schema::dropIfExists('cobro_imputaciones');
+        Schema::dropIfExists('cobros_bancarios');
+        Schema::dropIfExists('presentaciones');
+        Schema::dropIfExists('facturas');
+        Schema::dropIfExists('resoluciones_arancelarias');
+        Schema::dropIfExists('pacientes');
+        Schema::dropIfExists('obras_sociales');
+        Schema::dropIfExists('clinicas');
+        Schema::dropIfExists('configuraciones');
+        Schema::dropIfExists('usuarios');
+    }
+};
