@@ -20,6 +20,9 @@ AgendaLock serializa escrituras y cambios de autorización mediante la fila inte
 ## Validación más reciente
 83 pruebas / 578 aserciones en SQLite y las mismas 83 / 578 en MySQL. Prueba adicional de concurrencia MySQL real: dos procesos independientes, una reserva y una auditoría; segundo rechazado por superposición. Build y vistas correctos. QA separado: altas de 30/45/60 minutos, dos sesiones semanales, superposición rechazada, contigüidad aceptada, tercera sesión rechazada, recarga, edición con motivo e historial visible. Agenda y ficha en escritorio/celular (390/390 px), consola sin errores/advertencias. Detalle en cambios/CHG-0004.md.
 
+## Preparación en curso — CHG-0006
+DocumentUploadValidator y config/documents.php preparan validación PDF/JPEG/PNG por contenido, extensión, tamaño (10 MiB), nombre y SHA-256. No tienen consumidores ni rutas activas; no hay carga, visor ni persistencia de adjuntos implementados. La propuesta concreta está en propuestas/ADJUNTOS_PRIVADOS.md. Se consultó si el usuario acepta mantener nombres oficiales solo en la tabla técnica media de MediaLibrary, por incompatibilidad con la regla de prefijos. Esperar respuesta antes de aplicar esa excepción o crear su migración. No modificar AGENTS ni inferir autorización por el paso del tiempo. Preparación verificada: 91 pruebas / 601 aserciones en ambos motores y build correcto. La validación de interfaz de la última entrega activa sigue siendo la de CHG-0004.
+
 ## Próximo trabajo
 Adjuntos privados y documentos por período, relacionados con las autorizaciones; extracción documental con validación humana. Luego registro de comprobantes ya emitidos en ARCA y presentaciones. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.
 
@@ -34,7 +37,7 @@ Adjuntos privados y documentos por período, relacionados con las autorizaciones
 - Mantener unidad UX/UI y auditar backend y frontend en cada entrega.
 
 ## Pendientes de negocio
-Base de comisión, cobros parciales, anticipos y redondeos deben acordarse antes de implementar esos módulos. El DNI ya está resuelto. No hay duda bloqueante para continuar el contexto documental.
+Base de comisión, cobros parciales, anticipos y redondeos deben acordarse antes de implementar esos módulos. El DNI ya está resuelto. Para integrar los adjuntos está pendiente la decisión estructural de CHG-0006 sobre el esquema técnico de MediaLibrary.
 
 ## Historial y cuidados
 Git local conserva la base y entregas CHG. No existe remoto ni PR creado. HISTORIAL_CAMBIOS.md registra referencias reales. Diccionario y DER se regeneraron desde MySQL después de las migraciones incrementales; 20 entidades.

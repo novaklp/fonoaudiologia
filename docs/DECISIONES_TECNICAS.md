@@ -25,3 +25,6 @@
 - CHG-0004: una fila interna agenda_mutex en configuraciones serializa reservas y ediciones de autorizaciones, evitando dobles reservas incluso sobre una agenda vacía. No es configuración de negocio ni se muestra en Settings. Cambios incompatibles de autorización se rechazan hasta ajustar/cancelar horarios. La agenda no implica asistencia, feriados, facturación ni renovación automática de horarios.
 
 - CHG-0005: alcance confirmado para una profesional. Conservar el motor de horarios reutilizable; una variante futura para varios profesionales necesita asignación/disponibilidad por profesional y control simultáneo del paciente entre agendas. Los roles de usuarios actuales no crean profesionales de atención. No se activa un modo de varias agendas ni se declara implementado.
+
+## Consulta estructural pendiente — CHG-0006
+Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabla media, manteniendo prefijos en el dominio. El paquete consulta nombres literales de columnas; un modelo personalizado por sí solo no resuelve todos los renombrados. Se pidió una decisión al usuario y todavía no fue respondida. No aplicar excepción ni modificar AGENTS. Detalle y tabla concreta en propuestas/ADJUNTOS_PRIVADOS.md.

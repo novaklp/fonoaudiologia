@@ -63,3 +63,6 @@ El alcance implementado es una agenda única entre sedes para una sola profesion
 
 ## Reutilización futura con varios profesionales
 Las reglas de vigencias, intervalos, duración, frecuencia y auditoría están separadas de la pantalla en servicios reutilizables. La variante futura deberá asociar cada franja a un profesional, comprobar su disponibilidad y evitar que el mismo paciente tenga turnos simultáneos entre agendas. La pertenencia de usuarios, permisos, sedes y recursos compartidos deberá definirse para esa variante; no se deduce de los roles de acceso actuales. Esta extensión no está implementada ni requiere cambiar el esquema del sistema individual ahora.
+
+## Preparación de adjuntos — todavía sin integración
+DocumentUploadValidator inspecciona archivos y devuelve metadatos sin escribir en disco/base ni modificar auditoría. config/documents.php define tipos y límite técnico coherente con MediaLibrary. Ninguna ruta utiliza aún esta preparación. Antes de activar la carga debe resolverse la consulta de nombres de la tabla media y completarse la propuesta de propuestas/ADJUNTOS_PRIVADOS.md. No equivale a un módulo documental terminado.

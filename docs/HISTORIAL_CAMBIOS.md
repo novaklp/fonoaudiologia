@@ -7,12 +7,10 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 | CHG-0000 | 19/11/2026 | Base entregada de Fase 1; primer commit local | 28 pruebas / 278 aserciones en SQLite y MySQL, build y recorrido de navegador; ver VALIDACION_FASE_1.md | No creado; sin remoto |
 | CHG-0001 | 19/11/2026 | Reglas permanentes y memoria técnica del sistema | Reglas activas; arquitectura, 19 entidades, DER y diccionario contrastados con MySQL | No creado; sin remoto |
 | CHG-0002 | 19/11/2026 | Gestión de pacientes y relaciones existentes | Núcleo verificado: 45 pruebas / 354 aserciones en SQLite y MySQL; build y QA escritorio/móvil. Duplicados DNI pendientes; ver cambios/CHG-0002.md | No creado; sin remoto |
-
 | CHG-0003 | 19/11/2026 | DNI único; autorizaciones manuales, renovaciones, cobertura histórica y auditoría visible | 64 pruebas / 440 aserciones en SQLite y MySQL; build, vistas y QA escritorio/móvil; ver cambios/CHG-0003.md. Resuelve la consulta de DNI de CHG-0002 | No creado; sin remoto |
-
 | CHG-0004 | 19/11/2026 | Horarios semanales 30/45/60, agenda por semana, autorizaciones, control de superposición e historial | 83 pruebas / 578 aserciones en SQLite y MySQL; concurrencia real de dos procesos, build/vistas y QA escritorio/móvil; ver cambios/CHG-0004.md | No creado; sin remoto |
-
 | CHG-0005 | 19/11/2026 | Usuario confirma una sola profesional; consulta de agenda resuelta y reutilización futura documentada | Solo documentación, diff revisado; sin cambios de ejecución ni esquema | No creado; sin remoto |
+| CHG-0006 | 19/11/2026 | Preparación parcial: validación de archivos y propuesta de adjuntos privados | Integración sin activar; decisión estructural de MediaLibrary pendiente. Ver cambios/CHG-0006.md | No creado; sin remoto |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
