@@ -69,4 +69,3 @@ file_put_contents($base.'/BASE_DE_DATOS.md', $md);
 file_put_contents($base.'/DER.mmd', $diagram);
 file_put_contents($base.'/DER.md', "# DER — relaciones físicas\n\nGenerado desde el esquema real. Incluye PK, FK y atributos clave; BASE_DE_DATOS.md detalla todas las columnas e índices. Una relación no implica un módulo implementado.\n\n".$fence.'mermaid'."\n".$diagram.$fence."\n\nUsuarios, pacientes y cobros con relaciones opcionales se representan con cardinalidad cero o uno donde la FK admite NULL. Las referencias genéricas de auditoría/notificaciones no se dibujan como FK físicas.\n");
 echo 'Documentadas '.count($domain).' entidades desde metadatos de MySQL.'.PHP_EOL;
-

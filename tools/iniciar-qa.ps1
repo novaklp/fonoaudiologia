@@ -22,4 +22,3 @@ try {
  Remove-Item Env:DB_DATABASE,Env:SESSION_COOKIE,Env:SESSION_FILES,Env:CACHE_PREFIX,Env:APP_URL -ErrorAction SilentlyContinue
 }
 Write-Output 'QA aislado: http://127.0.0.1:8090'
-

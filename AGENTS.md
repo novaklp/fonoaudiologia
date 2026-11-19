@@ -34,4 +34,3 @@ Estas reglas fueron solicitadas por el usuario el 19/11/2026. Son obligatorias p
 - npm run build
 - .runtime/php/php.exe .runtime/composer.phar audit
 - Documentación: docs/INDICE.md.
-

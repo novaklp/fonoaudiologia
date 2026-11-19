@@ -52,4 +52,3 @@ PHP y MySQL portables no modifican XAMPP. La aplicación principal usa gestion_f
 
 ## Entradas canónicas y archivos de scaffolding
 La autenticación activa está en routes/web.php, app/Livewire/Login.php y Setup.php; las vistas activas usan resources/views/components/layouts. routes/auth.php y los formularios estándar de Breeze en livewire/pages/auth y profile permanecen como scaffolding sin rutas incluidas; no confundirlos con el circuito activo ni habilitar registro público por incorporarlos accidentalmente.
-

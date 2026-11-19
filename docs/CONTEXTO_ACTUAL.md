@@ -31,5 +31,3 @@ Git local conserva la base validada (5a906a3) y la entrega CHG-0001/CHG-0002. No
 ## Cuidados
 No tocar datos principales al probar. Usar gestion_fono_validation y separar cookie, sesiones y caché del servidor QA. No borrar sesiones de uso diario. El usuario ya puede haber creado su administrador.
 Espacio de disco limitado: evitar descargas grandes o archivos de pruebas innecesarios; no eliminar datos personales.
-
-

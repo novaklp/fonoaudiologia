@@ -23,5 +23,3 @@
 | IaMensaje / ia_mensajes | Mensajes del asistente futuro | FK a conversación; herramienta tipada y confirmación pendientes |
 
 Las claves físicas y nulabilidad se documentan desde MySQL en BASE_DE_DATOS.md. DER.md contiene las cardinalidades físicas. Esta tabla explica el dominio; no declara que todos sus servicios o pantallas estén implementados.
-
-

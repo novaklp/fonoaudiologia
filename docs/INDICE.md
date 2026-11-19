@@ -12,4 +12,3 @@
 10. REQUISITOS_Y_ESTADO.md / ESPECIFICACION_ORIGINAL.txt — alcance y decisiones del usuario.
 
 El esquema preparado no acredita que un módulo sea funcional. El contexto actual y los registros de validación indican qué está implementado.
-

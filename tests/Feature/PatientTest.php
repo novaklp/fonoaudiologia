@@ -248,4 +248,3 @@ class PatientTest extends TestCase
         $this->travelBack();
     }
 }
-
