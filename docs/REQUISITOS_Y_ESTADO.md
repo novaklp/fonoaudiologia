@@ -83,3 +83,6 @@ Pacientes y autorizaciones manuales están implementados: DNI único, múltiples
 
 ## Actualización CHG-0004
 Horarios semanales por paciente, duración 30/45/60 minutos, vigencias, autorización opcional, agenda semanal, control de superposición global y auditoría implementados. El usuario confirmó en CHG-0005 que este sistema es para una sola profesional y utiliza agenda única. La variante para varios profesionales es futura y podrá reutilizar las reglas comunes; no está implementada. Validación 83 pruebas / 578 aserciones por motor y prueba concurrente adicional. Ver CONTEXTO_ACTUAL.md.
+
+## Actualización CHG-0007
+Adjuntos privados implementados con MediaLibrary: documentos mensuales y originales por autorización, visor PDF/imagen, descarga, filtros, auditoría y contexto histórico. Excepción técnica media aprobada por el usuario. 104 pruebas / 694 aserciones en ambos motores y QA escritorio/celular. OCR e integración contable de comprobantes siguen pendientes; consultar CONTEXTO_ACTUAL.md.

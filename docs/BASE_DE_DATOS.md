@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 19/11/2026 13:24 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 19/11/2026 14:22 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -468,7 +468,7 @@ Relaciones físicas:
 |---|---|---|---|---|
 | doc_id | bigint unsigned | No | — | No |
 | doc_pac_id | bigint unsigned | No | — | No |
-| doc_periodo | varchar(255) | No | — | No |
+| doc_periodo | varchar(255) | Sí | — | No |
 | doc_tipo | enum('factura','asistencia','autorizacion','otro') | No | — | No |
 | doc_aut_id | bigint unsigned | Sí | — | No |
 | doc_nombre_original | varchar(255) | No | — | No |
@@ -477,11 +477,15 @@ Relaciones físicas:
 | doc_usu_id | bigint unsigned | No | — | No |
 | doc_created_at | timestamp | Sí | — | No |
 | doc_updated_at | timestamp | Sí | — | No |
+| doc_contexto | json | Sí | — | No |
+| doc_observaciones | text | Sí | — | No |
+| doc_carga_id | char(36) | Sí | — | No |
 
 Índices:
 
+- documentos_busqueda_index (doc_pac_id, doc_periodo, doc_tipo)
 - documentos_periodo_doc_aut_id_foreign (doc_aut_id)
-- documentos_periodo_doc_pac_id_foreign (doc_pac_id)
+- documentos_periodo_doc_carga_id_unique (doc_carga_id) — UNIQUE
 - documentos_periodo_doc_usu_id_foreign (doc_usu_id)
 - primary (doc_id) — PRIMARY
 
@@ -525,9 +529,43 @@ Relaciones físicas:
 - hor_cli_id → clinicas(cli_id); ON DELETE restrict; ON UPDATE no action.
 - hor_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
 
+## media
+
+| Columna | Tipo | Nulo | Default | Generada |
+|---|---|---|---|---|
+| id | bigint unsigned | No | — | No |
+| model_type | varchar(255) | No | — | No |
+| model_id | bigint unsigned | No | — | No |
+| uuid | char(36) | Sí | — | No |
+| collection_name | varchar(255) | No | — | No |
+| name | varchar(255) | No | — | No |
+| file_name | varchar(255) | No | — | No |
+| mime_type | varchar(255) | Sí | — | No |
+| disk | varchar(255) | No | — | No |
+| conversions_disk | varchar(255) | Sí | — | No |
+| size | bigint unsigned | No | — | No |
+| manipulations | json | No | — | No |
+| custom_properties | json | No | — | No |
+| generated_conversions | json | No | — | No |
+| responsive_images | json | No | — | No |
+| order_column | int unsigned | Sí | — | No |
+| created_at | timestamp | Sí | — | No |
+| updated_at | timestamp | Sí | — | No |
+
+Índices:
+
+- media_model_type_model_id_index (model_type, model_id)
+- media_order_column_index (order_column)
+- media_uuid_unique (uuid) — UNIQUE
+- primary (id) — PRIMARY
+
+Relaciones físicas:
+
+- Sin FK salientes.
+
 ## Infraestructura Laravel
 
-La tabla migrations mantiene el registro interno del framework. Su convención no representa una entidad clínica o contable. No hay tablas de sesión/caché/colas en la base: se usan archivos locales y ejecución sincrónica.
+La tabla media corresponde a infraestructura de MediaLibrary y conserva sus nombres oficiales por excepción aprobada en CHG-0007. Su vínculo model_type/model_id es polimórfico y no una FK física a todas las entidades; los servicios validan el dueño. La tabla migrations mantiene el registro interno del framework. Su convención no representa una entidad clínica o contable. No hay tablas de sesión/caché/colas en la base: se usan archivos locales y ejecución sincrónica.
 
 ## Integridad adicional
 

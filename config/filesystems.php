@@ -29,6 +29,14 @@ return [
     */
 
     'disks' => [
+        'documents' => [
+            'driver' => 'local', 'root' => env('DOCUMENTS_ROOT', storage_path('app/private/documents')),
+            'visibility' => 'private', 'serve' => false, 'throw' => true,
+        ],
+        'document_uploads' => [
+            'driver' => 'local', 'root' => env('DOCUMENT_UPLOADS_ROOT', storage_path('app/private/document-uploads')),
+            'visibility' => 'private', 'serve' => false, 'throw' => true,
+        ],
 
         'local' => [
             'driver' => 'local',

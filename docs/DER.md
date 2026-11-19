@@ -148,6 +148,9 @@ erDiagram
     autorizaciones |o--o{ horarios_paciente : "hor_aut_id"
     clinicas ||--o{ horarios_paciente : "hor_cli_id"
     pacientes ||--o{ horarios_paciente : "hor_pac_id"
+    media {
+        bigint id PK
+    }
 ```
 
-Usuarios, pacientes y cobros con relaciones opcionales se representan con cardinalidad cero o uno donde la FK admite NULL. Las referencias genéricas de auditoría/notificaciones no se dibujan como FK físicas.
+Usuarios, pacientes y cobros con relaciones opcionales se representan con cardinalidad cero o uno donde la FK admite NULL. Las referencias genéricas de auditoría/notificaciones y model_type/model_id de media no se dibujan como FK físicas.

@@ -14,7 +14,7 @@ Para detener los servicios de este proyecto, ejecutar detener.ps1.
 
 Inicio de sesión, roles administrador/profesional, configuración, altas y edición de clínicas, obras sociales, resoluciones y usuarios; auditoría inmutable; esquema del sistema completo y extensiones documentales. Navegación adaptable, manifiesto e ícono PWA.
 
-Facturas, adjuntos/OCR, cobros, recibos, comisiones, reportes y asistente siguen pendientes. Pacientes se incorporó en CHG-0002 y autorizaciones manuales con historial en CHG-0003. Los paquetes para adjuntos y exportaciones están instalados: eso no significa que sus flujos estén implementados.
+Facturas, OCR, cobros, recibos, comisiones, reportes y asistente siguen pendientes. Los adjuntos privados se incorporaron en CHG-0007. Pacientes se incorporó en CHG-0002 y autorizaciones manuales con historial en CHG-0003. Los paquetes para adjuntos y exportaciones están instalados: eso no significa que sus flujos estén implementados.
 
 Los comprobantes se emiten fuera del sistema en ARCA. No se incluyen integraciones con ARCA, OCR, S3 ni Drive. No hay aranceles ni portales inventados.
 
@@ -35,7 +35,7 @@ Ver docs/DECISIONES_TECNICAS.md, docs/REQUISITOS_Y_ESTADO.md y docs/ESPECIFICACI
 
 Leer AGENTS.md y docs/CONTEXTO_ACTUAL.md antes de modificar el sistema. El índice de arquitectura, entidades, DER, diccionario y cambios está en docs/INDICE.md. Cada entrega requiere análisis previo y auditoría posterior en docs/cambios.
 
-Gestión de pacientes disponible en /pacientes: alta, edición, consulta, filtros y cambios de estado. Profesional consulta; administración modifica. Un DNI identifica una ficha única, con múltiples autorizaciones. Desde Pacientes → Autorizaciones se cargan datos manuales, se guardan pendientes o se validan, y se renuevan con nuevas fechas sin sobrescribir el registro anterior. Cada autorización mantiene su propia cobertura. Los cambios de ficha y autorizaciones tienen historial con fecha, usuario y valores anteriores. Adjuntos/OCR y comprobantes siguen pendientes.
+Gestión de pacientes disponible en /pacientes: alta, edición, consulta, filtros y cambios de estado. Profesional consulta; administración modifica. Un DNI identifica una ficha única, con múltiples autorizaciones. Desde Pacientes → Autorizaciones se cargan datos manuales, se guardan pendientes o se validan, y se renuevan con nuevas fechas sin sobrescribir el registro anterior. Cada autorización mantiene su propia cobertura. Los cambios de ficha y autorizaciones tienen historial con fecha, usuario y valores anteriores. Adjuntos disponibles en Documentos; OCR y gestión contable de comprobantes siguen pendientes.
 
 Para regenerar diccionario y DER desde MySQL: .runtime/php/php.exe tools/generate-context.php. Exporta solo metadatos. Para QA de navegador: tools/iniciar-qa.ps1 prepara fixtures exclusivamente en gestion_fono_validation con sesiones separadas; no ejecutarlo con una sesión de pruebas destructivas en curso.
 
@@ -45,3 +45,12 @@ En Pacientes → Horarios se agrega una franja por día/sesión con duración de
 La autorización vinculada es opcional; cuando se utiliza debe estar validada y cubrir la vigencia. Si declara sesiones por semana se verifica su máximo; no se convierten cantidades mensuales. Editar/cancelar requiere motivo y conserva historia. La planificación no equivale a asistencia ni facturación.
 
 Verificación actual: 83 pruebas / 578 aserciones en SQLite y MySQL, más concurrencia con dos procesos reales. tools/verify-agenda-concurrency.php solo permite gestion_fono_validation y debe ejecutarse tras preparar esa base, antes de QA, con el año 2040 libre. tools/seed-schedule-qa.php agrega exclusivamente pacientes ficticios a esa base. No ejecutar pruebas destructivas mientras se utiliza el servidor QA.
+
+## Documentos privados — CHG-0007
+Pacientes → Documentos permite adjuntar PDF, JPG y PNG hasta 10 MiB, filtrar y consultar con visor/descarga. Cada carga conserva el archivo original, fecha, autor, contexto y SHA-256. Administrador carga; profesional consulta y descarga.
+
+Adjuntar autorización vincula el original a la autorización completa, sin repetirlo cada mes. Desde el detalle de una autorización, Archivos de la autorización abre sus respaldos. Los demás tipos requieren período YYYY-MM. Un adjunto no valida firmas/sesiones ni crea facturas contables. No hay borrado físico o sustitución destructiva.
+
+La tabla técnica media de MediaLibrary conserva los nombres oficiales por excepción aprobada; el dominio mantiene prefijos. Discos documents y document_uploads bajo storage/app/private; no ejecutar storage:link para estos archivos. Las rutas del visor/descarga requieren sesión y verifican integridad, con caché deshabilitada. El visor PDF utiliza el navegador; también se puede abrir/descargar el original.
+
+QA usa .runtime/qa-documents y .runtime/qa-document-uploads, separados de datos reales. tools/seed-document-qa.php solo crea fixtures en gestion_fono_validation. Verificación: 104 pruebas / 694 aserciones en SQLite y MySQL, build y QA de escritorio/celular. OCR sigue pendiente.

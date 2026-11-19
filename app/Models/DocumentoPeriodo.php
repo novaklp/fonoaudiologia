@@ -3,9 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-class DocumentoPeriodo extends Model
+class DocumentoPeriodo extends Model implements HasMedia
 {
+    use InteractsWithMedia;
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('original')->useDisk('documents')->acceptsMimeTypes(array_keys(config('documents.mime_extensions')));
+    }
+
     protected $table = 'documentos_periodo';
 
     protected $primaryKey = 'doc_id';
@@ -18,7 +27,7 @@ class DocumentoPeriodo extends Model
 
     protected function casts(): array
     {
-        return [];
+        return ['doc_contexto' => 'array'];
     }
 
     public function pac()

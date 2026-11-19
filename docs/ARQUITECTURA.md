@@ -35,7 +35,7 @@ flowchart LR
 | .runtime | PHP, Composer, MySQL, secretos locales y herramientas; privado e ignorado por Git |
 
 ## Estado de los módulos
-Implementados y verificados: base, autenticación, configuración y catálogos. Pacientes implementados en CHG-0002. CHG-0003 incorpora DNI único, autorizaciones manuales con validación, renovaciones e historial visible. CHG-0004 incorpora horarios recurrentes por paciente y agenda semanal. Esquema reservado, flujos pendientes: adjuntos/documentos y OCR, facturas/NC y presentaciones, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
+Implementados y verificados: base, autenticación, configuración y catálogos. Pacientes implementados en CHG-0002. CHG-0003 incorpora DNI único, autorizaciones manuales con validación, renovaciones e historial visible. CHG-0004 incorpora horarios recurrentes por paciente y agenda semanal. CHG-0007 incorpora documentos privados y originales de autorización con MediaLibrary. Esquema reservado, flujos pendientes: OCR, facturas/NC y presentaciones, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
 
 ## Dependencias e invariantes
 - Sede y obra social deben existir antes de asignar un paciente. La interfaz muestra opciones reales y el servidor valida FK.
@@ -64,5 +64,11 @@ El alcance implementado es una agenda única entre sedes para una sola profesion
 ## Reutilización futura con varios profesionales
 Las reglas de vigencias, intervalos, duración, frecuencia y auditoría están separadas de la pantalla en servicios reutilizables. La variante futura deberá asociar cada franja a un profesional, comprobar su disponibilidad y evitar que el mismo paciente tenga turnos simultáneos entre agendas. La pertenencia de usuarios, permisos, sedes y recursos compartidos deberá definirse para esa variante; no se deduce de los roles de acceso actuales. Esta extensión no está implementada ni requiere cambiar el esquema del sistema individual ahora.
 
-## Preparación de adjuntos — todavía sin integración
-DocumentUploadValidator inspecciona archivos y devuelve metadatos sin escribir en disco/base ni modificar auditoría. config/documents.php define tipos y límite técnico coherente con MediaLibrary. Ninguna ruta utiliza aún esta preparación. Antes de activar la carga debe resolverse la consulta de nombres de la tabla media y completarse la propuesta de propuestas/ADJUNTOS_PRIVADOS.md. No equivale a un módulo documental terminado.
+## Documentos privados — CHG-0007
+DocumentDirectory utiliza DocumentService, DocumentPolicy y el validador de CHG-0006. DocumentoPeriodo implementa HasMedia; PrivateMedia dirige sus URLs a un controlador autenticado. PrivateDocumentPathGenerator asigna un directorio UUID por carga. La tabla técnica media conserva su esquema oficial por aprobación del usuario, sin modificar los prefijos del dominio.
+
+Un original de autorización tiene doc_periodo nulo y doc_aut_id del mismo paciente. Otros documentos se identifican por mes. La consulta por período incluye originales de autorizaciones cuya vigencia cubre ese mes, sin duplicar archivos. doc_contexto conserva los datos registrados al cargar; no cambia por editar el paciente o la cobertura.
+
+Los discos documents y document_uploads son privados y no sirven enlaces públicos. Documento/media/auditoría se guardan juntos; ante excepciones se compensa exclusivamente el directorio UUID elegido antes de escribir. No hay reintento SQL automático con escrituras de archivos. doc_carga_id impide duplicar una solicitud repetida. No hay actualización ni eliminación de originales por interfaz.
+
+DocumentFileController comprueba relación paciente/documento, permisos, existencia y SHA-256 antes de responder. Las respuestas son privadas y sin caché. El visor PDF depende del soporte del navegador; abrir/descargar original permanece disponible. QA tiene discos temporales/originales aislados de producción. OCR y generación de asistencias/facturas no forman parte de este circuito.

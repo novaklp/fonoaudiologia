@@ -34,3 +34,6 @@ Estas reglas fueron solicitadas por el usuario el 19/11/2026. Son obligatorias p
 - npm run build
 - .runtime/php/php.exe .runtime/composer.phar audit
 - Documentación: docs/INDICE.md.
+
+## Excepción de compatibilidad aprobada por el usuario — CHG-0007
+La tabla técnica media de Spatie MediaLibrary conserva exclusivamente sus nombres oficiales de columnas, IDs y timestamps para compatibilidad con el paquete. El usuario aprobó esta excepción después de la consulta de CHG-0006. Las entidades clínicas y contables, incluida documentos_periodo, mantienen sus prefijos. No extender esta excepción a otras tablas sin nueva autorización del usuario.

@@ -1,7 +1,7 @@
-# Propuesta de adjuntos privados — pendiente de decisión
+# Propuesta de adjuntos privados — aprobada en CHG-0007
 
 ## Decisión solicitada
-Conservar el esquema oficial de la tabla técnica media de Spatie MediaLibrary 11, como excepción limitada a infraestructura de ese paquete. documentos_periodo, autorizaciones y las restantes tablas del dominio conservan sus prefijos y nombres en español. No se propone renombrar columnas clínicas ni contables. Esta excepción aún no está aprobada ni aplicada.
+Conservar el esquema oficial de la tabla técnica media de Spatie MediaLibrary 11, como excepción limitada a infraestructura de ese paquete. documentos_periodo, autorizaciones y las restantes tablas del dominio conservan sus prefijos y nombres en español. No se propone renombrar columnas clínicas ni contables. Esta excepción fue aprobada por el usuario y aplicada en CHG-0007.
 
 ## Tabla técnica propuesta
 Se utilizaría la migración oficial del paquete instalado, en una migración nueva: id; model_type/model_id (referencia polimórfica); uuid; collection_name; name; file_name; mime_type; disk; conversions_disk; size; manipulations; custom_properties; generated_conversions; responsive_images; order_column; created_at/updated_at. Índices: PK id, único uuid, model_type/model_id y order_column. No se copia el archivo sobre una migración ya ejecutada.
@@ -25,4 +25,4 @@ PDF, JPEG y PNG; 10 MiB, que coincide con el límite predeterminado del paquete 
 - [Extensión oficial del modelo Media](https://spatie.be/docs/laravel-medialibrary/v11/advanced-usage/using-your-own-model).
 
 ## Criterios de cierre tras resolver la consulta
-Pruebas SQLite/MySQL de relaciones, permisos, carga rechazada, preservación del original, rollback de archivos y auditoría; visor y descarga; QA aislado de carga real, recarga y escritorio/celular; build; documentación estructural/DER y commit local. Hasta completar esos pasos el módulo de adjuntos permanece pendiente.
+Pruebas SQLite/MySQL de relaciones, permisos, carga rechazada, preservación del original, rollback de archivos y auditoría; visor y descarga; QA aislado de carga real, recarga y escritorio/celular; build; documentación estructural/DER y commit local. La verificación ejecutada y el estado final de la implementación se registran en cambios/CHG-0007.md.

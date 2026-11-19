@@ -16,6 +16,8 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::view('/inicio', 'dashboard')->name('dashboard');
+    Route::get('/pacientes/{patientId}/documentos', Livewire\DocumentDirectory::class)->whereNumber('patientId')->name('patient-documents');
+    Route::get('/pacientes/{patientId}/documentos/{documentId}/archivo', \App\Http\Controllers\DocumentFileController::class)->whereNumber(['patientId','documentId'])->name('documents.file');
     Route::get('/agenda', Livewire\ScheduleDirectory::class)->name('agenda');
     Route::get('/pacientes/{patientId}/horarios', Livewire\ScheduleDirectory::class)->whereNumber('patientId')->name('patient-schedules');
     Route::get('/pacientes', Livewire\PatientDirectory::class)->name('patients');

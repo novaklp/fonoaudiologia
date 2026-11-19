@@ -17,9 +17,10 @@
 | ComisionDetalle / comisiones_detalle | Normal, anticipo o ajuste | Unicidad normal por paciente/período y por factura; cálculo y reglas de anticipos pendientes |
 | NotificacionSistema / notificaciones_sistema | Alertas y lectura | Referencia polimórfica por tipo/id; sin FK polimórfica física |
 | AuditoriaLog / auditoria_logs | Trazabilidad de altas y cambios | FK a actor opcional; identidad genérica de entidad; UPDATE/DELETE bloqueados por triggers |
-| Autorizacion / autorizaciones | Respaldo y validación de prestaciones | Paciente 1:N autorizaciones; cobertura y vigencia propias; carga manual/confirmada separada; revisor y fecha al validar; renovación por FK a antecedente; corrección con motivo e historia auditada; adjuntos/OCR pendientes |
+| Autorizacion / autorizaciones | Respaldo y validación de prestaciones | Paciente 1:N autorizaciones; cobertura y vigencia propias; carga manual/confirmada separada; revisor y fecha al validar; renovación por FK a antecedente; corrección con motivo e historia auditada; originales adjuntos desde documentos del paciente; OCR pendiente |
 | HorarioPaciente / horarios_paciente | Franja semanal recurrente de atención | Paciente, sede y autorización opcional del mismo paciente; día ISO, hora civil, 30/45/60 minutos y vigencia; sin superposición global en ocurrencias compartidas; motivo e historial al editar/cancelar; no representa asistencia |
-| DocumentoPeriodo / documentos_periodo | Archivo e identificación por período | Paciente, usuario, autorización opcional; almacenamiento privado y hash; flujo pendiente |
+| DocumentoPeriodo / documentos_periodo | Archivo e identificación por período | Paciente y autor; autorización opcional del mismo paciente, obligatoria para original anual sin período; otros tipos requieren mes; MediaLibrary privado, hash/contexto, token de carga e historial; originales conservados |
+| PrivateMedia / media | Infraestructura de originales de MediaLibrary | Vínculo polimórfico al documento validado por servicio; columnas oficiales por excepción aprobada; disco privado y UUID; acceso mediante controlador autenticado |
 | IaConversacion / ia_conversaciones | Conversación del asistente futuro | Usuario; no autoriza mutaciones automáticas |
 | IaMensaje / ia_mensajes | Mensajes del asistente futuro | FK a conversación; herramienta tipada y confirmación pendientes |
 

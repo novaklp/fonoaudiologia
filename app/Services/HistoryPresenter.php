@@ -39,6 +39,13 @@ class HistoryPresenter
 
             return ['Nombre' => $row['pac_nombre_completo'] ?? null, 'DNI' => $row['pac_dni'] ?? null, 'Obra social' => $context['obra_social'] ?? ($this->coverageNames[$row['pac_os_id'] ?? 0] ?? '—'), 'Sede' => $context['sede'] ?? ($this->clinicNames[$row['pac_cli_id'] ?? 0] ?? '—'), 'Afiliado' => $row['pac_numero_afiliado'] ?? null, 'Estado' => ($row['pac_estado'] ?? null) === 'baja' ? 'De baja' : 'Activo', 'Sesiones al mes' => $row['pac_sesiones_autorizadas'] ?? null, 'Fecha de baja' => $this->date($row['pac_fecha_baja'] ?? null), 'Nota de estado' => $row['pac_nota_estado'] ?? null];
         }
+        if ($entity === 'documentos_periodo') {
+            $context = $this->decode($row['doc_contexto'] ?? null);
+            return ['Nombre original' => $row['doc_nombre_original'] ?? null, 'Tipo' => DocumentService::TYPES[$row['doc_tipo'] ?? ''] ?? null,
+                'Período' => $row['doc_periodo'] ?? 'Original de autorización', 'Paciente' => $context['paciente'] ?? null, 'DNI' => $context['dni'] ?? null,
+                'Obra social' => $context['obra_social'] ?? null, 'Autorización' => $context['autorizacion'] ?? null,
+                'Huella SHA-256' => $row['doc_sha256'] ?? null, 'Observaciones' => $row['doc_observaciones'] ?? null];
+        }
         if ($entity === 'horarios_paciente') {
             $context = $row['_contexto'] ?? [];
             return ['Paciente' => $context['paciente'] ?? null, 'Sede' => $context['sede'] ?? null,
@@ -75,7 +82,7 @@ class HistoryPresenter
     public function action(string $action): string
     {
         return match ($action) {
-            'cancelacion' => 'Cancelación', 'edicion' => 'Edición', 'renovacion' => 'Renovación', 'correccion' => 'Corrección', 'alta_validada' => 'Alta y validación','renovacion_validada' => 'Renovación validada','correccion_validada' => 'Corrección y validación','edicion_validada' => 'Validación','reactivacion' => 'Reactivación',default => mb_convert_case(str_replace('_', ' ', $action), MB_CASE_TITLE)
+            'carga_documento' => 'Carga de documento', 'cancelacion' => 'Cancelación', 'edicion' => 'Edición', 'renovacion' => 'Renovación', 'correccion' => 'Corrección', 'alta_validada' => 'Alta y validación','renovacion_validada' => 'Renovación validada','correccion_validada' => 'Corrección y validación','edicion_validada' => 'Validación','reactivacion' => 'Reactivación',default => mb_convert_case(str_replace('_', ' ', $action), MB_CASE_TITLE)
         };
     }
 }

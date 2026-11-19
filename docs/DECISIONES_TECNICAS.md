@@ -26,5 +26,7 @@
 
 - CHG-0005: alcance confirmado para una profesional. Conservar el motor de horarios reutilizable; una variante futura para varios profesionales necesita asignación/disponibilidad por profesional y control simultáneo del paciente entre agendas. Los roles de usuarios actuales no crean profesionales de atención. No se activa un modo de varias agendas ni se declara implementado.
 
-## Consulta estructural pendiente — CHG-0006
-Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabla media, manteniendo prefijos en el dominio. El paquete consulta nombres literales de columnas; un modelo personalizado por sí solo no resuelve todos los renombrados. Se pidió una decisión al usuario y todavía no fue respondida. No aplicar excepción ni modificar AGENTS. Detalle y tabla concreta en propuestas/ADJUNTOS_PRIVADOS.md.
+## Consulta estructural de CHG-0006 — resuelta en CHG-0007
+Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabla media, manteniendo prefijos en el dominio. El paquete consulta nombres literales de columnas; un modelo personalizado por sí solo no resuelve todos los renombrados. El usuario aprobó la excepción limitada a infraestructura y autorizó continuar. Se aplicó en CHG-0007 y se agregó su alcance exacto a AGENTS. Detalle y tabla concreta en propuestas/ADJUNTOS_PRIVADOS.md.
+
+- CHG-0007: originales de autorización sin período mensual duplicado, vinculados a su autorización; los demás documentos tienen período YYYY-MM. No se interpreta el adjunto como validación clínica ni factura contable. Archivos y temporales privados, UUID por carga, conservación del original y hash; compensación de archivos ante rollback SQL. No reintentar automáticamente transacciones con archivos.
