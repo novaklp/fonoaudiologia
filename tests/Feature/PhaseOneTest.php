@@ -136,7 +136,7 @@ class PhaseOneTest extends TestCase
 
     public function test_all_domain_columns_use_table_prefix(): void
     {
-        $prefixes = ['usuarios' => 'usu', 'configuraciones' => 'cfg', 'clinicas' => 'cli', 'obras_sociales' => 'os', 'pacientes' => 'pac', 'resoluciones_arancelarias' => 'res', 'facturas' => 'fac', 'presentaciones' => 'pre', 'cobros_bancarios' => 'cob', 'cobro_imputaciones' => 'imp', 'recibos_cobro' => 'rec', 'liquidaciones_clinicas' => 'liq', 'comisiones_detalle' => 'com', 'notificaciones_sistema' => 'not', 'auditoria_logs' => 'aud', 'ia_conversaciones' => 'iac', 'ia_mensajes' => 'iam', 'autorizaciones' => 'aut', 'documentos_periodo' => 'doc'];
+        $prefixes = ['usuarios' => 'usu', 'configuraciones' => 'cfg', 'clinicas' => 'cli', 'obras_sociales' => 'os', 'pacientes' => 'pac', 'resoluciones_arancelarias' => 'res', 'facturas' => 'fac', 'presentaciones' => 'pre', 'cobros_bancarios' => 'cob', 'cobro_imputaciones' => 'imp', 'recibos_cobro' => 'rec', 'liquidaciones_clinicas' => 'liq', 'comisiones_detalle' => 'com', 'notificaciones_sistema' => 'not', 'auditoria_logs' => 'aud', 'ia_conversaciones' => 'iac', 'ia_mensajes' => 'iam', 'autorizaciones' => 'aut', 'documentos_periodo' => 'doc', 'horarios_paciente' => 'hor'];
         foreach ($prefixes as $table => $prefix) {
             foreach (Schema::getColumnListing($table) as $column) {
                 $this->assertStringStartsWith($prefix.'_', $column, $table);

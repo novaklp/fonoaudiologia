@@ -41,6 +41,11 @@ class Paciente extends Model
         return $this->hasMany(Autorizacion::class, 'aut_pac_id', $this->getKeyName());
     }
 
+    public function horarios()
+    {
+        return $this->hasMany(HorarioPaciente::class, 'hor_pac_id', 'pac_id');
+    }
+
     public function documentos()
     {
         return $this->hasMany(DocumentoPeriodo::class, 'doc_pac_id', $this->getKeyName());

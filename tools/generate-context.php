@@ -9,7 +9,7 @@ require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-$domain = ['usuarios', 'configuraciones', 'clinicas', 'obras_sociales', 'pacientes', 'resoluciones_arancelarias', 'facturas', 'presentaciones', 'cobros_bancarios', 'cobro_imputaciones', 'recibos_cobro', 'liquidaciones_clinicas', 'comisiones_detalle', 'notificaciones_sistema', 'auditoria_logs', 'ia_conversaciones', 'ia_mensajes', 'autorizaciones', 'documentos_periodo'];
+$domain = ['usuarios', 'configuraciones', 'clinicas', 'obras_sociales', 'pacientes', 'resoluciones_arancelarias', 'facturas', 'presentaciones', 'cobros_bancarios', 'cobro_imputaciones', 'recibos_cobro', 'liquidaciones_clinicas', 'comisiones_detalle', 'notificaciones_sistema', 'auditoria_logs', 'ia_conversaciones', 'ia_mensajes', 'autorizaciones', 'documentos_periodo', 'horarios_paciente'];
 $md = "# Base de datos — esquema real\n\nGenerado el ".now(config('consultorio.timezone'))->format('d/m/Y H:i').' (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.'."\n\nMotor comprobado: MySQL ".DB::selectOne('SELECT VERSION() AS version')->version.". No confundir una tabla disponible con una funcionalidad implementada.\n\n";
 $escape = fn ($value) => str_replace(['|', "\n", "\r"], [' / ', ' ', ' '], (string) $value);
 $diagram = "erDiagram\n";

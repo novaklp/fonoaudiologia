@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 19/11/2026 12:55 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 19/11/2026 13:24 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -490,6 +490,40 @@ Relaciones físicas:
 - doc_aut_id → autorizaciones(aut_id); ON DELETE restrict; ON UPDATE no action.
 - doc_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
 - doc_usu_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
+
+## horarios_paciente
+
+| Columna | Tipo | Nulo | Default | Generada |
+|---|---|---|---|---|
+| hor_id | bigint unsigned | No | — | No |
+| hor_pac_id | bigint unsigned | No | — | No |
+| hor_cli_id | bigint unsigned | No | — | No |
+| hor_aut_id | bigint unsigned | Sí | — | No |
+| hor_dia | tinyint unsigned | No | — | No |
+| hor_inicio | time | No | — | No |
+| hor_fin | time | No | — | No |
+| hor_duracion | tinyint unsigned | No | — | No |
+| hor_desde | date | No | — | No |
+| hor_hasta | date | No | — | No |
+| hor_estado | enum('activo','cancelado') | No | activo | No |
+| hor_notas | text | Sí | — | No |
+| hor_motivo | text | Sí | — | No |
+| hor_created_at | timestamp | Sí | — | No |
+| hor_updated_at | timestamp | Sí | — | No |
+
+Índices:
+
+- horarios_conflictos_index (hor_estado, hor_dia, hor_desde, hor_hasta)
+- horarios_paciente_hor_aut_id_foreign (hor_aut_id)
+- horarios_paciente_hor_cli_id_foreign (hor_cli_id)
+- horarios_paciente_index (hor_pac_id, hor_desde)
+- primary (hor_id) — PRIMARY
+
+Relaciones físicas:
+
+- hor_aut_id → autorizaciones(aut_id); ON DELETE restrict; ON UPDATE no action.
+- hor_cli_id → clinicas(cli_id); ON DELETE restrict; ON UPDATE no action.
+- hor_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
 
 ## Infraestructura Laravel
 

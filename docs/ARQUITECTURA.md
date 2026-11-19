@@ -35,7 +35,7 @@ flowchart LR
 | .runtime | PHP, Composer, MySQL, secretos locales y herramientas; privado e ignorado por Git |
 
 ## Estado de los módulos
-Implementados y verificados: base, autenticación, configuración y catálogos. Pacientes implementados en CHG-0002. CHG-0003 incorpora DNI único, autorizaciones manuales con validación, renovaciones e historial visible. Esquema reservado, flujos pendientes: adjuntos/documentos y OCR, facturas/NC y presentaciones, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
+Implementados y verificados: base, autenticación, configuración y catálogos. Pacientes implementados en CHG-0002. CHG-0003 incorpora DNI único, autorizaciones manuales con validación, renovaciones e historial visible. CHG-0004 incorpora horarios recurrentes por paciente y agenda semanal. Esquema reservado, flujos pendientes: adjuntos/documentos y OCR, facturas/NC y presentaciones, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
 
 ## Dependencias e invariantes
 - Sede y obra social deben existir antes de asignar un paciente. La interfaz muestra opciones reales y el servidor valida FK.
@@ -55,3 +55,8 @@ La autenticación activa está en routes/web.php, app/Livewire/Login.php y Setup
 
 ## Autorizaciones e historia
 PatientAuthorizations utiliza AuthorizationService y AuthorizationPolicy. Cada paciente tiene múltiples autorizaciones; aut_renueva_id enlaza una renovación con su antecedente. Datos cargados y confirmados se separan. La validación captura paciente, DNI, cobertura y afiliado; las correcciones auditadas exigen motivo. HistoryPresenter y audit-timeline muestran cambios de ficha/autorización con fecha y actor. La cobertura actual de la ficha no se propaga a autorizaciones anteriores. El servicio usa bloqueo y huella de versión para evitar sobrescrituras desde formularios desactualizados.
+
+## Agenda y concurrencia
+ScheduleDirectory ofrece la agenda por semana y las franjas de un paciente usando ScheduleService/SchedulePolicy. WeeklyScheduleRules calcula coincidencias reales de días dentro de vigencias y máximos por semana ISO sin conversión mensual. AgendaLock bloquea una fila interna estable antes de validar y escribir, incluso cuando la consulta de conflictos está vacía. AuthorizationService adquiere el mismo bloqueo antes del paciente y verifica que cambios de vigencia/validación/frecuencia no invaliden horarios vinculados. Toda escritura guarda auditoría en la misma transacción.
+
+El alcance implementado es una agenda única entre sedes, con base en la profesional configurada actualmente; se comunicó ese supuesto y se mantiene abierta la consulta sobre múltiples profesionales. Horas civiles de Buenos Aires y duraciones enteras. Edición conserva versiones en auditoría, cancelación libera la reserva completa y el cierre por fecha conserva la franja anterior al reducir su vigencia. No hay turnos excepcionales ni asistencias automáticas.

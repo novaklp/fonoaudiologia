@@ -38,3 +38,10 @@ Leer AGENTS.md y docs/CONTEXTO_ACTUAL.md antes de modificar el sistema. El índi
 Gestión de pacientes disponible en /pacientes: alta, edición, consulta, filtros y cambios de estado. Profesional consulta; administración modifica. Un DNI identifica una ficha única, con múltiples autorizaciones. Desde Pacientes → Autorizaciones se cargan datos manuales, se guardan pendientes o se validan, y se renuevan con nuevas fechas sin sobrescribir el registro anterior. Cada autorización mantiene su propia cobertura. Los cambios de ficha y autorizaciones tienen historial con fecha, usuario y valores anteriores. Adjuntos/OCR y comprobantes siguen pendientes.
 
 Para regenerar diccionario y DER desde MySQL: .runtime/php/php.exe tools/generate-context.php. Exporta solo metadatos. Para QA de navegador: tools/iniciar-qa.ps1 prepara fixtures exclusivamente en gestion_fono_validation con sesiones separadas; no ejecutarlo con una sesión de pruebas destructivas en curso.
+
+## Horarios y agenda — CHG-0004
+En Pacientes → Horarios se agrega una franja por día/sesión con duración de 30, 45 o 60 minutos y fechas de vigencia. Agenda muestra la semana de atención y permite filtrar por sede. El servidor bloquea superposiciones entre pacientes, incluso entre sedes, y admite turnos consecutivos. Se implementó agenda única según la estructura actual de una profesional; se consultó el alcance si trabajan varias.
+
+La autorización vinculada es opcional; cuando se utiliza debe estar validada y cubrir la vigencia. Si declara sesiones por semana se verifica su máximo; no se convierten cantidades mensuales. Editar/cancelar requiere motivo y conserva historia. La planificación no equivale a asistencia ni facturación.
+
+Verificación actual: 83 pruebas / 578 aserciones en SQLite y MySQL, más concurrencia con dos procesos reales. tools/verify-agenda-concurrency.php solo permite gestion_fono_validation y debe ejecutarse tras preparar esa base, antes de QA, con el año 2040 libre. tools/seed-schedule-qa.php agrega exclusivamente pacientes ficticios a esa base. No ejecutar pruebas destructivas mientras se utiliza el servidor QA.

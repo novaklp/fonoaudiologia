@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::policy(\App\Models\HorarioPaciente::class, \App\Policies\SchedulePolicy::class);
         Gate::policy(Paciente::class, PatientPolicy::class);
         Gate::policy(Autorizacion::class, AuthorizationPolicy::class);
         Gate::define('administrar', fn (Usuario $user) => $user->usu_activo && $user->usu_rol === 'admin');

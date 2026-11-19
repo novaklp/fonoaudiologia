@@ -39,6 +39,15 @@ class HistoryPresenter
 
             return ['Nombre' => $row['pac_nombre_completo'] ?? null, 'DNI' => $row['pac_dni'] ?? null, 'Obra social' => $context['obra_social'] ?? ($this->coverageNames[$row['pac_os_id'] ?? 0] ?? '—'), 'Sede' => $context['sede'] ?? ($this->clinicNames[$row['pac_cli_id'] ?? 0] ?? '—'), 'Afiliado' => $row['pac_numero_afiliado'] ?? null, 'Estado' => ($row['pac_estado'] ?? null) === 'baja' ? 'De baja' : 'Activo', 'Sesiones al mes' => $row['pac_sesiones_autorizadas'] ?? null, 'Fecha de baja' => $this->date($row['pac_fecha_baja'] ?? null), 'Nota de estado' => $row['pac_nota_estado'] ?? null];
         }
+        if ($entity === 'horarios_paciente') {
+            $context = $row['_contexto'] ?? [];
+            return ['Paciente' => $context['paciente'] ?? null, 'Sede' => $context['sede'] ?? null,
+                'Autorización' => $context['autorizacion'] ?? null, 'Día' => WeeklyScheduleRules::DAYS[$row['hor_dia'] ?? 0] ?? null,
+                'Inicio' => isset($row['hor_inicio']) ? substr($row['hor_inicio'], 0, 5) : null,
+                'Fin' => isset($row['hor_fin']) ? substr($row['hor_fin'], 0, 5) : null, 'Duración (minutos)' => $row['hor_duracion'] ?? null,
+                'Vigencia desde' => $this->date($row['hor_desde'] ?? null), 'Vigencia hasta' => $this->date($row['hor_hasta'] ?? null),
+                'Estado' => ($row['hor_estado'] ?? null) === 'cancelado' ? 'Cancelado' : 'Programado', 'Motivo del cambio' => $row['hor_motivo'] ?? null, 'Observaciones' => $row['hor_notas'] ?? null];
+        }
         $confirmed = $this->decode($row['aut_datos_confirmados'] ?? null);
         $manual = $this->decode($row['aut_datos_cargados'] ?? null);
         $data = $manual ?: $confirmed;
@@ -66,7 +75,7 @@ class HistoryPresenter
     public function action(string $action): string
     {
         return match ($action) {
-            'edicion' => 'Edición', 'renovacion' => 'Renovación', 'correccion' => 'Corrección', 'alta_validada' => 'Alta y validación','renovacion_validada' => 'Renovación validada','correccion_validada' => 'Corrección y validación','edicion_validada' => 'Validación','reactivacion' => 'Reactivación',default => mb_convert_case(str_replace('_', ' ', $action), MB_CASE_TITLE)
+            'cancelacion' => 'Cancelación', 'edicion' => 'Edición', 'renovacion' => 'Renovación', 'correccion' => 'Corrección', 'alta_validada' => 'Alta y validación','renovacion_validada' => 'Renovación validada','correccion_validada' => 'Corrección y validación','edicion_validada' => 'Validación','reactivacion' => 'Reactivación',default => mb_convert_case(str_replace('_', ' ', $action), MB_CASE_TITLE)
         };
     }
 }

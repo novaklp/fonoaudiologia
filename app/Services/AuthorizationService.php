@@ -30,6 +30,7 @@ class AuthorizationService
     public function save(int $patientId, ?int $id, array $input, ?string $version = null, ?int $renewalId = null): Autorizacion
     {
         return DB::transaction(function () use ($patientId, $id, $input, $version, $renewalId) {
+            AgendaLock::acquire();
             $patient = Paciente::lockForUpdate()->findOrFail($patientId);
             Gate::authorize('view', $patient);
             $row = $id ? Autorizacion::where('aut_pac_id', $patientId)->lockForUpdate()->findOrFail($id) : new Autorizacion;
@@ -63,6 +64,9 @@ class AuthorizationService
             $previousCoverage = $id ? ObraSocial::find($row->aut_os_id) : null;
             $contextBefore = $id ? ['obra_social' => $previousCoverage?->os_nombre, 'cuit_obra_social' => $previousCoverage?->os_cuit] : null;
             $manual = ['prestacion' => $data['service'] ?? null, 'sesiones' => isset($data['sessions']) ? (int) $data['sessions'] : null, 'unidad' => $data['unit'] ?? null, 'condiciones' => $data['conditions'] ?? null, 'numero_afiliado' => $data['affiliate'] ?? null];
+            if ($id) {
+                ScheduleService::assertAuthorizationCompatible($row, $confirm, $data['from'] ?? null, $data['to'] ?? null, $manual);
+            }
             $coverage = ObraSocial::findOrFail($data['coverage_id']);
             $snapshot = $confirm ? array_merge($manual, ['paciente' => ['id' => $patient->pac_id, 'nombre' => $patient->pac_nombre_completo, 'dni' => $patient->pac_dni], 'obra_social' => ['id' => $coverage->os_id, 'nombre' => $coverage->os_nombre, 'cuit' => $coverage->os_cuit], 'numero' => $data['number'] ?? null, 'vigente_desde' => $data['from'] ?? null, 'vigente_hasta' => $data['to'] ?? null]) : null;
             $row->fill(['aut_pac_id' => $patientId, 'aut_os_id' => $coverage->os_id, 'aut_numero' => $data['number'] ?? null, 'aut_vigente_desde' => $data['from'] ?? null, 'aut_vigente_hasta' => $data['to'] ?? null, 'aut_datos_cargados' => $manual, 'aut_datos_confirmados' => $snapshot, 'aut_estado' => $confirm ? 'validada' : 'pendiente_validacion', 'aut_validada_por_id' => $confirm ? Auth::id() : null, 'aut_validada_at' => $confirm ? now() : null, 'aut_motivo_revision' => $data['reason'] ?? null]);

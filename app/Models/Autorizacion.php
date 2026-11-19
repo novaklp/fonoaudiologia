@@ -41,6 +41,11 @@ class Autorizacion extends Model
         return $this->belongsTo(self::class, 'aut_renueva_id', 'aut_id');
     }
 
+    public function horarios()
+    {
+        return $this->hasMany(HorarioPaciente::class, 'hor_aut_id', 'aut_id');
+    }
+
     public function renovaciones()
     {
         return $this->hasMany(self::class, 'aut_renueva_id', 'aut_id');

@@ -10,6 +10,10 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0003 | 19/11/2026 | DNI único; autorizaciones manuales, renovaciones, cobertura histórica y auditoría visible | 64 pruebas / 440 aserciones en SQLite y MySQL; build, vistas y QA escritorio/móvil; ver cambios/CHG-0003.md. Resuelve la consulta de DNI de CHG-0002 | No creado; sin remoto |
 
+| CHG-0004 | 19/11/2026 | Horarios semanales 30/45/60, agenda por semana, autorizaciones, control de superposición e historial | 83 pruebas / 578 aserciones en SQLite y MySQL; concurrencia real de dos procesos, build/vistas y QA escritorio/móvil; ver cambios/CHG-0004.md | No creado; sin remoto |
+
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.
+
+CHG-0003 está conservado en el commit a2ac960. CHG-0004 se identifica por el mensaje del commit local, consultable con git log.

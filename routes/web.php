@@ -16,6 +16,8 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::view('/inicio', 'dashboard')->name('dashboard');
+    Route::get('/agenda', Livewire\ScheduleDirectory::class)->name('agenda');
+    Route::get('/pacientes/{patientId}/horarios', Livewire\ScheduleDirectory::class)->whereNumber('patientId')->name('patient-schedules');
     Route::get('/pacientes', Livewire\PatientDirectory::class)->name('patients');
     Route::get('/pacientes/{patientId}/autorizaciones', Livewire\PatientAuthorizations::class)->whereNumber('patientId')->name('authorizations');
     Route::get('/gestion/{kind}', Livewire\Catalog::class)->where('kind', 'clinicas|obras-sociales|resoluciones|usuarios')->name('catalog');

@@ -80,3 +80,6 @@ La instrucción posterior del usuario fue avanzar con una nueva base sin depende
 
 ## Actualización CHG-0003
 Pacientes y autorizaciones manuales están implementados: DNI único, múltiples vigencias/coberturas, renovación vinculada e historial visible. Validación final 64 pruebas / 440 aserciones en ambos motores. Adjuntos/OCR y comprobantes aún pendientes. Consultar CONTEXTO_ACTUAL.md para retomar; los relevamientos iniciales anteriores son antecedentes.
+
+## Actualización CHG-0004
+Horarios semanales por paciente, duración 30/45/60 minutos, vigencias, autorización opcional, agenda semanal, control de superposición global y auditoría implementados. La agenda única refleja la estructura actual; la consulta sobre múltiples profesionales permanece abierta si el usuario indica ese alcance. Validación 83 pruebas / 578 aserciones por motor y prueba concurrente adicional. Ver CONTEXTO_ACTUAL.md.
