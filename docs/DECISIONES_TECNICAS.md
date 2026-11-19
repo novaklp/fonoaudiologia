@@ -16,3 +16,7 @@
 
 - CHG-0002: timestamps de Laravel almacenados en UTC; fechas/horas de presentación y calendario de bajas se muestran/validan con America/Argentina/Buenos_Aires. No se reinterpretan timestamps históricos.
 - CHG-0002: permisos iniciales de pacientes conservadores: administrador crea/edita; profesional consulta. No se conceden permisos de escritura por mera presencia de botones.
+
+- CHG-0003: el usuario confirmó una ficha por DNI, muchas autorizaciones por paciente y renovación con historial; los cambios de obra social no alteran autorizaciones anteriores.
+
+- CHG-0003: la renovación propone la cobertura/afiliado actuales en un formulario sin confirmar; exige nuevas fechas explícitas. No impone años completos ni convierte frecuencias. Los adjuntos/OCR se implementan después de la carga manual; auditoría conserva nombres/CUIT de cobertura, incluso para pendientes, y la confirmación captura el contexto completo del paciente.

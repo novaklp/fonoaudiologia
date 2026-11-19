@@ -55,14 +55,14 @@ class PatientTest extends TestCase
         $data = $this->data();
         Livewire::test(PatientDirectory::class)->call('create')->set('form', $data)->call('save')->assertHasNoErrors();
         $patient = Paciente::firstOrFail();
-        $this->assertSame('PAC-001', $patient->pac_codigo);
+        $this->assertSame(sprintf('PAC-%03d', $patient->getKey()), $patient->pac_codigo);
         $this->assertSame('12345678', $patient->pac_dni);
         $this->assertSame('AF-001', $patient->pac_numero_afiliado);
         $this->assertDatabaseCount('auditoria_logs', 1);
         $audit = AuditoriaLog::first();
         $this->assertSame('pacientes', $audit->aud_entidad);
         $this->assertSame('alta', $audit->aud_accion);
-        $this->assertSame('PAC-001', $audit->aud_valores_nuevos['pac_codigo']);
+        $this->assertSame($patient->pac_codigo, $audit->aud_valores_nuevos['pac_codigo']);
     }
 
     public function test_codes_are_server_assigned_and_never_changed_on_edit(): void
@@ -100,7 +100,7 @@ class PatientTest extends TestCase
         $this->assertDatabaseCount('pacientes', 0);
     }
 
-    public function test_pending_duplicate_rule_blocks_ambiguous_creation(): void
+    public function test_same_dni_uses_one_patient_record(): void
     {
         $this->actor();
         $data = $this->data();

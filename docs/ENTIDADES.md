@@ -6,7 +6,7 @@
 | Configuracion / configuraciones | Parámetros por clave y grupo | No implica que la integración seleccionada esté implementada |
 | Clinica / clinicas | Sede y porcentaje actual | Referenciada por pacientes, facturas y liquidaciones; no eliminar si está relacionada |
 | ObraSocial / obras_sociales | Cobertura, portal y requisitos | Referenciada por pacientes, autorizaciones, facturas y cobros |
-| Paciente / pacientes | Ficha actual y estado activo/baja | Código interno único asignado por servidor; sede y cobertura existentes; fecha/motivo al dar de baja; nunca borrar historial; alcance de DNI pendiente de acuerdo |
+| Paciente / pacientes | Ficha actual y estado activo/baja | Código interno único asignado por servidor; sede y cobertura existentes; fecha/motivo al dar de baja; nunca borrar historial; DNI único en la base, una ficha por persona; múltiples autorizaciones |
 | ResolucionArancelaria / resoluciones_arancelarias | Valor por sesión y período | Clave código/año/mes única; dinero decimal exacto |
 | Factura / facturas | Registro FC/NC externo, período e importes | FK a paciente opcional por ETP, sede, cobertura, resolución y reemplazo; identificador tipo/punto/número único |
 | Presentacion / presentaciones | Envío y respuesta de auditoría | Pertenece a factura; no confundir presentada con cobrada |
@@ -17,7 +17,7 @@
 | ComisionDetalle / comisiones_detalle | Normal, anticipo o ajuste | Unicidad normal por paciente/período y por factura; cálculo y reglas de anticipos pendientes |
 | NotificacionSistema / notificaciones_sistema | Alertas y lectura | Referencia polimórfica por tipo/id; sin FK polimórfica física |
 | AuditoriaLog / auditoria_logs | Trazabilidad de altas y cambios | FK a actor opcional; identidad genérica de entidad; UPDATE/DELETE bloqueados por triggers |
-| Autorizacion / autorizaciones | Respaldo y validación de prestaciones | Paciente y cobertura; vigencia; datos extraídos/confirmados; revisor opcional; flujo pendiente |
+| Autorizacion / autorizaciones | Respaldo y validación de prestaciones | Paciente 1:N autorizaciones; cobertura y vigencia propias; carga manual/confirmada separada; revisor y fecha al validar; renovación por FK a antecedente; corrección con motivo e historia auditada; adjuntos/OCR pendientes |
 | DocumentoPeriodo / documentos_periodo | Archivo e identificación por período | Paciente, usuario, autorización opcional; almacenamiento privado y hash; flujo pendiente |
 | IaConversacion / ia_conversaciones | Conversación del asistente futuro | Usuario; no autoriza mutaciones automáticas |
 | IaMensaje / ia_mensajes | Mensajes del asistente futuro | FK a conversación; herramienta tipada y confirmación pendientes |

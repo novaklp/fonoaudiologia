@@ -77,3 +77,6 @@ Las decisiones pendientes no deben convertirse en reglas implementadas por supos
 
 La instrucción posterior del usuario fue avanzar con una nueva base sin depender del ZIP anterior. Autorizó usar Laravel con soporte. Se implementó la Fase 1 sobre Laravel 12, PHP 8.3 y MySQL 8.4 aislados del XAMPP original. Ver README.md y VALIDACION_FASE_1.md para el estado comprobado. Los puntos anteriores describen el relevamiento inicial, no el estado final.
 
+
+## Actualización CHG-0003
+Pacientes y autorizaciones manuales están implementados: DNI único, múltiples vigencias/coberturas, renovación vinculada e historial visible. Validación final 64 pruebas / 440 aserciones en ambos motores. Adjuntos/OCR y comprobantes aún pendientes. Consultar CONTEXTO_ACTUAL.md para retomar; los relevamientos iniciales anteriores son antecedentes.

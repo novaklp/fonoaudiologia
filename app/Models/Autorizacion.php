@@ -18,7 +18,7 @@ class Autorizacion extends Model
 
     protected function casts(): array
     {
-        return ['aut_vigente_desde' => 'date', 'aut_vigente_hasta' => 'date', 'aut_datos_extraidos' => 'array', 'aut_datos_confirmados' => 'array', 'aut_validada_at' => 'datetime'];
+        return ['aut_vigente_desde' => 'date', 'aut_vigente_hasta' => 'date', 'aut_datos_cargados' => 'array', 'aut_datos_extraidos' => 'array', 'aut_datos_confirmados' => 'array', 'aut_validada_at' => 'datetime'];
     }
 
     public function pac()
@@ -34,5 +34,15 @@ class Autorizacion extends Model
     public function validada_por()
     {
         return $this->belongsTo(Usuario::class, 'aut_validada_por_id', 'usu_id');
+    }
+
+    public function renueva()
+    {
+        return $this->belongsTo(self::class, 'aut_renueva_id', 'aut_id');
+    }
+
+    public function renovaciones()
+    {
+        return $this->hasMany(self::class, 'aut_renueva_id', 'aut_id');
     }
 }

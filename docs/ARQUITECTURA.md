@@ -35,11 +35,11 @@ flowchart LR
 | .runtime | PHP, Composer, MySQL, secretos locales y herramientas; privado e ignorado por Git |
 
 ## Estado de los módulos
-Implementados y verificados: base, autenticación, configuración y catálogos. Núcleo de pacientes implementado y verificado en CHG-0002; pendiente definir y cerrar el alcance de duplicados por DNI. Esquema reservado, flujos pendientes: autorizaciones/documentos, facturas/NC y presentaciones, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
+Implementados y verificados: base, autenticación, configuración y catálogos. Pacientes implementados en CHG-0002. CHG-0003 incorpora DNI único, autorizaciones manuales con validación, renovaciones e historial visible. Esquema reservado, flujos pendientes: adjuntos/documentos y OCR, facturas/NC y presentaciones, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
 
 ## Dependencias e invariantes
 - Sede y obra social deben existir antes de asignar un paciente. La interfaz muestra opciones reales y el servidor valida FK.
-- La ficha del paciente es contexto actual. Las futuras facturas y autorizaciones guardan contexto propio y no deben actualizarse en cascada por cambios de la ficha.
+- La ficha del paciente es contexto actual. Las autorizaciones validadas guardan contexto propio y las futuras facturas deberán hacerlo también y no deben actualizarse en cascada por cambios de la ficha.
 - Cambiar un porcentaje de clínica no debe recalcular liquidaciones ya confirmadas. La implementación contable debe conservar las bases históricas antes de habilitarla.
 - El rol profesional no adquiere permisos contables/configuración por poder consultar pacientes. Cada mutación requiere permiso explícito del servidor.
 - La auditoría no sustituye al historial documental; ambos se preservan por separado.
@@ -52,3 +52,6 @@ PHP y MySQL portables no modifican XAMPP. La aplicación principal usa gestion_f
 
 ## Entradas canónicas y archivos de scaffolding
 La autenticación activa está en routes/web.php, app/Livewire/Login.php y Setup.php; las vistas activas usan resources/views/components/layouts. routes/auth.php y los formularios estándar de Breeze en livewire/pages/auth y profile permanecen como scaffolding sin rutas incluidas; no confundirlos con el circuito activo ni habilitar registro público por incorporarlos accidentalmente.
+
+## Autorizaciones e historia
+PatientAuthorizations utiliza AuthorizationService y AuthorizationPolicy. Cada paciente tiene múltiples autorizaciones; aut_renueva_id enlaza una renovación con su antecedente. Datos cargados y confirmados se separan. La validación captura paciente, DNI, cobertura y afiliado; las correcciones auditadas exigen motivo. HistoryPresenter y audit-timeline muestran cambios de ficha/autorización con fecha y actor. La cobertura actual de la ficha no se propaga a autorizaciones anteriores. El servicio usa bloqueo y huella de versión para evitar sobrescrituras desde formularios desactualizados.

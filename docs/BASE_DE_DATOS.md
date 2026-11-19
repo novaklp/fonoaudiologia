@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 19/11/2026 12:23 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 19/11/2026 12:55 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -117,6 +117,7 @@ Relaciones físicas:
 
 - pacientes_pac_cli_id_foreign (pac_cli_id)
 - pacientes_pac_codigo_unique (pac_codigo) — UNIQUE
+- pacientes_pac_dni_unique (pac_dni) — UNIQUE
 - pacientes_pac_os_id_foreign (pac_os_id)
 - primary (pac_id) — PRIMARY
 
@@ -441,11 +442,16 @@ Relaciones físicas:
 | aut_validada_at | datetime | Sí | — | No |
 | aut_created_at | timestamp | Sí | — | No |
 | aut_updated_at | timestamp | Sí | — | No |
+| aut_numero | varchar(255) | Sí | — | No |
+| aut_datos_cargados | json | Sí | — | No |
+| aut_motivo_revision | text | Sí | — | No |
+| aut_renueva_id | bigint unsigned | Sí | — | No |
 
 Índices:
 
+- aut_paciente_vigencia_index (aut_pac_id, aut_vigente_desde, aut_vigente_hasta)
 - autorizaciones_aut_os_id_foreign (aut_os_id)
-- autorizaciones_aut_pac_id_foreign (aut_pac_id)
+- autorizaciones_aut_renueva_id_foreign (aut_renueva_id)
 - autorizaciones_aut_validada_por_id_foreign (aut_validada_por_id)
 - primary (aut_id) — PRIMARY
 
@@ -453,6 +459,7 @@ Relaciones físicas:
 
 - aut_os_id → obras_sociales(os_id); ON DELETE restrict; ON UPDATE no action.
 - aut_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
+- aut_renueva_id → autorizaciones(aut_id); ON DELETE restrict; ON UPDATE no action.
 - aut_validada_por_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
 
 ## documentos_periodo

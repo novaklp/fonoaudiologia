@@ -116,9 +116,11 @@ erDiagram
         bigint aut_os_id FK
         enum aut_estado
         bigint aut_validada_por_id FK
+        bigint aut_renueva_id FK
     }
     obras_sociales ||--o{ autorizaciones : "aut_os_id"
     pacientes ||--o{ autorizaciones : "aut_pac_id"
+    autorizaciones |o--o{ autorizaciones : "aut_renueva_id"
     usuarios |o--o{ autorizaciones : "aut_validada_por_id"
     documentos_periodo {
         bigint doc_id PK

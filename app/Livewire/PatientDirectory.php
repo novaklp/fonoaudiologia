@@ -2,9 +2,11 @@
 
 namespace App\Livewire;
 
+use App\Models\AuditoriaLog;
 use App\Models\Clinica;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
+use App\Services\HistoryPresenter;
 use App\Services\PatientService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -91,6 +93,7 @@ class PatientDirectory extends Component
         $patient = Paciente::findOrFail($id);
         Gate::authorize('view', $patient);
         $this->selected = $id;
+        $this->resetPage('historyPage');
         $this->showForm = false;
         $this->showDetails = true;
     }
@@ -106,6 +109,7 @@ class PatientDirectory extends Component
             }
             throw ValidationException::withMessages($errors);
         }
+        $this->resetValidation();
         $this->showForm = false;
         $this->selected = $patient->getKey();
         $this->resetPage();
@@ -125,6 +129,6 @@ class PatientDirectory extends Component
             Gate::authorize('view', $patient);
         }
 
-        return view('livewire.patient-directory', ['rows' => $rows, 'patient' => $patient, 'clinics' => Clinica::orderBy('cli_nombre')->get(), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'total' => Paciente::count(), 'active' => Paciente::where('pac_estado', 'activo')->count()])->layout('components.layouts.app');
+        return view('livewire.patient-directory', ['rows' => $rows, 'patient' => $patient, 'clinics' => Clinica::orderBy('cli_nombre')->get(), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'total' => Paciente::count(), 'active' => Paciente::where('pac_estado', 'activo')->count(), 'history' => $patient ? AuditoriaLog::with('usu')->where('aud_entidad', 'pacientes')->where('aud_entidad_id', $patient->pac_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null, 'presenter' => app(HistoryPresenter::class)])->layout('components.layouts.app');
     }
 }

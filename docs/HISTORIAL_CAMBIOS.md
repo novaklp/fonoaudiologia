@@ -8,6 +8,8 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 | CHG-0001 | 19/11/2026 | Reglas permanentes y memoria técnica del sistema | Reglas activas; arquitectura, 19 entidades, DER y diccionario contrastados con MySQL | No creado; sin remoto |
 | CHG-0002 | 19/11/2026 | Gestión de pacientes y relaciones existentes | Núcleo verificado: 45 pruebas / 354 aserciones en SQLite y MySQL; build y QA escritorio/móvil. Duplicados DNI pendientes; ver cambios/CHG-0002.md | No creado; sin remoto |
 
+| CHG-0003 | 19/11/2026 | DNI único; autorizaciones manuales, renovaciones, cobertura histórica y auditoría visible | 64 pruebas / 440 aserciones en SQLite y MySQL; build, vistas y QA escritorio/móvil; ver cambios/CHG-0003.md. Resuelve la consulta de DNI de CHG-0002 | No creado; sin remoto |
+
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.

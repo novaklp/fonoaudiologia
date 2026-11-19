@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AuditoriaLog;
+use App\Models\Clinica;
+use App\Models\ObraSocial;
+use Illuminate\Support\Carbon;
+
+class HistoryPresenter
+{
+    private ?array $coverageNames = null;
+
+    private ?array $clinicNames = null;
+
+    private function decode($value): array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        if (is_string($value)) {
+            return json_decode($value, true) ?: [];
+        }
+
+        return [];
+    }
+
+    private function date($value): string
+    {
+        return $value ? Carbon::parse($value)->format('d/m/Y') : '—';
+    }
+
+    private function fields(array $row, string $entity): array
+    {
+        $this->coverageNames ??= ObraSocial::pluck('os_nombre', 'os_id')->all();
+        $this->clinicNames ??= Clinica::pluck('cli_nombre', 'cli_id')->all();
+        if ($entity === 'pacientes') {
+            $context = $row['_contexto'] ?? [];
+
+            return ['Nombre' => $row['pac_nombre_completo'] ?? null, 'DNI' => $row['pac_dni'] ?? null, 'Obra social' => $context['obra_social'] ?? ($this->coverageNames[$row['pac_os_id'] ?? 0] ?? '—'), 'Sede' => $context['sede'] ?? ($this->clinicNames[$row['pac_cli_id'] ?? 0] ?? '—'), 'Afiliado' => $row['pac_numero_afiliado'] ?? null, 'Estado' => ($row['pac_estado'] ?? null) === 'baja' ? 'De baja' : 'Activo', 'Sesiones al mes' => $row['pac_sesiones_autorizadas'] ?? null, 'Fecha de baja' => $this->date($row['pac_fecha_baja'] ?? null), 'Nota de estado' => $row['pac_nota_estado'] ?? null];
+        }
+        $confirmed = $this->decode($row['aut_datos_confirmados'] ?? null);
+        $manual = $this->decode($row['aut_datos_cargados'] ?? null);
+        $data = $manual ?: $confirmed;
+
+        return ['Número' => $row['aut_numero'] ?? null, 'Obra social' => $confirmed['obra_social']['nombre'] ?? $row['_contexto']['obra_social'] ?? ($this->coverageNames[$row['aut_os_id'] ?? 0] ?? '—'), 'Vigencia desde' => $this->date($row['aut_vigente_desde'] ?? null), 'Vigencia hasta' => $this->date($row['aut_vigente_hasta'] ?? null), 'Prestación' => $data['prestacion'] ?? null, 'Sesiones' => $data['sesiones'] ?? null, 'Unidad' => $data['unidad'] ?? null, 'Condiciones' => $data['condiciones'] ?? null, 'Afiliado' => $data['numero_afiliado'] ?? null, 'Estado' => ($row['aut_estado'] ?? null) === 'validada' ? 'Validada' : 'Pendiente de validar', 'Motivo de corrección' => $row['aut_motivo_revision'] ?? null, 'Renueva autorización' => $row['aut_renueva_id'] ?? null];
+    }
+
+    public function changes(AuditoriaLog $log): array
+    {
+        $before = $log->aud_valores_anteriores ? $this->fields($log->aud_valores_anteriores, $log->aud_entidad) : [];
+        $after = $this->fields($log->aud_valores_nuevos ?? [], $log->aud_entidad);
+        $changes = [];
+        foreach ($after as $label => $value) {
+            $old = $before[$label] ?? null;
+            $old = $old === null || $old === '' ? '—' : (string) $old;
+            $new = $value === null || $value === '' ? '—' : (string) $value;
+            if ($old !== $new) {
+                $changes[] = ['label' => $label, 'before' => $old, 'after' => $new];
+            }
+        }
+
+        return $changes;
+    }
+
+    public function action(string $action): string
+    {
+        return match ($action) {
+            'edicion' => 'Edición', 'renovacion' => 'Renovación', 'correccion' => 'Corrección', 'alta_validada' => 'Alta y validación','renovacion_validada' => 'Renovación validada','correccion_validada' => 'Corrección y validación','edicion_validada' => 'Validación','reactivacion' => 'Reactivación',default => mb_convert_case(str_replace('_', ' ', $action), MB_CASE_TITLE)
+        };
+    }
+}
