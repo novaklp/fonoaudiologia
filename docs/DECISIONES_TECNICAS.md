@@ -13,3 +13,6 @@
 - Respaldo destino es configuración: no representa una integración implementada con S3 o Drive.
 - Los módulos posteriores figuran pendientes hasta completar y probar sus reglas; no muestran datos ficticios.
 
+
+- CHG-0002: timestamps de Laravel almacenados en UTC; fechas/horas de presentación y calendario de bajas se muestran/validan con America/Argentina/Buenos_Aires. No se reinterpretan timestamps históricos.
+- CHG-0002: permisos iniciales de pacientes conservadores: administrador crea/edita; profesional consulta. No se conceden permisos de escritura por mera presencia de botones.

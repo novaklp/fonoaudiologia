@@ -16,6 +16,7 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::view('/inicio', 'dashboard')->name('dashboard');
+    Route::get('/pacientes', Livewire\PatientDirectory::class)->name('patients');
     Route::get('/gestion/{kind}', Livewire\Catalog::class)->where('kind', 'clinicas|obras-sociales|resoluciones|usuarios')->name('catalog');
     Route::get('/configuracion', Livewire\Settings::class)->name('settings');
     Route::get('/auditoria', function () {

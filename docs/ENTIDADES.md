@@ -1,0 +1,27 @@
+# Entidades e invariantes
+
+| Entidad / tabla | Responsabilidad | Relaciones e invariantes |
+|---|---|---|
+| Usuario / usuarios | Acceso, rol, cuenta activa | No desactivar al último administrador; password hash excluido de auditoría |
+| Configuracion / configuraciones | Parámetros por clave y grupo | No implica que la integración seleccionada esté implementada |
+| Clinica / clinicas | Sede y porcentaje actual | Referenciada por pacientes, facturas y liquidaciones; no eliminar si está relacionada |
+| ObraSocial / obras_sociales | Cobertura, portal y requisitos | Referenciada por pacientes, autorizaciones, facturas y cobros |
+| Paciente / pacientes | Ficha actual y estado activo/baja | Código interno único asignado por servidor; sede y cobertura existentes; fecha/motivo al dar de baja; nunca borrar historial; alcance de DNI pendiente de acuerdo |
+| ResolucionArancelaria / resoluciones_arancelarias | Valor por sesión y período | Clave código/año/mes única; dinero decimal exacto |
+| Factura / facturas | Registro FC/NC externo, período e importes | FK a paciente opcional por ETP, sede, cobertura, resolución y reemplazo; identificador tipo/punto/número único |
+| Presentacion / presentaciones | Envío y respuesta de auditoría | Pertenece a factura; no confundir presentada con cobrada |
+| CobroBancario / cobros_bancarios | Transferencia, lote, bruto/retención/neto | Se vincula a cobertura; imputaciones distribuyen el lote entre facturas |
+| CobroImputacion / cobro_imputaciones | Asignación de importe a factura | Debe respetar los saldos; servicio de conciliación aún pendiente |
+| ReciboCobro / recibos_cobro | Seguimiento del recibo requerido | Referencia factura y cobro; plazos dependen de cobertura |
+| LiquidacionClinica / liquidaciones_clinicas | Cabecera de rendición a sede | Incluye detalles y componentes IOMA/particulares; servicio pendiente |
+| ComisionDetalle / comisiones_detalle | Normal, anticipo o ajuste | Unicidad normal por paciente/período y por factura; cálculo y reglas de anticipos pendientes |
+| NotificacionSistema / notificaciones_sistema | Alertas y lectura | Referencia polimórfica por tipo/id; sin FK polimórfica física |
+| AuditoriaLog / auditoria_logs | Trazabilidad de altas y cambios | FK a actor opcional; identidad genérica de entidad; UPDATE/DELETE bloqueados por triggers |
+| Autorizacion / autorizaciones | Respaldo y validación de prestaciones | Paciente y cobertura; vigencia; datos extraídos/confirmados; revisor opcional; flujo pendiente |
+| DocumentoPeriodo / documentos_periodo | Archivo e identificación por período | Paciente, usuario, autorización opcional; almacenamiento privado y hash; flujo pendiente |
+| IaConversacion / ia_conversaciones | Conversación del asistente futuro | Usuario; no autoriza mutaciones automáticas |
+| IaMensaje / ia_mensajes | Mensajes del asistente futuro | FK a conversación; herramienta tipada y confirmación pendientes |
+
+Las claves físicas y nulabilidad se documentan desde MySQL en BASE_DE_DATOS.md. DER.md contiene las cardinalidades físicas. Esta tabla explica el dominio; no declara que todos sus servicios o pantallas estén implementados.
+
+
