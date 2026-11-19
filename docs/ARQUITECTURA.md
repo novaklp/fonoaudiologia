@@ -35,7 +35,7 @@ flowchart LR
 | .runtime | PHP, Composer, MySQL, secretos locales y herramientas; privado e ignorado por Git |
 
 ## Estado de los módulos
-Implementados y verificados: base, autenticación, configuración y catálogos. Pacientes implementados en CHG-0002. CHG-0003 incorpora DNI único, autorizaciones manuales con validación, renovaciones e historial visible. CHG-0004 incorpora horarios recurrentes por paciente y agenda semanal. CHG-0007 incorpora documentos privados y originales de autorización con MediaLibrary. Esquema reservado, flujos pendientes: OCR, facturas/NC y presentaciones, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
+Implementados y verificados: base, autenticación, configuración y catálogos. Pacientes implementados en CHG-0002. CHG-0003 incorpora DNI único, autorizaciones manuales con validación, renovaciones e historial visible. CHG-0004 incorpora horarios recurrentes por paciente y agenda semanal. CHG-0007 incorpora documentos privados y originales de autorización con MediaLibrary. CHG-0008 incorpora registro de FC externas, NC totales, originales privados y presentaciones. Flujos pendientes: reemplazos vinculados, OCR, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
 
 ## Dependencias e invariantes
 - Sede y obra social deben existir antes de asignar un paciente. La interfaz muestra opciones reales y el servidor valida FK.
@@ -72,3 +72,12 @@ Un original de autorización tiene doc_periodo nulo y doc_aut_id del mismo pacie
 Los discos documents y document_uploads son privados y no sirven enlaces públicos. Documento/media/auditoría se guardan juntos; ante excepciones se compensa exclusivamente el directorio UUID elegido antes de escribir. No hay reintento SQL automático con escrituras de archivos. doc_carga_id impide duplicar una solicitud repetida. No hay actualización ni eliminación de originales por interfaz.
 
 DocumentFileController comprueba relación paciente/documento, permisos, existencia y SHA-256 antes de responder. Las respuestas son privadas y sin caché. El visor PDF depende del soporte del navegador; abrir/descargar original permanece disponible. QA tiene discos temporales/originales aislados de producción. OCR y generación de asistencias/facturas no forman parte de este circuito.
+
+## Comprobantes externos — CHG-0008
+InvoiceDirectory utiliza InvoiceData, InvoiceService e InvoicePolicy. Facturas C emitidas en ARCA se registran con datos explícitos y contexto histórico; no se emiten comprobantes desde la aplicación. ExactDecimal valida/canoniza/representa importes sin float. La comparación aritmética usa BigDecimal ya disponible en las dependencias de Laravel; no redondea ni modifica el importe real. Diferencias con resolución/autorización generan advertencias, según decisión del usuario. No convierte semanas a meses ni interpreta firmas o asistencia.
+
+NC total: fac_nc_de_id referencia una sola FC con unicidad. El servicio bloquea la FC, crea NC con importe total conservado y cambia su estado a anulada_nc con auditoría atómica. El scope exigibles incluye exclusivamente FC activas sin reemplazo. No hay NC parcial ni reversiones de cobros/comisiones: movimientos previos requieren revisión. Los reemplazos vinculados siguen pendientes.
+
+Presentaciones son eventos conservados, con fecha local guardada en UTC. La última novedad actualiza estado a presentada/observada/aprobada. Una huella normalizada incluye atributos y último ID de presentación: detecta novedades aun sin cambio de estado. Bloqueo serializa el guardado. No se envían correos ni se accede a portales.
+
+Factura también implementa MediaLibrary: InvoiceAttachmentService conserva múltiples originales PDF/JPEG/PNG privados para FC/NC/institucionales, UUID/hash/autor/token, transacción de metadatos/auditoría y compensación por directorio ante error. InvoiceFileController valida pertenencia, permiso e integridad y responde private/no-store. PrivateMedia produce la ruta autenticada según el propietario. Los documentos mensuales de paciente pueden vincularse como respaldo adicional sin modificar sus originales.

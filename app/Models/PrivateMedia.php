@@ -9,6 +9,9 @@ class PrivateMedia extends Media
 {
     public function getUrl(string $conversionName = ''): string
     {
+        if ($conversionName === '' && $this->model_type === (new Factura)->getMorphClass()) {
+            return route('invoices.file', ['invoiceId' => $this->model_id, 'mediaId' => $this->id]);
+        }
         if ($conversionName !== '' || $this->model_type !== (new DocumentoPeriodo)->getMorphClass()) {
             throw new \LogicException('El archivo solo admite acceso privado a su original.');
         }

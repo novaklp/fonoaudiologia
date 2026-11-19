@@ -86,3 +86,6 @@ Horarios semanales por paciente, duración 30/45/60 minutos, vigencias, autoriza
 
 ## Actualización CHG-0007
 Adjuntos privados implementados con MediaLibrary: documentos mensuales y originales por autorización, visor PDF/imagen, descarga, filtros, auditoría y contexto histórico. Excepción técnica media aprobada por el usuario. 104 pruebas / 694 aserciones en ambos motores y QA escritorio/celular. OCR e integración contable de comprobantes siguen pendientes; consultar CONTEXTO_ACTUAL.md.
+
+## Actualización CHG-0008
+Registro FC ya emitidas en ARCA, ambulatorias/institucionales, contexto histórico, importes exactos, advertencias y adjuntos propios privados. El usuario confirmó conservar valores reales ante diferencias y NC de anulación total únicamente. NC vincula FC y excluye ambas de exigibles; presentaciones agregan historia y estado sin equivaler a cobro. Administración registra, profesional consulta. 117 pruebas / 852 aserciones por motor, build/vistas y QA escritorio/celular. Reemplazos vinculados, NC parciales, OCR, cobros/comisiones y reportes siguen pendientes; el contexto actual es la fuente de estado.

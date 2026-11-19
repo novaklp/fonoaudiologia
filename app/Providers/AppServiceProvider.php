@@ -4,10 +4,16 @@ namespace App\Providers;
 
 use App\Http\Middleware\EnsureActive;
 use App\Models\Autorizacion;
+use App\Models\DocumentoPeriodo;
+use App\Models\Factura;
+use App\Models\HorarioPaciente;
 use App\Models\Paciente;
 use App\Models\Usuario;
 use App\Policies\AuthorizationPolicy;
+use App\Policies\DocumentPolicy;
+use App\Policies\InvoicePolicy;
 use App\Policies\PatientPolicy;
+use App\Policies\SchedulePolicy;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -19,8 +25,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Gate::policy(\App\Models\HorarioPaciente::class, \App\Policies\SchedulePolicy::class);
-        Gate::policy(\App\Models\DocumentoPeriodo::class, \App\Policies\DocumentPolicy::class);
+        Gate::policy(HorarioPaciente::class, SchedulePolicy::class);
+        Gate::policy(DocumentoPeriodo::class, DocumentPolicy::class);
+        Gate::policy(Factura::class, InvoicePolicy::class);
         Gate::policy(Paciente::class, PatientPolicy::class);
         Gate::policy(Autorizacion::class, AuthorizationPolicy::class);
         Gate::define('administrar', fn (Usuario $user) => $user->usu_activo && $user->usu_rol === 'admin');

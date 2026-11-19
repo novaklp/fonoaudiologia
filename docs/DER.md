@@ -46,12 +46,20 @@ erDiagram
         decimal fac_importe_bruto
         enum fac_estado
         bigint fac_reemplazada_por_id FK
+        bigint fac_aut_id FK
+        bigint fac_doc_id FK
+        bigint fac_nc_de_id FK
+        bigint fac_usu_id FK
     }
+    autorizaciones |o--o{ facturas : "fac_aut_id"
     clinicas ||--o{ facturas : "fac_cli_id"
+    documentos_periodo |o--o{ facturas : "fac_doc_id"
+    facturas |o--o{ facturas : "fac_nc_de_id"
     obras_sociales ||--o{ facturas : "fac_os_id"
     pacientes |o--o{ facturas : "fac_pac_id"
     facturas |o--o{ facturas : "fac_reemplazada_por_id"
     resoluciones_arancelarias |o--o{ facturas : "fac_res_id"
+    usuarios |o--o{ facturas : "fac_usu_id"
     presentaciones {
         bigint pre_id PK
         bigint pre_fac_id FK

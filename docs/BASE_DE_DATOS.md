@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 19/11/2026 14:22 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 19/11/2026 19:52 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -174,24 +174,40 @@ Relaciones físicas:
 | fac_observaciones | text | Sí | — | No |
 | fac_created_at | timestamp | Sí | — | No |
 | fac_updated_at | timestamp | Sí | — | No |
+| fac_aut_id | bigint unsigned | Sí | — | No |
+| fac_doc_id | bigint unsigned | Sí | — | No |
+| fac_nc_de_id | bigint unsigned | Sí | — | No |
+| fac_contexto | json | Sí | — | No |
+| fac_descripcion | text | Sí | — | No |
+| fac_carga_id | char(36) | Sí | — | No |
+| fac_usu_id | bigint unsigned | Sí | — | No |
 
 Índices:
 
+- facturas_fac_aut_id_foreign (fac_aut_id)
+- facturas_fac_carga_id_unique (fac_carga_id) — UNIQUE
 - facturas_fac_cli_id_foreign (fac_cli_id)
+- facturas_fac_doc_id_foreign (fac_doc_id)
+- facturas_fac_nc_de_id_unique (fac_nc_de_id) — UNIQUE
 - facturas_fac_os_id_foreign (fac_os_id)
 - facturas_fac_pac_id_fac_periodo_index (fac_pac_id, fac_periodo)
 - facturas_fac_reemplazada_por_id_foreign (fac_reemplazada_por_id)
 - facturas_fac_res_id_foreign (fac_res_id)
 - facturas_fac_tipo_fac_punto_venta_fac_numero_unique (fac_tipo, fac_punto_venta, fac_numero) — UNIQUE
+- facturas_fac_usu_id_foreign (fac_usu_id)
 - primary (fac_id) — PRIMARY
 
 Relaciones físicas:
 
+- fac_aut_id → autorizaciones(aut_id); ON DELETE restrict; ON UPDATE no action.
 - fac_cli_id → clinicas(cli_id); ON DELETE restrict; ON UPDATE no action.
+- fac_doc_id → documentos_periodo(doc_id); ON DELETE restrict; ON UPDATE no action.
+- fac_nc_de_id → facturas(fac_id); ON DELETE restrict; ON UPDATE no action.
 - fac_os_id → obras_sociales(os_id); ON DELETE restrict; ON UPDATE no action.
 - fac_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
 - fac_reemplazada_por_id → facturas(fac_id); ON DELETE restrict; ON UPDATE no action.
 - fac_res_id → resoluciones_arancelarias(res_id); ON DELETE restrict; ON UPDATE no action.
+- fac_usu_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
 
 ## presentaciones
 

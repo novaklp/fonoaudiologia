@@ -8,8 +8,8 @@
 | ObraSocial / obras_sociales | Cobertura, portal y requisitos | Referenciada por pacientes, autorizaciones, facturas y cobros |
 | Paciente / pacientes | Ficha actual y estado activo/baja | Código interno único asignado por servidor; sede y cobertura existentes; fecha/motivo al dar de baja; nunca borrar historial; DNI único en la base, una ficha por persona; múltiples autorizaciones |
 | ResolucionArancelaria / resoluciones_arancelarias | Valor por sesión y período | Clave código/año/mes única; dinero decimal exacto |
-| Factura / facturas | Registro FC/NC externo, período e importes | FK a paciente opcional por ETP, sede, cobertura, resolución y reemplazo; identificador tipo/punto/número único |
-| Presentacion / presentaciones | Envío y respuesta de auditoría | Pertenece a factura; no confundir presentada con cobrada |
+| Factura / facturas | Registro FC/NC externo, período e importes | FK a paciente opcional por ETP, sede, cobertura, resolución y reemplazo; identificador tipo/punto/número normalizado único; FC/NC externas, histórico JSON e importes reales; NC total única por FC, exclusión de cartera y auditoría atómica; originales propios privados; reemplazos vinculados pendientes |
+| Presentacion / presentaciones | Envío y respuesta de auditoría | Pertenece a FC activa; eventos conservados, orden cronológico, estado derivado de última novedad y control de versiones; aprobación no implica cobro |
 | CobroBancario / cobros_bancarios | Transferencia, lote, bruto/retención/neto | Se vincula a cobertura; imputaciones distribuyen el lote entre facturas |
 | CobroImputacion / cobro_imputaciones | Asignación de importe a factura | Debe respetar los saldos; servicio de conciliación aún pendiente |
 | ReciboCobro / recibos_cobro | Seguimiento del recibo requerido | Referencia factura y cobro; plazos dependen de cobertura |
@@ -20,7 +20,7 @@
 | Autorizacion / autorizaciones | Respaldo y validación de prestaciones | Paciente 1:N autorizaciones; cobertura y vigencia propias; carga manual/confirmada separada; revisor y fecha al validar; renovación por FK a antecedente; corrección con motivo e historia auditada; originales adjuntos desde documentos del paciente; OCR pendiente |
 | HorarioPaciente / horarios_paciente | Franja semanal recurrente de atención | Paciente, sede y autorización opcional del mismo paciente; día ISO, hora civil, 30/45/60 minutos y vigencia; sin superposición global en ocurrencias compartidas; motivo e historial al editar/cancelar; no representa asistencia |
 | DocumentoPeriodo / documentos_periodo | Archivo e identificación por período | Paciente y autor; autorización opcional del mismo paciente, obligatoria para original anual sin período; otros tipos requieren mes; MediaLibrary privado, hash/contexto, token de carga e historial; originales conservados |
-| PrivateMedia / media | Infraestructura de originales de MediaLibrary | Vínculo polimórfico al documento validado por servicio; columnas oficiales por excepción aprobada; disco privado y UUID; acceso mediante controlador autenticado |
+| PrivateMedia / media | Infraestructura de originales de MediaLibrary | Vínculo polimórfico a documento o factura validado por servicio; columnas oficiales por excepción aprobada; disco privado y UUID; acceso mediante controlador autenticado |
 | IaConversacion / ia_conversaciones | Conversación del asistente futuro | Usuario; no autoriza mutaciones automáticas |
 | IaMensaje / ia_mensajes | Mensajes del asistente futuro | FK a conversación; herramienta tipada y confirmación pendientes |
 

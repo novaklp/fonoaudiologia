@@ -14,7 +14,7 @@ Para detener los servicios de este proyecto, ejecutar detener.ps1.
 
 Inicio de sesión, roles administrador/profesional, configuración, altas y edición de clínicas, obras sociales, resoluciones y usuarios; auditoría inmutable; esquema del sistema completo y extensiones documentales. Navegación adaptable, manifiesto e ícono PWA.
 
-Facturas, OCR, cobros, recibos, comisiones, reportes y asistente siguen pendientes. Los adjuntos privados se incorporaron en CHG-0007. Pacientes se incorporó en CHG-0002 y autorizaciones manuales con historial en CHG-0003. Los paquetes para adjuntos y exportaciones están instalados: eso no significa que sus flujos estén implementados.
+OCR, reemplazos vinculados, cobros, recibos, comisiones, reportes y asistente siguen pendientes. Registro de FC/NC totales y presentaciones implementado en CHG-0008. Los adjuntos privados se incorporaron en CHG-0007. Pacientes se incorporó en CHG-0002 y autorizaciones manuales con historial en CHG-0003. Los paquetes para adjuntos y exportaciones están instalados: eso no significa que sus flujos estén implementados.
 
 Los comprobantes se emiten fuera del sistema en ARCA. No se incluyen integraciones con ARCA, OCR, S3 ni Drive. No hay aranceles ni portales inventados.
 
@@ -35,7 +35,7 @@ Ver docs/DECISIONES_TECNICAS.md, docs/REQUISITOS_Y_ESTADO.md y docs/ESPECIFICACI
 
 Leer AGENTS.md y docs/CONTEXTO_ACTUAL.md antes de modificar el sistema. El índice de arquitectura, entidades, DER, diccionario y cambios está en docs/INDICE.md. Cada entrega requiere análisis previo y auditoría posterior en docs/cambios.
 
-Gestión de pacientes disponible en /pacientes: alta, edición, consulta, filtros y cambios de estado. Profesional consulta; administración modifica. Un DNI identifica una ficha única, con múltiples autorizaciones. Desde Pacientes → Autorizaciones se cargan datos manuales, se guardan pendientes o se validan, y se renuevan con nuevas fechas sin sobrescribir el registro anterior. Cada autorización mantiene su propia cobertura. Los cambios de ficha y autorizaciones tienen historial con fecha, usuario y valores anteriores. Adjuntos disponibles en Documentos; OCR y gestión contable de comprobantes siguen pendientes.
+Gestión de pacientes disponible en /pacientes: alta, edición, consulta, filtros y cambios de estado. Profesional consulta; administración modifica. Un DNI identifica una ficha única, con múltiples autorizaciones. Desde Pacientes → Autorizaciones se cargan datos manuales, se guardan pendientes o se validan, y se renuevan con nuevas fechas sin sobrescribir el registro anterior. Cada autorización mantiene su propia cobertura. Los cambios de ficha y autorizaciones tienen historial con fecha, usuario y valores anteriores. Adjuntos disponibles en Documentos; OCR pendiente; FC/NC totales y presentaciones disponibles en Facturas.
 
 Para regenerar diccionario y DER desde MySQL: .runtime/php/php.exe tools/generate-context.php. Exporta solo metadatos. Para QA de navegador: tools/iniciar-qa.ps1 prepara fixtures exclusivamente en gestion_fono_validation con sesiones separadas; no ejecutarlo con una sesión de pruebas destructivas en curso.
 
@@ -54,3 +54,10 @@ Adjuntar autorización vincula el original a la autorización completa, sin repe
 La tabla técnica media de MediaLibrary conserva los nombres oficiales por excepción aprobada; el dominio mantiene prefijos. Discos documents y document_uploads bajo storage/app/private; no ejecutar storage:link para estos archivos. Las rutas del visor/descarga requieren sesión y verifican integridad, con caché deshabilitada. El visor PDF utiliza el navegador; también se puede abrir/descargar el original.
 
 QA usa .runtime/qa-documents y .runtime/qa-document-uploads, separados de datos reales. tools/seed-document-qa.php solo crea fixtures en gestion_fono_validation. Verificación: 104 pruebas / 694 aserciones en SQLite y MySQL, build y QA de escritorio/celular. OCR sigue pendiente.
+
+## Facturas y presentaciones — CHG-0008
+Facturas permite registrar FC ya emitidas en ARCA, ambulatorias o institucionales, con datos reales, período, importes exactos y contexto histórico. Ingresar importes sin separadores de miles. Diferencias frente a arancel/autorización quedan como advertencias; no se inventan sesiones a partir de la agenda. Administración registra; profesional consulta.
+
+Desde el detalle se conservan originales PDF/JPEG/PNG privados, se registra la presentación/respuesta del portal y una NC de anulación total ya emitida. La NC y la FC anulada quedan fuera de exigibles, sin borrarse. NC parciales, reemplazos vinculados, emisión/conexión ARCA, cobros/comisiones y OCR siguen pendientes. Los movimientos contables previos no se revierten automáticamente.
+
+Validación CHG-0008: 117 pruebas / 852 aserciones por motor SQLite/MySQL, compilación y QA en escritorio/celular con cuentas ficticias. Datos y adjuntos QA separados de la aplicación principal.
