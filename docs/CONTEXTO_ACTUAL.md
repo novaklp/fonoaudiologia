@@ -11,7 +11,7 @@ CHG-0003: DNI único por paciente en servicio y base; muchas autorizaciones por 
 Acceso: Pacientes → Autorizaciones. Administrador crea, edita y renueva; profesional consulta. Sin eliminación física. No hay duración anual obligatoria, restricciones de solapamiento ni conversión de sesiones semanales a mensuales inventadas.
 
 ## Última entrega: CHG-0004
-Horarios semanales recurrentes implementados en Pacientes → Horarios y /agenda. Una franja por día/sesión, duración explícita 30/45/60 minutos, fin calculado por servidor, sede y vigencia. Agenda de una profesional con control global entre sedes, conforme a la estructura actual; se consultó si trabajan varios profesionales y ese alcance sigue abierto si el usuario indica lo contrario. No se considera confirmada una respuesta que no llegó.
+Horarios semanales recurrentes implementados en Pacientes → Horarios y /agenda. Una franja por día/sesión, duración explícita 30/45/60 minutos, fin calculado por servidor, sede y vigencia. Agenda única de una profesional con control global entre sedes, confirmado expresamente por el usuario en CHG-0005. La consulta queda resuelta. Una futura variante para varios profesionales reutilizará las reglas comunes, pero requiere asignación y disponibilidad por profesional; no está implementada.
 
 Se rechazan superposiciones con pacientes distintos o el mismo paciente y se admiten turnos contiguos. Solo hay conflicto cuando las vigencias comparten una ocurrencia real del día seleccionado. Autorización opcional del mismo paciente: debe estar validada y cubrir toda la franja; máximo de sesiones semanales cuando esa unidad esté confirmada, sin convertir meses a semanas. Los cambios de autorización incompatibles con horarios se rechazan. Edición/cancelación requieren motivo y conservan auditoría; formularios desactualizados no sobrescriben. Cancelar libera toda la reserva; para finalizar desde una fecha se acorta la vigencia.
 
@@ -24,6 +24,7 @@ AgendaLock serializa escrituras y cambios de autorización mediante la fila inte
 Adjuntos privados y documentos por período, relacionados con las autorizaciones; extracción documental con validación humana. Luego registro de comprobantes ya emitidos en ARCA y presentaciones. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.
 
 ## Decisiones firmes
+- Este sistema particular es para una sola profesional. Agenda única entre sedes; varios usuarios de acceso no implican varias agendas. Una versión futura para varios profesionales es una extensión prevista, no activa.
 - Un DNI identifica una sola ficha; el usuario confirmó que puede tener múltiples autorizaciones y cambios de obra social con histórico.
 - Comprobantes emitidos externamente en ARCA y cargados al sistema.
 - Planillas firmadas fuera del sistema y adjuntadas; no interpretar firmas ni tokens.
