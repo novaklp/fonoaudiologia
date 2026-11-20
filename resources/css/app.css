@@ -523,6 +523,7 @@ td>.muted {
   margin:6px 0 0
 }
 .document-filter-note {
+  flex-wrap:wrap;
   padding:12px 20px;
   display:flex;
   align-items:center;
@@ -1468,3 +1469,14 @@ td>.muted {
 .filter-grid-four { grid-template-columns:repeat(2,minmax(0,1fr)); }
 @media(min-width:1400px) { .filter-grid-four {grid-template-columns:repeat(4,minmax(0,1fr));} }
 @media(max-width:575.98px) { .filter-grid-four {grid-template-columns:minmax(0,1fr);} }
+
+/* Financial summaries need room for exact currency values, including long totals. */
+.financial-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.financial-summary .stat > strong { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:575px) { .financial-summary { grid-template-columns:minmax(0,1fr); } }
+
+.document-filter-note > .btn { flex-shrink:0; }
+@media (min-width:576px) {
+  .portfolio-table { min-width:960px; }
+  .portfolio-table td:nth-child(3) { min-width:140px; }
+}

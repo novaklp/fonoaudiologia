@@ -20,3 +20,6 @@ Registrar impacto antes de implementar. Verificar datos/vacíos/errores/carga, a
 
 ## Refuerzos CHG-0015
 Encabezados con min-width:0, wrap de acciones y overflow-wrap:anywhere para datos extensos. Filtros en grilla con anchos iguales; filter-grid-four conserva 2×2 o 4×1 (una columna en móvil pequeño). Selección invoice-choice muestra identidad, paciente/período e importe completo sin truncar ni campo editable, con resumen y carga. Mantener la misma composición en futuras rendiciones de comisiones completas. Auditoría: 11 módulos × 7 anchos, menú contraído, texto extenso y selección de FC a 320 px. Ver cambios/CHG-0015.md.
+
+## CHG-0020 — cartera
+Mismo layout, tokens, filtros, tabla/tarjetas móviles y botones Tabler. Resumen financiero en dos columnas (una hasta 575 px) admite importes largos. Tabla de seis columnas conserva mínimo 960 px y estado legible desde tablet dentro del contenedor desplazable, sin extender documento; celular conserva tarjetas. Nota de filtros compartida permite salto de línea y botón sin compresión. Traducciones comunes de paginación en lang/es y es.json; sin editar vendor. PDF usa estilo documental A4 horizontal, sin recursos remotos.

@@ -1,5 +1,12 @@
 # Contexto actual — 20/11/2026
 
+## Última entrega — CHG-0020
+Cartera pendiente en /cartera: FC exigibles con deuda, filtros por búsqueda/paciente o institucionales/cobertura/período, totales de todas las coincidencias y navegación a FC/Cobros. PDF A4 horizontal agrupado por paciente con subtotales, contactos actuales identificados, alertas cronológicas y página X de Y. Institucionales separadas por sede/cobertura. Contexto de FC histórico; no se toman fondos sin imputar como pago. Consulta y PDF admin/profesional, sin nuevas escrituras, tablas ni migraciones.
+
+Validación final: 187 pruebas / 1.391 aserciones en SQLite (30,34 s) y MySQL (47,827 s), secuenciales; Pint, build y vistas correctos. QA: pago completo desde interfaz retira FC y reduce cartera de 3.711,10 a 3.610,80, persistente tras recarga/reingreso profesional. Filtros/paginación/total de todas las páginas, estados vacíos y enlaces verificados; sin desbordes de página/tarjetas/campos en 320..1920, textos largos y menú contraído. Tablet conserva scroll interno para tabla legible; celular usa tarjetas comunes. PDF de seis páginas renderizado e inspeccionado, 36 FC/4 subtotales, sin texto fuera de márgenes; prueba adicional de importe máximo y nombres/email sin espacios. Paginación común traducida y nota de filtros corregida a 320 px. QA detenido antes de regresión; principal 8088 activo sin fixtures.
+
+Límite: el reporte carga las coincidencias en memoria para una sola lectura coherente de filas/totales; el PDF se genera bajo demanda, no se archiva ni envía. Otros reportes/Excel, comisiones y registro de entrega de recibos siguen pendientes. Recibos externos adjuntos disponibles desde CHG-0019; plantillas esperan formatos del usuario. No hay consulta nueva de negocio para esta entrega.
+
 ## Última entrega — CHG-0019
 Usuario confirma recibo preparado externamente por ahora; plantillas se diseñarán cuando aporte formatos. Adjuntos privados habilitados en Recibos → Ver detalle → Archivos del recibo. Administrador carga Word DOCX/PDF/JPEG/PNG hasta 10 MiB, profesional consulta/descarga. Se conservan originales, nombre/hash/actor/token y auditoría; no se modifica estado de entrega, plazo, factura, acreditación ni saldos.
 

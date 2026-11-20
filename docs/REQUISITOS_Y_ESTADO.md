@@ -114,3 +114,6 @@ Requisito y canal de recibo dependen de cada cobertura, confirmado por el usuari
 
 ## Actualización CHG-0019
 Usuario confirma recibo preparado externamente y solicita adjuntar; formatos/plantillas para más adelante. Originales Word DOCX/PDF/JPEG/PNG habilitados en detalle de Recibos: almacenamiento privado, múltiples originales, consulta/descarga, idempotencia y auditoría; sin modificar estado de entrega. Emisión y registro de envío/confirmación no se simulan.
+
+## Actualización CHG-0020
+Reporte original #4 de cartera pendiente por paciente implementado: consulta con filtros, resumen de todas las coincidencias, PDF A4 horizontal con grupos/subtotales/portales y alertas de salto. Acceso desde menú e Inicio. Datos de comprobantes históricos y contactos actuales diferenciados, institucionales separadas por sede/cobertura; fondos bancarios sin imputar no cancelan deuda. No emite comprobantes fiscales ni habilita otros reportes, Excel o comisiones por extensión.

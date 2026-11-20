@@ -31,6 +31,8 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0019 | 20/11/2026 | Originales externos de recibos: DOCX/PDF/imágenes privados, descarga, permisos e historial | 181 pruebas / 1.329 aserciones por motor; concurrencia, build/vistas y QA de carga/descarga/responsive; ver cambios/CHG-0019.md | No creado; sin remoto |
 
+| CHG-0020 | 20/11/2026 | Cartera pendiente y PDF horizontal por paciente, subtotales/contactos/alertas y filtros | 187 pruebas / 1.391 aserciones en SQLite (30,34 s) y MySQL (47,827 s), secuenciales; Pint, build y vistas correctos; QA funcional/responsive y PDF multipágina; ver cambios/CHG-0020.md | No creado; sin remoto |
+
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.

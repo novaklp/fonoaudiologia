@@ -3,6 +3,7 @@
 use App\Http\Controllers\CollectionFileController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\InvoiceFileController;
+use App\Http\Controllers\PortfolioPdfController;
 use App\Http\Controllers\ReceiptFileController;
 use App\Http\Middleware\EnsureActive;
 use App\Livewire;
@@ -27,6 +28,8 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::get('/cobros/{collectionId}/archivos/{mediaId}', CollectionFileController::class)->whereNumber(['collectionId', 'mediaId'])->name('collections.file');
     Route::get('/recibos/{receiptId}/archivos/{mediaId}', ReceiptFileController::class)->whereNumber(['receiptId', 'mediaId'])->name('receipts.file');
     Route::get('/recibos', Livewire\ReceiptDirectory::class)->name('receipts');
+    Route::get('/cartera/pdf', PortfolioPdfController::class)->name('portfolio.pdf');
+    Route::get('/cartera', Livewire\PortfolioDirectory::class)->name('portfolio');
     Route::get('/alertas', Livewire\CollectionAlerts::class)->name('collection-alerts');
     Route::get('/facturas', Livewire\InvoiceDirectory::class)->name('invoices');
     Route::get('/agenda', Livewire\ScheduleDirectory::class)->name('agenda');

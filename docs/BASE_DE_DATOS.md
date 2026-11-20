@@ -623,3 +623,6 @@ Tres columnas nullable de obras_sociales: os_recibo_canal (portal/email), os_rec
 
 ## CHG-0019 — originales de recibos
 Sin cambios de esquema. media.model_type/model_id admite también ReciboCobro mediante validación de servicio y controlador. Datos de archivo se guardan en columnas oficiales de media y custom_properties (nombre_original, sha256, usuario_id, carga_id). Sigue siendo relación polimórfica, sin FK física a recibos_cobro.
+
+## CHG-0020 — cartera derivada
+Sin cambios de esquema, índices o cardinalidades; diccionario vigente. Consulta facturas exigibles y suma de cobro_imputaciones por fac_id para deuda en centavos; agregación de resultados BigInteger en aplicación. No tabla de saldos duplicada ni mutaciones desde el reporte. Paciente/cobertura/sede históricos en fac_contexto; contactos actuales desde obras_sociales.
