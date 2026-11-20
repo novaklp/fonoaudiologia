@@ -174,3 +174,5 @@ CHG-0016: la alerta de salto cronológico deriva de pacientes 1:N facturas y fac
 CHG-0017: las relaciones físicas de recibos con factura/cobro se mantienen. Una tarea por par cobro/factura, protegida por índice único; no otra entidad.
 
 CHG-0018: condiciones de entrega son atributos de ObraSocial, conservados en JSON histórico de CobroBancario; sin nuevas cardinalidades.
+
+CHG-0019: ReciboCobro tiene originales mediante media.model_type/model_id, relación polimórfica validada por la aplicación. No se agrega una FK física al DER ni cambia el esquema.

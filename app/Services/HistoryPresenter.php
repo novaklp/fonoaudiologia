@@ -48,7 +48,7 @@ class HistoryPresenter
         if ($entity === 'recibos_cobro') {
             $context = $row['_contexto'] ?? [];
 
-            return ['Estado' => ReceiptTaskService::STATES[$row['rec_estado'] ?? ''] ?? null, 'Fecha límite UTC' => $row['rec_fecha_limite'] ?? null, 'Comprobante' => $context['comprobante'] ?? null, 'Paciente' => $context['paciente'] ?? null, 'Obra social' => $context['obra_social'] ?? null, 'OP' => $context['op'] ?? null, 'Plazo en horas corridas' => $context['plazo_horas'] ?? null, 'Acreditación UTC' => $context['acreditado_at'] ?? null];
+            return ['Estado' => ReceiptTaskService::STATES[$row['rec_estado'] ?? ''] ?? null, 'Fecha límite UTC' => $row['rec_fecha_limite'] ?? null, 'Comprobante' => $context['comprobante'] ?? null, 'Paciente' => $context['paciente'] ?? null, 'Obra social' => $context['obra_social'] ?? null, 'Archivo original' => $context['archivo'] ?? null, 'SHA-256' => $context['sha256'] ?? null, 'OP' => $context['op'] ?? null, 'Plazo en horas corridas' => $context['plazo_horas'] ?? null, 'Acreditación UTC' => $context['acreditado_at'] ?? null];
         }
         if ($entity === 'facturas') {
             $context = $this->decode($row['fac_contexto'] ?? null);

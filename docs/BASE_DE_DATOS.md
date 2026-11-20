@@ -620,3 +620,6 @@ Unicidad rec_cobro_factura_unique sobre (rec_cob_id,rec_fac_id) e índice rec_es
 
 ## CHG-0018 — condiciones de entrega
 Tres columnas nullable de obras_sociales: os_recibo_canal (portal/email), os_recibo_destino y os_recibo_instrucciones. No nuevas FK ni entidades. Copia conservada en cob_contexto de nuevas acreditaciones; antecedentes no modificados.
+
+## CHG-0019 — originales de recibos
+Sin cambios de esquema. media.model_type/model_id admite también ReciboCobro mediante validación de servicio y controlador. Datos de archivo se guardan en columnas oficiales de media y custom_properties (nombre_original, sha256, usuario_id, carga_id). Sigue siendo relación polimórfica, sin FK física a recibos_cobro.

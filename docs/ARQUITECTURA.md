@@ -121,3 +121,10 @@ ReceiptDirectory/ReceiptPolicy ofrecen /recibos para admin/profesional: filtros,
 
 ## Entrega por obra social — CHG-0018
 El catálogo permite canal portal/email, destino específico e instrucciones. CatalogService valida canal y correspondencia del destino en servidor; no se exige inventar un destino faltante. CollectionService conserva los tres valores bajo cob_contexto al acreditar, junto con requisito y plazo. x-receipt-delivery muestra esa copia en Cobros y Recibos sin fallback al catálogo. Catálogo administrativo y consulta por los roles existentes; no hay llamadas externas ni generación/carga Word en esta entrega.
+
+## Originales de recibos — CHG-0019
+ReciboCobro utiliza MediaLibrary/PrivateMedia con la excepción técnica ya aprobada. ReceiptAttachmentService valida permiso attach por tarea, DOCX o formatos previos, token/hash/actor/nombre y bloqueo de tarea. Media y auditoría se guardan en transacción sin reintento de archivos; fallo compensa solo la nueva carpeta UUID. No se tocan estado, plazo, envío, factura ni cobro. ReceiptDirectory carga originales en lote para el detalle y conserva el mismo modal/formulario compartido.
+
+ReceiptUploadValidator comprueba el paquete Word DOCX sin extracción, macros, DTD/entidades o relación principal externa, con máximo de 10 MiB de archivo y 50 MiB de contenido declarado descomprimido. Usa copia temporal privada de nombre corto para compatibilidad libzip/Windows; se elimina siempre. No inspecciona ni certifica el contenido contable. DocumentUploadValidator sigue restringido a PDF/JPEG/PNG para los demás módulos. El filtro temporal privado Livewire admite DOCX/ZIP para transportar el contenedor; ningún ZIP arbitrario se convierte en original admitido.
+
+ReceiptFileController comprueba sesión/cuenta activa, permiso de consulta, pertenencia, colección/disco/MIME e integridad SHA-256. DOCX siempre descarga; PDF/imagen permiten consulta o descarga. Headers private/no-store/nosniff; no URL pública/temporal ni vista HTML de Word. Sin nuevos campos ni tablas.

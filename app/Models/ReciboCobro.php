@@ -3,9 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-class ReciboCobro extends Model
+class ReciboCobro extends Model implements HasMedia
 {
+    use InteractsWithMedia;
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('original')->useDisk('documents')->acceptsMimeTypes(array_merge(array_keys(config('receipts.mime_extensions')), ['application/zip']));
+    }
+
     protected $table = 'recibos_cobro';
 
     protected $primaryKey = 'rec_id';

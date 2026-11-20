@@ -111,3 +111,6 @@ Cola de tareas de recibos habilitada para nuevas imputaciones de coberturas con 
 
 ## Actualización CHG-0018
 Requisito y canal de recibo dependen de cada cobertura, confirmado por el usuario. Configuración portal/email, destino e instrucciones habilitada; copia histórica al acreditar visible en Cobros/Recibos. Word con detalle de lo cobrado es un requisito posible según cobertura. La preparación externa o generación interna de ese Word sigue consultada; no implementada por suposición.
+
+## Actualización CHG-0019
+Usuario confirma recibo preparado externamente y solicita adjuntar; formatos/plantillas para más adelante. Originales Word DOCX/PDF/JPEG/PNG habilitados en detalle de Recibos: almacenamiento privado, múltiples originales, consulta/descarga, idempotencia y auditoría; sin modificar estado de entrega. Emisión y registro de envío/confirmación no se simulan.

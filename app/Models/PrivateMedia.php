@@ -9,6 +9,9 @@ class PrivateMedia extends Media
 {
     public function getUrl(string $conversionName = ''): string
     {
+        if ($conversionName === '' && $this->model_type === (new ReciboCobro)->getMorphClass()) {
+            return route('receipts.file', ['receiptId' => $this->model_id, 'mediaId' => $this->id]);
+        }
         if ($conversionName === '' && $this->model_type === (new CobroBancario)->getMorphClass()) {
             return route('collections.file', ['collectionId' => $this->model_id, 'mediaId' => $this->id]);
         }

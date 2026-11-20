@@ -5,16 +5,25 @@ namespace App\Livewire;
 use App\Models\AuditoriaLog;
 use App\Models\ReciboCobro;
 use App\Services\HistoryPresenter;
+use App\Services\ReceiptAttachmentService;
 use App\Services\ReceiptTaskService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class ReceiptDirectory extends Component
 {
-    use WithPagination;
+    use WithFileUploads, WithPagination;
+
+    #[Locked]
+    public ?string $attachmentToken = null;
+
+    public $attachment;
 
     public string $search = '';
 
@@ -47,8 +56,38 @@ class ReceiptDirectory extends Component
     {
         $task = ReciboCobro::findOrFail($id);
         Gate::authorize('view', $task);
+        $this->resetValidation();
+        $this->reset('attachment');
+        $this->resetPage('historyPage');
+        $this->attachmentToken = (string) Str::uuid();
         $this->selected = $id;
         $this->showDetails = true;
+    }
+
+    public function attach(): void
+    {
+        Gate::authorize('administrar');
+        try {
+            app(ReceiptAttachmentService::class)->attach($this->selected ?? 0, $this->attachment, $this->attachmentToken ?? '');
+        } catch (ValidationException $error) {
+            foreach ($error->errors() as $field => $messages) {
+                foreach ($messages as $message) {
+                    $this->addError('attachmentForm.'.$field, $message);
+                }
+            }
+
+            return;
+        } catch (\Throwable $error) {
+            report($error);
+            $this->addError('attachmentForm.file', 'No se pudo conservar el archivo. Revisá el detalle y reintentá.');
+
+            return;
+        }
+        $this->resetValidation();
+        $this->reset('attachment');
+        $this->attachmentToken = (string) Str::uuid();
+        $this->resetPage('historyPage');
+        session()->flash('status', 'Original del recibo conservado. El estado de entrega no se modifica.');
     }
 
     public function render()
@@ -67,7 +106,7 @@ class ReceiptDirectory extends Component
                 $query->where('rec_fecha_limite', $this->term === 'elapsed' ? '<' : '>=', now('UTC'));
             }
         }
-        $current = $this->showDetails && $this->selected ? ReciboCobro::with(['fac', 'cob'])->findOrFail($this->selected) : null;
+        $current = $this->showDetails && $this->selected ? ReciboCobro::with(['fac', 'cob', 'media'])->findOrFail($this->selected) : null;
         if ($current) {
             Gate::authorize('view', $current);
         }

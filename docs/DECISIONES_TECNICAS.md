@@ -63,3 +63,6 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 
 - CHG-0018: aclaración del usuario confirma entrega dependiente de la cobertura: portal con Word detallando lo cobrado o email; algunas coberturas no requieren recibo. Se parametrizan canal/destino/instrucciones y se conserva snapshot, sin asignar valores por nombre de cobertura ni reescribir antecedentes.
 - CHG-0018: la preparación del Word (externa o generada aquí) continúa consultada; no presumir respuesta ni activar adjuntos/emisión/envío. El destino específico puede quedar por definir. Un destino informado exige canal y debe ser URL http/https para portal o correo válido para email.
+
+- CHG-0019: el usuario confirma que genera el recibo externamente por ahora. Se adjunta el original a la tarea; plantillas quedan para cuando provea formatos. No se marca envío por adjuntar y no se envían comunicaciones.
+- CHG-0019: Word admitido como DOCX, además de PDF/JPEG/PNG. Validador separado y descarga obligatoria para DOCX; los otros módulos no amplían sus formatos finales. Filtro temporal privado admite ZIP solo para transportar DOCX y validación de paquete limita expansión, macros y XML. Copia temporal corta evita fallo de libzip con rutas largas de Windows y se elimina siempre.

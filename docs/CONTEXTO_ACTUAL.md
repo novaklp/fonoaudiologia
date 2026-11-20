@@ -1,5 +1,12 @@
 # Contexto actual — 20/11/2026
 
+## Última entrega — CHG-0019
+Usuario confirma recibo preparado externamente por ahora; plantillas se diseñarán cuando aporte formatos. Adjuntos privados habilitados en Recibos → Ver detalle → Archivos del recibo. Administrador carga Word DOCX/PDF/JPEG/PNG hasta 10 MiB, profesional consulta/descarga. Se conservan originales, nombre/hash/actor/token y auditoría; no se modifica estado de entrega, plazo, factura, acreditación ni saldos.
+
+ReceiptUploadValidator valida paquete DOCX (sin macros, DTD/entidades ni relación principal externa), límites 10 MiB/50 MiB expandido, sin extracción. Copia temporal privada corta y limpieza garantizada resuelven rutas largas Windows/libzip. DOCX descarga siempre; PDF/imagen permiten consulta/descarga. Filtro temporal privado Livewire admite contenedores DOCX/ZIP; servicios de los demás módulos siguen rechazando Word/ZIP. ReciboCobro utiliza media polimórfica existente, sin migración. Token bloqueado, bloqueo de tarea, transacción y compensación UUID; no reintentos de archivos.
+
+Validación: 181 pruebas / 1.329 aserciones en SQLite y MySQL, secuenciales; build/vistas/Pint correctos. Concurrencia real mismo token: mismo archivo devuelve mismo original a ambos procesos; archivos distintos acepta uno/rechaza otro. Por caso un original y una auditoría. QA real: DOCX inválido rechazado, corrección y carga, descarga por clic con SHA-256 idéntico, persistencia tras reingreso; profesional descarga sin formulario de carga. Detalle y controles en 320/390/768/1024/1440 sin desbordes medidos, capturas inspeccionadas; consola final sin errores/advertencias. Principal sin fixtures, 8088 activo; QA detenido al cierre. Envío/confirmación y plantillas siguen sin implementarse.
+
 ## Última entrega — CHG-0018
 El usuario aclara que requisito y entrega de recibos dependen de cada obra social: algunas no requieren recibo, otras exigen Word con detalle de lo cobrado por portal o email. Catálogo permite canal portal/email, destino específico e instrucciones. CollectionService conserva esos datos al acreditar; Cobros y Recibos muestran solo esa copia histórica. No se completan condiciones por nombre ni se reescriben cobros anteriores. Destino debe coincidir con canal; canal/destino faltantes permanecen por definir.
 
