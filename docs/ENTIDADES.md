@@ -25,3 +25,5 @@
 | IaMensaje / ia_mensajes | Mensajes del asistente futuro | FK a conversación; herramienta tipada y confirmación pendientes |
 
 Las claves físicas y nulabilidad se documentan desde MySQL en BASE_DE_DATOS.md. DER.md contiene las cardinalidades físicas. Esta tabla explica el dominio; no declara que todos sus servicios o pantallas estén implementados.
+
+CHG-0014: el detalle de CobroBancario deriva la fecha límite de recibo desde su contexto histórico y acreditación con hora. No es una nueva columna ni un estado de ReciboCobro; no implica entrega. Relaciones y esquema existentes permanecen intactos.

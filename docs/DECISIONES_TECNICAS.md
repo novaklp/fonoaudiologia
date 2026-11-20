@@ -49,3 +49,5 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 - CHG-0012: la acreditación conserva contexto/actor/token y fecha/hora UTC junto con fecha local. Datos anteriores mantienen metadatos nulos. Originales bancarios usan MediaLibrary privado ya aprobado; no se extiende la excepción de nombres de columnas técnicas a entidades de dominio.
 
 - CHG-0013: el usuario solicita expresamente un framework ante fallas visuales persistentes. Se sustituye la decisión visual de CHG-0010: Tabler 1.7.5 local y fijado en lockfile, con sus componentes reales y paginación Bootstrap Five. Se retira Tailwind para evitar resets en competencia. Sin CDN ni JS duplicado de Bootstrap; interacción con Alpine/Livewire existentes. No modifica reglas de negocio.
+
+- CHG-0014: horas corridas desde acreditación, incluyendo fines de semana, calculadas en UTC con copia inmutable. Interpretar solo el requisito/plazo conservados en el cobro; no reconsultar configuración actual ni imputar medianoche a registros antiguos. Plazo transcurrido no significa recibo sin entregar. Decisiones de parciales y origen del recibo consultadas, todavía sin respuesta.

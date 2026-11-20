@@ -102,3 +102,6 @@ CollectionAttachmentService y CollectionFileController reutilizan el almacenamie
 
 ## Framework de interfaz — CHG-0013
 Tabler 1.7.5 local por Vite sustituye Tailwind en las vistas activas. Componentes Bootstrap del framework y paginación Bootstrap Five; Alpine/Livewire conservan interacción, sin JS duplicado de Bootstrap. Layout y componentes de formulario compartidos; nombres app-dialog/app-backdrop evitan colisiones. Sidebar responsive desde 992 px, tablas como registros bajo 768 px y scroll interno accesible para tablas amplias. Sin modificación de entidades, relaciones, servicios ni esquema físico. DISENO_INTERFAZ.md documenta composición y verificación.
+
+## Consulta del plazo de recibo — CHG-0014
+ReceiptDeadline y x-receipt-deadline realizan cálculo de lectura en el detalle de Cobros. Únicas entradas: snapshot cob_contexto.requiere_recibo/plazo_recibo_horas y cob_acreditado_at; aritmética UTC inmutable, presentación local. No fallback al catálogo actual ni fecha sin hora. No cambia entidades, relaciones, movimientos, auditoría ni esquema. Cola/entrega/generación de recibos pendientes de las decisiones indicadas en el contexto.

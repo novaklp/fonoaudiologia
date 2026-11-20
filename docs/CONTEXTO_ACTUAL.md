@@ -18,6 +18,9 @@ Se rechazan superposiciones con pacientes distintos o el mismo paciente y se adm
 AgendaLock serializa escrituras y cambios de autorización mediante la fila interna configuraciones.agenda_mutex. No editar/eliminar esa fila ni exponerla como preferencia. Administrador gestiona; profesional consulta. La agenda no confirma asistencia, no omite feriados ni genera facturas.
 
 ## Validación más reciente
+CHG-0014: detalle de Cobros muestra el plazo histórico de recibo desde acreditación en horas corridas. Servicio de lectura: usa solo snapshot, UTC/local, sin inventar horas antiguas ni actualizar por cambios de catálogo. 147 pruebas / 1.116 aserciones por motor SQLite/MySQL, build/vistas y QA 1440/768/360 con fechas vigente/transcurrida y recarga. QA 8090 activo tras suites; detener antes de MySQL. No activa todavía generación/adjuntos/entrega de recibos. Ver cambios/CHG-0014.md.
+
+Validación visual anterior:
 CHG-0013: Tabler local; 139 pruebas / 1.079 aserciones en SQLite y en MySQL, secuenciales. Build/vistas y npm audit correctos. Trece rutas revisadas en tres tamaños, matriz adicional de reflow 320..1440, formularios con pie visible a 320×568 y 640×480, guardado/persistencia y roles QA. Sin desbordes en las mediciones ni errores JS en el recorrido final. BD principal sin operaciones ficticias, 8088 activo; QA detenido después de MySQL. Ver cambios/CHG-0013.md.
 
 Validación funcional anterior:
@@ -69,6 +72,8 @@ Recibos de cobro, seguimiento de entrega y alertas cronológicas. Registro e imp
 - Mantener unidad UX/UI y auditar backend y frontend en cada entrega.
 
 ## Pendientes de negocio
+Recibos: pendiente respuesta sobre recibo por cada pago parcial o al completar la factura, y documento emitido externamente/adjuntado versus generado aquí. CHG-0014 solo calcula y muestra el plazo histórico confirmado; no inferir esas decisiones ni activar entrega por defecto.
+
 Base de comisión, anticipos y redondeos siguen pendientes. Pagos parciales y retenciones para cobros ya están confirmados y aplicados. El DNI ya está resuelto. La decisión estructural de CHG-0006 está aprobada y aplicada en CHG-0007. Las decisiones de importes reales y NC total de CHG-0008 también están confirmadas. La consulta de CHG-0009 sobre reemplazos administrativos sin NC permanece pendiente; no se habilitó ese caso.
 
 ## Historial y cuidados

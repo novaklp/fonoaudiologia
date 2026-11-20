@@ -96,3 +96,6 @@ Vínculo entre FC existentes respaldado por NC total implementado, con comparaci
 
 ## CHG-0012 — 20/11/2026
 Registro e imputación de cobros habilitados según decisiones confirmadas: pagos parciales, neto más retenciones documentadas, varios comprobantes por transferencia, fondos sin asignar visibles, saldos exactos y originales bancarios privados. Registro/consulta por roles, enlaces a FC e historial. Recibos y alertas no están habilitados en esta entrega; su plazo se confirmó desde acreditación en horas corridas. Ajustes, devoluciones, comisiones, anticipos y reportes conservan sus pendientes. CONTEXTO_ACTUAL.md es la fuente de estado vigente.
+
+## CHG-0014 — 20/11/2026
+Fecha límite de recibo visible en detalle de Cobros desde snapshot y hora de acreditación. No hay todavía generación, originales de recibos o registro de entrega. Consultas pendientes: recibo por parcial/al completar FC y documento externo/generación propia. Regresión 147 pruebas / 1.116 aserciones por motor; ver CONTEXTO_ACTUAL.md y cambios/CHG-0014.md.

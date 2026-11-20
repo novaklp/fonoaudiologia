@@ -295,4 +295,22 @@ class CollectionTest extends TestCase
         $this->get($media->getUrl())->assertOk();
         Livewire::test(CollectionDirectory::class)->call('show', $bank->cob_id)->assertSee('Respaldo QA.png')->assertDontSee('Confirmar imputación');
     }
+
+    public function test_receipt_deadline_is_readable_by_professional_without_mutating_records(): void
+    {
+        [$patient, $os] = $this->fixture();
+        $bank = $this->bank($os);
+        $before = $bank->fresh()->getAttributes();
+        $logs = AuditoriaLog::count();
+        $receipts = \App\Models\ReciboCobro::count();
+        $os->update(['os_plazo_recibo_horas' => 72, 'os_requiere_recibo' => false]);
+        $professional = Usuario::create(['usu_nombre' => 'Consulta plazo QA', 'usu_email' => 'plazo@example.test', 'usu_password' => 'SoloPlazoQA123!', 'usu_rol' => 'profesional', 'usu_activo' => true]);
+        $this->actingAs($professional);
+        Livewire::test(CollectionDirectory::class)->call('show', $bank->cob_id)
+            ->assertSee('24/01/2026 14:30')->assertSee('48 horas corridas')
+            ->assertSee('no confirma envío ni recepción')->assertDontSee('Registrar cobro');
+        $this->assertSame($before, $bank->fresh()->getAttributes());
+        $this->assertSame($logs, AuditoriaLog::count());
+        $this->assertSame($receipts, \App\Models\ReciboCobro::count());
+    }
 }
