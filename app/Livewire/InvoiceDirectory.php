@@ -15,6 +15,7 @@ use App\Services\HistoryPresenter;
 use App\Services\InvoiceAttachmentService;
 use App\Services\InvoiceReplacementService;
 use App\Services\InvoiceService;
+use App\Services\SaltoCronologicoService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -313,9 +314,13 @@ class InvoiceDirectory extends Component
             }
         }
 
+        $rows = $query->orderByDesc('fac_fecha_emision')->orderByDesc('fac_id')->paginate(12);
+        $gapIds = app(SaltoCronologicoService::class)->idsFor($rows->getCollection()->modelKeys());
+
         return view('livewire.invoice-directory', [
+            'gapIds' => $gapIds,
             'replacementChoices' => $replacementChoices, 'replacementPreview' => $replacementPreview,
-            'rows' => $query->orderByDesc('fac_fecha_emision')->orderByDesc('fac_id')->paginate(12), 'current' => $current, 'states' => InvoiceService::STATES,
+            'rows' => $rows, 'current' => $current, 'states' => InvoiceService::STATES,
             'patients' => Paciente::orderBy('pac_nombre_completo')->get(), 'clinics' => Clinica::orderBy('cli_nombre')->get(), 'coverages' => ObraSocial::orderBy('os_nombre')->get(),
             'resolutions' => ResolucionArancelaria::orderByDesc('res_anio')->orderByDesc('res_mes')->get(),
             'authorizations' => $patientId ? Autorizacion::where('aut_pac_id', $patientId)->orderByDesc('aut_vigente_desde')->get() : collect(),

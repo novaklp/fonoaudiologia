@@ -110,3 +110,6 @@ ReceiptDeadline y x-receipt-deadline realizan cálculo de lectura en el detalle 
 Shell Grid de 232/80 px y minmax(0,1fr), sidebar sticky con scroll propio, sin márgenes de compensación. Gutter estable de scrollbar y contenido sin máximo que desalineaba barras en ultraancho; padding común 32/24/16. Encabezados envuelven texto largo y acciones, filtros usan grilla compartida y 4 filtros forman filas 2×2 o 4×1 según ancho.
 
 CollectionDirectory envía IDs seleccionados, CollectionService obtiene importes completos dentro de la transacción y compara cualquier importe explícito heredado. Prevalida todo el lote antes de escribir, preserva locks y auditorías. Saldos insuficientes no fraccionan FC; imputaciones anteriores bloquean nuevas asignaciones. UI sin importe editable, resumen, controles deshabilitados mientras guarda y errores anidados visibles. Sin cambios de tablas ni relaciones.
+
+## Alertas de cobro — CHG-0016
+`SaltoCronologicoService` deriva alertas al consultar facturas e imputaciones; `/alertas` usa `CollectionAlerts`, paginación y referencias cargadas en lote. Inicio muestra el total y Facturas identifica las filas afectadas. Reutiliza InvoicePolicy y middleware de cuenta activa. No modifica saldos ni utiliza colas, emails o notificaciones persistidas. Se comparan períodos de prestación del mismo paciente entre coberturas históricas.

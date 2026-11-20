@@ -605,3 +605,6 @@ La tabla media corresponde a infraestructura de MediaLibrary y conserva sus nomb
 ## Integridad adicional
 
 Auditoría: triggers aud_no_update y aud_no_delete bloquean UPDATE/DELETE. comisiones_detalle usa columnas generadas para restringir únicamente comisiones normales. Las referencias genéricas de auditoría y notificaciones no son FK a todas las tablas: su consistencia requiere los servicios de dominio.
+
+## CHG-0016 — consulta derivada sin migración
+No cambian tablas, columnas, claves ni cardinalidades. Se reutilizan índice paciente/período de facturas y FK de cobro_imputaciones a factura. Los alias fac_alerta_posterior_id y fac_alerta_pagado_centavos pertenecen solo al resultado SELECT; no son columnas persistidas. Se compara dinero en centavos enteros derivados de DECIMAL(2), evitando residuos de SUM en SQLite. MySQL conserva aritmética decimal.

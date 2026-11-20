@@ -27,3 +27,5 @@
 Las claves físicas y nulabilidad se documentan desde MySQL en BASE_DE_DATOS.md. DER.md contiene las cardinalidades físicas. Esta tabla explica el dominio; no declara que todos sus servicios o pantallas estén implementados.
 
 CHG-0014: el detalle de CobroBancario deriva la fecha límite de recibo desde su contexto histórico y acreditación con hora. No es una nueva columna ni un estado de ReciboCobro; no implica entrega. Relaciones y esquema existentes permanecen intactos.
+
+CHG-0016: salto cronológico es una proyección de lectura de Factura + CobroImputacion, no otra entidad física. Una FC exigible con saldo pendiente y otra posterior del mismo paciente cobrada con imputación completa produce una alerta. No se aplica a institucionales. NotificacionSistema continúa reservada para un circuito futuro, sin estados de lectura asumidos.

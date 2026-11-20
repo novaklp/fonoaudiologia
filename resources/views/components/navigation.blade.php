@@ -1,5 +1,5 @@
 @php
-    $items = [['/inicio','Inicio','layout-dashboard','inicio'],['/pacientes','Pacientes','users','pacientes*'],['/facturas','Facturas','receipt-text','facturas'],['/cobros','Cobros','receipt-text','cobros'],['/agenda','Agenda','calendar-days','agenda']];
+    $items = [['/inicio','Inicio','layout-dashboard','inicio'],['/pacientes','Pacientes','users','pacientes*'],['/facturas','Facturas','receipt-text','facturas'],['/cobros','Cobros','receipt-text','cobros'],['/alertas','Alertas de cobro','file-text','alertas'],['/agenda','Agenda','calendar-days','agenda']];
     if(auth()->user()->can('administrar')) {
         $items = array_merge($items, [['/gestion/clinicas','Clínicas y sedes','heart-pulse','gestion/clinicas'],['/gestion/obras-sociales','Obras sociales','shield-check','gestion/obras-sociales'],['/gestion/resoluciones','Aranceles','list-filter','gestion/resoluciones'],['/gestion/usuarios','Usuarios','user-round-cog','gestion/usuarios'],['/auditoria','Auditoría','file-text','auditoria'],['/configuracion','Configuración','settings-2','configuracion']]);
     }

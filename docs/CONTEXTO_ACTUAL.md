@@ -1,5 +1,12 @@
 # Contexto actual — 20/11/2026
 
+## Última entrega — CHG-0016
+Alertas de cobro disponibles en /alertas, Inicio y etiquetas de Facturas. Detecta una FC pendiente cuando el mismo paciente tiene un período posterior cobrado con imputación completa; compara períodos de prestación, admite cambios históricos de cobertura/sede y excluye NC/anuladas/reemplazadas/institucionales/períodos inválidos. Consulta derivada, sin crear notificaciones persistidas ni cambiar historia. Cobro completo o NC total retira el aviso al actualizar. Consulta admin/profesional.
+
+Verificación: 157 pruebas / 1.183 aserciones por motor SQLite y MySQL, secuenciales. Build/vistas correctos. QA real: filtros, enlaces a ambas FC, recarga, pago íntegro 100,30 y resolución persistente; profesional sin escritura. Matriz de 21 combinaciones (Alertas, Facturas, Inicio; 320..1920) sin desbordes medidos; consola sin errores/advertencias. QA detenido al cierre; 8088 activo. Sin datos ficticios en principal ni cambios de esquema.
+
+Pendientes de negocio ya consultados: origen del recibo (externo adjunto o generado aquí), bases/redondeos/anticipos de comisiones. No habilitar esos circuitos por suposición. Las alertas de vencimientos/lectura/archivo no se declaran implementadas.
+
 ## Entorno
 Raíz C:\xampp\htdocs\fonoaudiologia. Laravel 12, Livewire 3, Tabler 1.7.5, PHP 8.3 y MySQL 8.4 portables. Servidor local 8088, MySQL 3308. No usar el PHP 8.0 ni MariaDB 3306 de XAMPP para ejecutar esta aplicación.
 

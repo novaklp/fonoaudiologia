@@ -102,3 +102,6 @@ Fecha límite de recibo visible en detalle de Cobros desde snapshot y hora de ac
 
 ## CHG-0015 — aclaración vigente del usuario
 No se admiten pagos parciales de facturas ni fraccionar una comisión individual. Una rendición puede incluir 6 de 8 comisiones completas y conservar 2 pendientes; módulo de comisiones todavía sin activar. CHG-0015 sustituye la interpretación anterior sobre parciales de CHG-0012. Cobros implementa selección de FC completas, importes del servidor, saldo suficiente, atomicidad/historial, con Tabler y márgenes comunes reforzados. Se preserva el historial anterior; documento/origen del recibo sigue pendiente.
+
+## Actualización CHG-0016
+Detector de saltos cronológicos implementado en /alertas y visible en Inicio/Facturas. Solo compara períodos del mismo paciente con deuda exigible y cobro posterior íntegramente respaldado por imputaciones. Incluye navegación a ambos comprobantes, filtros y paginación, consulta profesional y administrador. No activa notificaciones persistidas, emails ni reglas de recibos no acordadas. Regresión: 157 pruebas / 1.183 aserciones en ambos motores y QA aislado; ver CONTEXTO_ACTUAL.md.
