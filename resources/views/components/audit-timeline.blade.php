@@ -1,4 +1,4 @@
 @props(['logs','presenter'])
 <section class="history-section"><h3>Historial de cambios</h3><p class="muted">Eventos registrados con fecha y usuario. Las versiones anteriores se conservan.</p>
 @forelse($logs as $event)<details class="history-event"><summary><span><strong>{{ $presenter->action($event->aud_accion) }}</strong><small>{{ $event->aud_created_at?->timezone(config('consultorio.timezone'))->format('d/m/Y H:i') }} · {{ $event->usu?->usu_nombre ?? 'Sistema' }}</small></span><span aria-hidden="true">⌄</span></summary><dl class="change-list">@forelse($presenter->changes($event) as $change)<div><dt>{{ $change['label'] }}</dt><dd><span class="change-before">{{ $change['before'] }}</span><span aria-hidden="true">→</span><strong>{{ $change['after'] }}</strong></dd></div>@empty<p class="muted">Se registró la revisión sin cambios en estos campos.</p>@endforelse</dl></details>@empty<p class="muted">Todavía no hay eventos registrados para esta ficha.</p>@endforelse
-<div class="pagination">{{ $logs->links() }}</div></section>
+<div class="app-pagination">{{ $logs->links() }}</div></section>

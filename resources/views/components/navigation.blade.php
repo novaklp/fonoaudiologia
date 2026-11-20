@@ -5,5 +5,5 @@
     }
 @endphp
 @foreach($items as [$url,$label,$icon,$pattern])
-<a href="{{ $url }}" @class(['selected'=>request()->is($pattern)]) @if(request()->is($pattern)) aria-current="page" @endif title="{{ $label }}"><x-icon :name="$icon"/><span class="nav-label">{{ $label }}</span></a>
+<a href="{{ $url }}" @class(['nav-link', 'selected'=>request()->is($pattern)]) @if(request()->is($pattern)) aria-current="page" @endif title="{{ $label }}"><x-icon :name="$icon"/><span class="nav-label">{{ $label }}</span></a>
 @endforeach

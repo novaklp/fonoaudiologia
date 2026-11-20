@@ -17,6 +17,8 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 | CHG-0010 | 19/11/2026 | Interfaz minimalista común, navegación móvil completa, Lucide local, acceso/inicio/PWA | 127 pruebas / 936 aserciones por motor SQLite/MySQL, build/vistas correctos. QA: 39 recorridos en 1440/390/360 sin desbordes ni errores inesperados; ver cambios/CHG-0010.md | No creado; sin remoto |
 | CHG-0012 | 20/11/2026 | Acreditaciones, retenciones, lotes 1:N/parciales, saldos, estado cobrada y originales privados | 139 pruebas / 1.079 aserciones por motor; concurrencia real, build/vistas, QA escritorio/móvil; ver cambios/CHG-0012.md | No creado; sin remoto |
 
+| CHG-0013 | 20/11/2026 | Tabler 1.7.5 real; márgenes responsive, tablas alcanzables, formularios agrupados y acciones visibles | 139 pruebas / 1.079 aserciones en SQLite y MySQL; build/vistas, npm audit, QA funcional y reflow; ver cambios/CHG-0013.md | No creado; sin remoto |
+
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.

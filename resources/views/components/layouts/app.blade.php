@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#2563eb"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><title>Gestión Fono · Consultorio</title>@vite(['resources/css/app.css','resources/js/app.js'])@livewireStyles</head>
 <body><a class="skip-link" href="#main-content">Ir al contenido</a>
-<div class="shell" x-data="{collapsed:false,mobileMenu:false}" :class="{'collapsed':collapsed}" @keydown.escape.window="mobileMenu=false" @resize.window="if(window.innerWidth > 760) mobileMenu=false">
+<div class="shell" x-data="{collapsed:false,mobileMenu:false}" :class="{'collapsed':collapsed}" @keydown.escape.window="mobileMenu=false" @resize.window="if(window.innerWidth >= 992) mobileMenu=false">
     <aside class="sidebar" aria-label="Menú del consultorio">
         <a href="/inicio" class="brand"><img src="/icons/icon.svg" width="32" height="32" alt=""><span>Gestión<span class="brand-light"> Fono</span></span></a>
         <div class="workspace"><span class="avatar">FG</span><span class="nav-label"><strong>Consultorio</strong><small>María Florencia Guzmán</small></span></div>
@@ -10,7 +10,7 @@
     </aside>
     <div class="workspace-main">
         <header class="topbar"><span class="topbar-title">Gestión del consultorio</span><div class="user-menu"><span class="user-info"><strong>{{ auth()->user()->usu_nombre }}</strong><small>{{ auth()->user()->usu_rol === 'admin' ? 'Administración' : 'Profesional' }}</small></span><span class="avatar small">{{ mb_strtoupper(mb_substr(auth()->user()->usu_nombre,0,1)) }}</span><form method="post" action="/salir">@csrf<button class="logout" title="Cerrar sesión">Salir <x-icon name="log-out"/></button></form></div></header>
-        <main class="page" id="main-content" tabindex="-1">{{ $slot }}</main>
+        <main class="workspace-content" id="main-content" tabindex="-1">{{ $slot }}</main>
         <footer class="page-footer">Gestión Fono <span>Consultorio · Gestión profesional</span></footer>
     </div>
     <nav class="bottom-nav" aria-label="Navegación móvil">
@@ -21,7 +21,7 @@
     </nav>
     <div class="mobile-menu-backdrop" x-cloak x-show="mobileMenu" @click.self="mobileMenu=false">
         <section class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" x-trap.inert.noscroll="mobileMenu">
-            <div class="modal-heading"><h2 id="mobile-menu-title">Menú del consultorio</h2><button class="icon-button" @click="mobileMenu=false" aria-label="Cerrar menú"><x-icon name="x"/></button></div>
+            <div class="modal-header modal-heading"><h2 id="mobile-menu-title">Menú del consultorio</h2><button class="btn btn-icon btn-ghost-secondary icon-button" @click="mobileMenu=false" aria-label="Cerrar menú"><x-icon name="x"/></button></div>
             <nav class="main-nav" aria-label="Menú móvil completo"><x-navigation/></nav>
         </section>
     </div>

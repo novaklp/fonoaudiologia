@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Paciente::class, PatientPolicy::class);
         Gate::policy(Autorizacion::class, AuthorizationPolicy::class);
         Gate::define('administrar', fn (Usuario $user) => $user->usu_activo && $user->usu_rol === 'admin');
-        Paginator::useTailwind();
+        Paginator::useBootstrapFive();
         Livewire::addPersistentMiddleware([EnsureActive::class]);
     }
 }

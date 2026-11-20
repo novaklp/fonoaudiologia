@@ -1,7 +1,7 @@
 # Contexto actual — 20/11/2026
 
 ## Entorno
-Raíz C:\xampp\htdocs\fonoaudiologia. Laravel 12, Livewire 3, Tailwind, PHP 8.3 y MySQL 8.4 portables. Servidor local 8088, MySQL 3308. No usar el PHP 8.0 ni MariaDB 3306 de XAMPP para ejecutar esta aplicación.
+Raíz C:\xampp\htdocs\fonoaudiologia. Laravel 12, Livewire 3, Tabler 1.7.5, PHP 8.3 y MySQL 8.4 portables. Servidor local 8088, MySQL 3308. No usar el PHP 8.0 ni MariaDB 3306 de XAMPP para ejecutar esta aplicación.
 
 ## Entregas verificadas
 Fase 1: acceso, roles, configuración, clínicas, obras sociales, resoluciones, usuarios, auditoría y esquema. CHG-0001: reglas permanentes y memoria estructural. CHG-0002: gestión de pacientes, búsqueda/filtros, alta/edición, baja/rehabilitación, permisos y bloqueo de ediciones desactualizadas.
@@ -18,6 +18,9 @@ Se rechazan superposiciones con pacientes distintos o el mismo paciente y se adm
 AgendaLock serializa escrituras y cambios de autorización mediante la fila interna configuraciones.agenda_mutex. No editar/eliminar esa fila ni exponerla como preferencia. Administrador gestiona; profesional consulta. La agenda no confirma asistencia, no omite feriados ni genera facturas.
 
 ## Validación más reciente
+CHG-0013: Tabler local; 139 pruebas / 1.079 aserciones en SQLite y en MySQL, secuenciales. Build/vistas y npm audit correctos. Trece rutas revisadas en tres tamaños, matriz adicional de reflow 320..1440, formularios con pie visible a 320×568 y 640×480, guardado/persistencia y roles QA. Sin desbordes en las mediciones ni errores JS en el recorrido final. BD principal sin operaciones ficticias, 8088 activo; QA detenido después de MySQL. Ver cambios/CHG-0013.md.
+
+Validación funcional anterior:
 CHG-0012: 139 pruebas / 1.079 aserciones en SQLite y las mismas 139 / 1.079 en MySQL, secuenciales con QA detenido. Concurrencia adicional con dos procesos por caso: mismo banco / misma factura, una operación aceptada y otra rechazada, una imputación y tres auditorías consistentes por caso. Build y view:cache correctos. QA 8090 con datos ficticios: registro/error/corrección, dos transferencias distribuidas entre dos FC en parciales hasta saldo cero, originales privados 200/no-store, navegación cruzada, persistencia tras reingreso y consulta profesional. Capturas escritorio 1440, móvil 390/360 y modal 321/321 sin desbordes. Ver cambios/CHG-0012.md. Datos principales intactos; servidor principal 8088 activo.
 
 ## Última entrega documental — CHG-0007
@@ -49,8 +52,8 @@ InvoiceReplacementService valida tipo FC/distintos, NC total vinculada al origen
 
 Los reemplazos administrativos sin NC fueron consultados y siguen sin habilitar a falta de esa decisión. Esta entrega completa el caso independiente con NC total ya registrada. No se afirma que ARCA haya confirmado el vínculo ni se emiten comprobantes. Administración vincula; profesional consulta.
 
-## Interfaz actual — CHG-0010
-Estética de gestión minimalista aplicada a todos los módulos con Tailwind/Livewire existentes, componentes compartidos, íconos Lucide locales, paleta neutral y acento azul. Acceso e inicio simplificados; navegación móvil completa bajo Más y permisos conservados. No se habilitan módulos pendientes ni se cambian relaciones o datos. Ver DISENO_INTERFAZ.md para conservar esta unidad visual.
+## Interfaz actual — CHG-0013
+Tabler 1.7.5 real, local y fijado en npm; reemplaza Tailwind y estilos acumulados de CHG-0010. Componentes de Bootstrap/Tabler en todas las vistas activas; paginación Bootstrap Five, controles, tarjetas, tablas, botones y avisos compartidos. Sidebar desde 992 px; tablas con scroll interno accesible o tarjetas bajo 768 px. Formulario de FC agrupado y cuerpo desplazable con encabezado/acciones visibles. Sin cambios de esquema, servicios o reglas; bindings Livewire conservados. Ver DISENO_INTERFAZ.md y cambios/CHG-0013.md.
 
 ## Próximo trabajo
 Recibos de cobro, seguimiento de entrega y alertas cronológicas. Registro e imputación de cobros por lotes ya disponibles en CHG-0012. Reemplazos con NC total ya están disponibles. Registro de FC/NC totales, presentaciones y originales privados ya implementado. Pagos parciales y cancelación por neto más retenciones documentadas ya confirmados. Antes de comisiones acordar bases y redondeos. OCR con validación humana queda para una entrega posterior; consultar proveedor/costos/alcance antes de integrarlo. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.

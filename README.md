@@ -1,6 +1,6 @@
 # Gestión Fono
 
-Aplicación Laravel 12 + Livewire 3 + Tailwind + MySQL 8.4, sin Docker.
+Aplicación Laravel 12 + Livewire 3 + Tabler 1.7.5 + MySQL 8.4, sin Docker.
 
 ## Iniciar en Windows
 
