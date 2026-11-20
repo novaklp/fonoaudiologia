@@ -1,0 +1,1 @@
+Lucide Icons, revision 742ea78395b4122e13fd46743caba5140f47fb66. Source: https://github.com/lucide-icons/lucide/tree/742ea78395b4122e13fd46743caba5140f47fb66/icons . Original SVG files; local rendering, no browser dependency. See LICENSE (ISC and Feather MIT).
