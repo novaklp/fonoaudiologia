@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 19/11/2026 22:10 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 20/11/2026 19:41 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -316,7 +316,8 @@ Relaciones físicas:
 Índices:
 
 - primary (rec_id) — PRIMARY
-- recibos_cobro_rec_cob_id_foreign (rec_cob_id)
+- rec_cobro_factura_unique (rec_cob_id, rec_fac_id) — UNIQUE
+- rec_estado_limite_index (rec_estado, rec_fecha_limite)
 - recibos_cobro_rec_fac_id_foreign (rec_fac_id)
 
 Relaciones físicas:
@@ -608,3 +609,7 @@ Auditoría: triggers aud_no_update y aud_no_delete bloquean UPDATE/DELETE. comis
 
 ## CHG-0016 — consulta derivada sin migración
 No cambian tablas, columnas, claves ni cardinalidades. Se reutilizan índice paciente/período de facturas y FK de cobro_imputaciones a factura. Los alias fac_alerta_posterior_id y fac_alerta_pagado_centavos pertenecen solo al resultado SELECT; no son columnas persistidas. Se compara dinero en centavos enteros derivados de DECIMAL(2), evitando residuos de SUM en SQLite. MySQL conserva aritmética decimal.
+
+
+## CHG-0017 — tareas de recibos
+Unicidad rec_cobro_factura_unique sobre (rec_cob_id,rec_fac_id) e índice rec_estado_limite_index sobre estado/plazo. No nuevas columnas ni FK. La generación de tareas usa exclusivamente nuevas imputaciones completas con requisito histórico explícito; no backfill.

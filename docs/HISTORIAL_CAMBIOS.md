@@ -25,6 +25,8 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0016 | 20/11/2026 | Detector de saltos de cobro, consulta y enlaces con contexto histórico | 157 pruebas / 1.183 aserciones en SQLite y MySQL; build/vistas, QA y 21 verificaciones responsive; ver cambios/CHG-0016.md | No creado; sin remoto |
 
+| CHG-0017 | 20/11/2026 | Tareas automáticas de recibos con plazo histórico, unicidad e historial; consulta admin/profesional | 168 pruebas / 1.239 aserciones por motor; concurrencia real, reversión MySQL, build/vistas y QA responsive; ver cambios/CHG-0017.md | No creado; sin remoto |
+
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.

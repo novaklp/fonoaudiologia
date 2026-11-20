@@ -9,12 +9,14 @@ use App\Models\DocumentoPeriodo;
 use App\Models\Factura;
 use App\Models\HorarioPaciente;
 use App\Models\Paciente;
+use App\Models\ReciboCobro;
 use App\Models\Usuario;
 use App\Policies\AuthorizationPolicy;
 use App\Policies\CollectionPolicy;
 use App\Policies\DocumentPolicy;
 use App\Policies\InvoicePolicy;
 use App\Policies\PatientPolicy;
+use App\Policies\ReceiptPolicy;
 use App\Policies\SchedulePolicy;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::policy(ReciboCobro::class, ReceiptPolicy::class);
         Gate::policy(CobroBancario::class, CollectionPolicy::class);
         Gate::policy(HorarioPaciente::class, SchedulePolicy::class);
         Gate::policy(DocumentoPeriodo::class, DocumentPolicy::class);

@@ -45,6 +45,11 @@ class HistoryPresenter
 
             return ['Obra social' => $context['obra_social'] ?? ($this->coverageNames[$row['cob_os_id'] ?? 0] ?? '—'), 'Banco' => $row['cob_banco'] ?? null, 'OP' => $row['cob_op_numero'] ?? null, 'Lote' => $row['cob_referencia_lote'] ?? null, 'Acreditación UTC' => $row['cob_acreditado_at'] ?? null, 'Bruto' => $row['cob_importe_bruto_liquidado'] ?? null, 'Retenciones' => $row['cob_retenciones'] ?? null, 'Neto' => $row['cob_importe_neto_acreditado'] ?? null, 'Observaciones' => $row['cob_observaciones'] ?? null, 'Importe distribuido' => $event['importe_distribuido'] ?? null, 'Saldo sin imputar' => $event['saldo_sin_imputar'] ?? null, 'Original adjunto' => $event['archivo'] ?? null, 'SHA-256' => $event['sha256'] ?? null];
         }
+        if ($entity === 'recibos_cobro') {
+            $context = $row['_contexto'] ?? [];
+
+            return ['Estado' => ReceiptTaskService::STATES[$row['rec_estado'] ?? ''] ?? null, 'Fecha límite UTC' => $row['rec_fecha_limite'] ?? null, 'Comprobante' => $context['comprobante'] ?? null, 'Paciente' => $context['paciente'] ?? null, 'Obra social' => $context['obra_social'] ?? null, 'OP' => $context['op'] ?? null, 'Plazo en horas corridas' => $context['plazo_horas'] ?? null, 'Acreditación UTC' => $context['acreditado_at'] ?? null];
+        }
         if ($entity === 'facturas') {
             $context = $this->decode($row['fac_contexto'] ?? null);
 

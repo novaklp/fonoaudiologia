@@ -6,6 +6,7 @@ use App\Models\Clinica;
 use App\Models\CobroImputacion;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
+use App\Models\ReciboCobro;
 use App\Models\Usuario;
 use App\Services\CollectionService;
 use App\Services\InvoiceService;
@@ -38,10 +39,12 @@ if (($argv[1] ?? '') === 'worker') {
         echo json_encode(['status' => 'rejected', 'fields' => array_keys($e->errors())]);
     }exit;
 }
+$requiresReceipt = in_array('--receipts', $argv, true);
+$expectedAudits = $requiresReceipt ? 4 : 3;
 $suffix = substr((string) Str::uuid(), 0, 8);
 $user = Usuario::create(['usu_nombre' => 'Concurrencia cobros QA', 'usu_email' => 'race-cobros-'.$suffix.'@example.test', 'usu_password' => 'ConcurrenciaQA123!', 'usu_rol' => 'admin', 'usu_activo' => true]);
 Auth::onceUsingId($user->usu_id);
-$os = ObraSocial::create(['os_nombre' => 'Cobertura concurrencia cobros QA '.$suffix, 'os_requiere_recibo' => false, 'os_porcentaje_facturacion' => '100']);
+$os = ObraSocial::create(['os_nombre' => 'Cobertura concurrencia cobros QA '.$suffix, 'os_requiere_recibo' => $requiresReceipt, 'os_plazo_recibo_horas' => $requiresReceipt ? 48 : null, 'os_porcentaje_facturacion' => '100']);
 $clinic = Clinica::create(['cli_nombre' => 'Sede concurrencia cobros QA '.$suffix, 'cli_porcentaje_comision' => '25', 'cli_es_propio' => false]);
 $patient = Paciente::create(['pac_codigo' => 'RACE-COB-'.$suffix, 'pac_nombre_completo' => 'Paciente ficticio concurrencia cobros QA', 'pac_dni' => (string) random_int(94000000, 94999999), 'pac_cli_id' => $clinic->cli_id, 'pac_os_id' => $os->os_id, 'pac_estado' => 'activo']);
 $point = (string) random_int(10000, 99999);
@@ -97,10 +100,14 @@ foreach (['same_bank', 'same_invoice'] as $scenario) {
             throw new RuntimeException('Concurrencia incorrecta: '.json_encode($out));
         }
         $rows = CobroImputacion::whereIn('imp_cob_id', [$firstBank->cob_id, $secondBank->cob_id])->get();
-        if ($rows->count() !== 1 || $rows->first()->imp_monto_asignado !== '60.00' || AuditoriaLog::count() - $before !== 3) {
+        if ($rows->count() !== 1 || $rows->first()->imp_monto_asignado !== '60.00' || AuditoriaLog::count() - $before !== $expectedAudits) {
             throw new RuntimeException('Saldos o auditoría inconsistentes');
         }
-        $results[] = ['scenario' => $scenario, 'statuses' => $statuses, 'allocations' => 1, 'allocated' => '60.00', 'audits' => 3];
+        $tasks = ReciboCobro::whereIn('rec_cob_id', [$firstBank->cob_id, $secondBank->cob_id])->count();
+        if ($tasks !== ($requiresReceipt ? 1 : 0)) {
+            throw new RuntimeException('Cantidad de tareas de recibo inconsistente.');
+        }
+        $results[] = ['tasks' => $tasks, 'scenario' => $scenario, 'statuses' => $statuses, 'allocations' => 1, 'allocated' => '60.00', 'audits' => $expectedAudits];
     } finally {
         if (DB::transactionLevel()) {
             DB::rollBack();
@@ -109,4 +116,4 @@ foreach (['same_bank', 'same_invoice'] as $scenario) {
         }
     }
 }
-echo json_encode($results,JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE).PHP_EOL;
+echo json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE).PHP_EOL;

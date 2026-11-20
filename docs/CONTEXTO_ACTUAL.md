@@ -1,5 +1,12 @@
 # Contexto actual — 20/11/2026
 
+## Última entrega — CHG-0017
+Cola de Recibos en /recibos. Cada nueva imputación completa cuya acreditación conserva requiere_recibo=true crea una tarea sin_solicitud dentro de la transacción y auditoría del cobro. No finge solicitud/envío. Una por factura/acreditación; cobros_mutex, locks y clave única evitan duplicados. Plazo desde la hora real de acreditación en horas corridas, usando solo snapshot; datos insuficientes quedan con plazo nulo por revisar. No backfill automático de pagos anteriores.
+
+Administrador/profesional consultan filtros, detalle, historia y enlaces a FC/acreditación. Cobros incorpora ?acreditacion=ID y acceso a tareas filtradas. Emisión/adjunto/entrega no implementados aún: sigue pendiente la consulta sobre origen externo o generación interna del recibo. Comisiones siguen pendientes de bases/redondeos/anticipos.
+
+Validación: 168 pruebas / 1.239 aserciones en SQLite y MySQL secuenciales; 11 específicas / 56 aserciones repetidas al cierre. Concurrencia real: mismo banco / misma FC, una aceptada y otra rechazada, una imputación, una tarea y cuatro auditorías por caso. Build/vistas y Pint correctos. QA: pago de FC100,30 desde UI crea tarea, plazo/historia y enlaces persisten tras recarga y reingreso profesional. 21 combinaciones de listados (Recibos/Cobros/Inicio) en 320..1920 y cuatro tamaños del detalle sin desbordes medidos; capturas inspeccionadas, consola sin errores/advertencias. Reversión/reaplicación de índices MySQL conserva tareas/auditoría/FK. Principal sin datos ficticios; 8088 activo y QA detenido al cierre.
+
 ## Última entrega — CHG-0016
 Alertas de cobro disponibles en /alertas, Inicio y etiquetas de Facturas. Detecta una FC pendiente cuando el mismo paciente tiene un período posterior cobrado con imputación completa; compara períodos de prestación, admite cambios históricos de cobertura/sede y excluye NC/anuladas/reemplazadas/institucionales/períodos inválidos. Consulta derivada, sin crear notificaciones persistidas ni cambiar historia. Cobro completo o NC total retira el aviso al actualizar. Consulta admin/profesional.
 

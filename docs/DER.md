@@ -170,3 +170,5 @@ erDiagram
 Usuarios, pacientes y cobros con relaciones opcionales se representan con cardinalidad cero o uno donde la FK admite NULL. Las referencias genéricas de auditoría/notificaciones y model_type/model_id de media no se dibujan como FK físicas.
 
 CHG-0016: la alerta de salto cronológico deriva de pacientes 1:N facturas y facturas 1:N cobro_imputaciones existentes. No agrega entidades, FK ni relaciones físicas al DER.
+
+CHG-0017: las relaciones físicas de recibos con factura/cobro se mantienen. Una tarea por par cobro/factura, protegida por índice único; no otra entidad.

@@ -29,3 +29,5 @@ Las claves físicas y nulabilidad se documentan desde MySQL en BASE_DE_DATOS.md.
 CHG-0014: el detalle de CobroBancario deriva la fecha límite de recibo desde su contexto histórico y acreditación con hora. No es una nueva columna ni un estado de ReciboCobro; no implica entrega. Relaciones y esquema existentes permanecen intactos.
 
 CHG-0016: salto cronológico es una proyección de lectura de Factura + CobroImputacion, no otra entidad física. Una FC exigible con saldo pendiente y otra posterior del mismo paciente cobrada con imputación completa produce una alerta. No se aplica a institucionales. NotificacionSistema continúa reservada para un circuito futuro, sin estados de lectura asumidos.
+
+CHG-0017: ReciboCobro pasa de entidad reservada a tarea automática para nuevas imputaciones completas con requisito histórico explícito. Una por (rec_cob_id,rec_fac_id), auditoría atómica con el cobro, estado sin_solicitud y fechas de solicitud/envío nulas. Plazo histórico desde acreditación en horas corridas, NULL cuando no puede determinarse. FC institucional admite recibo sin paciente ficticio. Consulta e historial habilitados; emisión/entrega/adjuntos siguen pendientes.

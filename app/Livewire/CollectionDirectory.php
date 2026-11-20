@@ -8,6 +8,7 @@ use App\Models\Factura;
 use App\Models\ObraSocial;
 use App\Services\CollectionAttachmentService;
 use App\Services\CollectionService;
+use App\Services\ExactDecimal;
 use App\Services\HistoryPresenter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -58,6 +59,10 @@ class CollectionDirectory extends Component
     public function mount(): void
     {
         Gate::authorize('viewAny', CobroBancario::class);
+        if (request()->filled('acreditacion')) {
+            abort_unless(ctype_digit((string) request('acreditacion')), 404);
+            $this->show((int) request('acreditacion'));
+        }
     }
 
     public function updated($key): void
@@ -180,7 +185,7 @@ class CollectionDirectory extends Component
         $selectionTotal = '0.00';
         if ($current && auth()->user()->can('create', CobroBancario::class)) {
             $selectedRows = Factura::exigibles()->whereDoesntHave('imputaciones')->where('fac_os_id', $current->cob_os_id)->whereIn('fac_id', array_slice(array_filter($this->selectedInvoices, fn ($id) => (is_int($id) || is_string($id)) && filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false), 0, 100))->get();
-            $selectionTotal = CollectionService::decimal($selectedRows->sum(fn ($invoice) => \App\Services\ExactDecimal::minor($invoice->fac_importe_bruto)));
+            $selectionTotal = CollectionService::decimal($selectedRows->sum(fn ($invoice) => ExactDecimal::minor($invoice->fac_importe_bruto)));
         }
         $history = AuditoriaLog::where('aud_entidad', 'cobros_bancarios')->where('aud_entidad_id', $this->selected ?? 0)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage');
 

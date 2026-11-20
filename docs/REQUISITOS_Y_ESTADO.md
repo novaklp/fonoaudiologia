@@ -105,3 +105,6 @@ No se admiten pagos parciales de facturas ni fraccionar una comisión individual
 
 ## Actualización CHG-0016
 Detector de saltos cronológicos implementado en /alertas y visible en Inicio/Facturas. Solo compara períodos del mismo paciente con deuda exigible y cobro posterior íntegramente respaldado por imputaciones. Incluye navegación a ambos comprobantes, filtros y paginación, consulta profesional y administrador. No activa notificaciones persistidas, emails ni reglas de recibos no acordadas. Regresión: 157 pruebas / 1.183 aserciones en ambos motores y QA aislado; ver CONTEXTO_ACTUAL.md.
+
+## Actualización CHG-0017
+Cola de tareas de recibos habilitada para nuevas imputaciones de coberturas con requisito histórico explícito. Consulta de plazos/historia, filtros y navegación en /recibos. Emisión, adjuntos y entrega permanecen pendientes de definir origen del recibo. Sin incorporar pagos anteriores automáticamente; estados de solicitud/envío no se simulan.

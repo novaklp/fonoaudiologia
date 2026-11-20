@@ -113,3 +113,8 @@ CollectionDirectory envía IDs seleccionados, CollectionService obtiene importes
 
 ## Alertas de cobro — CHG-0016
 `SaltoCronologicoService` deriva alertas al consultar facturas e imputaciones; `/alertas` usa `CollectionAlerts`, paginación y referencias cargadas en lote. Inicio muestra el total y Facturas identifica las filas afectadas. Reutiliza InvoicePolicy y middleware de cuenta activa. No modifica saldos ni utiliza colas, emails o notificaciones persistidas. Se comparan períodos de prestación del mismo paciente entre coberturas históricas.
+
+## Tareas de recibos — CHG-0017
+CollectionService invoca ReceiptTaskService tras guardar la nueva imputación completa y el estado cobrada, dentro de la misma transacción. Se comparte cobros_mutex y bloqueo de banco/FC; la tarea y auditoría revierten con el pago ante fallo. Reintento idéntico y unicidad física del par cobro/factura evitan duplicados. ReceiptDeadline interpreta solo el snapshot bancario y su hora real; plazo nulo significa revisar, no completar por catálogo.
+
+ReceiptDirectory/ReceiptPolicy ofrecen /recibos para admin/profesional: filtros, detalle, historial y navegación a FC/acreditación. Cobros acepta ?acreditacion=ID y enlaza a tareas filtradas por ?cobro=ID. No crea tareas al leer ni incorpora pagos antiguos automáticamente. La creación usa estado sin_solicitud y no finge solicitud, emisión, envío o confirmación. Origen del recibo continúa consultado; entrega/adjuntos aún no habilitados.

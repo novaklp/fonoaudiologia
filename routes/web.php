@@ -24,6 +24,7 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::get('/facturas/{invoiceId}/archivos/{mediaId}', InvoiceFileController::class)->whereNumber(['invoiceId', 'mediaId'])->name('invoices.file');
     Route::get('/cobros', Livewire\CollectionDirectory::class)->name('collections');
     Route::get('/cobros/{collectionId}/archivos/{mediaId}', CollectionFileController::class)->whereNumber(['collectionId', 'mediaId'])->name('collections.file');
+    Route::get('/recibos', Livewire\ReceiptDirectory::class)->name('receipts');
     Route::get('/alertas', Livewire\CollectionAlerts::class)->name('collection-alerts');
     Route::get('/facturas', Livewire\InvoiceDirectory::class)->name('invoices');
     Route::get('/agenda', Livewire\ScheduleDirectory::class)->name('agenda');

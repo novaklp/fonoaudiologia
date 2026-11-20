@@ -159,6 +159,7 @@ class CollectionService
                     $invoice->fac_estado = 'cobrada';
                     $invoice->save();
                 }
+                app(ReceiptTaskService::class)->forAllocation($allocation);
                 app(AuditService::class)->record($allocation, 'imputacion_cobro');
                 app(AuditService::class)->record($invoice, 'cobro_imputado', $before, ['antes' => ['cobrado' => self::decimal($previous), 'saldo' => self::decimal(ExactDecimal::minor($invoice->fac_importe_bruto) - $previous)], 'despues' => $context]);
             }

@@ -57,3 +57,6 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 
 - CHG-0016: implementación de la regla explícita original `SALTO — Mes post. cobrado`. Comparación por paciente y período YYYY-MM válido, incluso tras cambio de cobertura/sede; estado cobrada exige respaldo completo en imputaciones. Referencia posterior más reciente, desempate por ID. Sin alerta para institucionales, NC, anuladas, reemplazadas, períodos inválidos ni transferencias sin imputar.
 - CHG-0016: alertas activas calculadas al consultar, sin escribir notificaciones ni inventar reglas de leído/archivo/entrega. Una fila por FC pendiente; cobrarla o anularla resuelve la alerta. No se altera la prohibición de pagos parciales.
+
+- CHG-0017: se implementa la parte independiente de la decisión de origen del recibo: crear y consultar la tarea pendiente al imputar cada FC completa. El usuario sigue consultado sobre emisión externa o generación interna. No inferir respuesta ni habilitar entrega.
+- CHG-0017: no hay backfill implícito de cobros antiguos ni creación al consultar. Solo requisito true guardado en cob_contexto crea tarea; false/desconocido no se sustituyen por el catálogo actual. Requisito true sin plazo/hora crea tarea por revisar, sin fecha inventada. Índice único y bloqueo compartido protegen concurrencia. Auditoría en la misma transacción del cobro.
