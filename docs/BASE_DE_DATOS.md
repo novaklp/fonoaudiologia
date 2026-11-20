@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 19/11/2026 19:52 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 19/11/2026 21:10 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -181,6 +181,9 @@ Relaciones físicas:
 | fac_descripcion | text | Sí | — | No |
 | fac_carga_id | char(36) | Sí | — | No |
 | fac_usu_id | bigint unsigned | Sí | — | No |
+| fac_reemplazo_motivo | text | Sí | — | No |
+| fac_reemplazo_at | timestamp | Sí | — | No |
+| fac_reemplazo_usu_id | bigint unsigned | Sí | — | No |
 
 Índices:
 
@@ -192,6 +195,7 @@ Relaciones físicas:
 - facturas_fac_os_id_foreign (fac_os_id)
 - facturas_fac_pac_id_fac_periodo_index (fac_pac_id, fac_periodo)
 - facturas_fac_reemplazada_por_id_foreign (fac_reemplazada_por_id)
+- facturas_fac_reemplazo_usu_id_foreign (fac_reemplazo_usu_id)
 - facturas_fac_res_id_foreign (fac_res_id)
 - facturas_fac_tipo_fac_punto_venta_fac_numero_unique (fac_tipo, fac_punto_venta, fac_numero) — UNIQUE
 - facturas_fac_usu_id_foreign (fac_usu_id)
@@ -206,6 +210,7 @@ Relaciones físicas:
 - fac_os_id → obras_sociales(os_id); ON DELETE restrict; ON UPDATE no action.
 - fac_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
 - fac_reemplazada_por_id → facturas(fac_id); ON DELETE restrict; ON UPDATE no action.
+- fac_reemplazo_usu_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
 - fac_res_id → resoluciones_arancelarias(res_id); ON DELETE restrict; ON UPDATE no action.
 - fac_usu_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
 

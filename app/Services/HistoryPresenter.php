@@ -42,7 +42,7 @@ class HistoryPresenter
         if ($entity === 'facturas') {
             $context = $this->decode($row['fac_contexto'] ?? null);
 
-            return ['Comprobante' => ($row['fac_tipo'] ?? '').' '.($row['fac_punto_venta'] ?? '').'-'.($row['fac_numero'] ?? ''), 'Paciente' => $context['paciente'] ?? 'Institucional', 'Obra social' => $context['obra_social'] ?? null, 'Sede' => $context['sede'] ?? null, 'Período' => $row['fac_periodo'] ?? null, 'Importe real' => $row['fac_importe_bruto'] ?? null, 'Sesiones' => $row['fac_sesiones'] ?? null, 'Estado' => InvoiceService::STATES[$row['fac_estado'] ?? ''] ?? null, 'Descripción' => $row['fac_descripcion'] ?? null, 'NC de factura' => $row['fac_nc_de_id'] ?? null, 'Original adjunto' => $row['_contexto']['archivo'] ?? null, 'SHA-256 del adjunto' => $row['_contexto']['sha256'] ?? null];
+            return ['Comprobante' => ($row['fac_tipo'] ?? '').' '.($row['fac_punto_venta'] ?? '').'-'.($row['fac_numero'] ?? ''), 'Paciente' => $context['paciente'] ?? 'Institucional', 'Obra social' => $context['obra_social'] ?? null, 'Sede' => $context['sede'] ?? null, 'Período' => $row['fac_periodo'] ?? null, 'Importe real' => $row['fac_importe_bruto'] ?? null, 'Sesiones' => $row['fac_sesiones'] ?? null, 'Estado' => InvoiceService::STATES[$row['fac_estado'] ?? ''] ?? null, 'Descripción' => $row['fac_descripcion'] ?? null, 'NC de factura' => $row['fac_nc_de_id'] ?? null, 'Factura de reemplazo' => $row['_contexto']['reemplazo'] ?? $row['fac_reemplazada_por_id'] ?? null, 'Antecedente reemplazado' => $row['_contexto']['antecedente'] ?? null, 'Motivo del reemplazo' => $row['fac_reemplazo_motivo'] ?? $row['_contexto']['motivo'] ?? null, 'Original adjunto' => $row['_contexto']['archivo'] ?? null, 'SHA-256 del adjunto' => $row['_contexto']['sha256'] ?? null];
         }
         if ($entity === 'documentos_periodo') {
             $context = $this->decode($row['doc_contexto'] ?? null);
@@ -89,6 +89,7 @@ class HistoryPresenter
     public function action(string $action): string
     {
         return match ($action) {
+            'reemplazo_comprobante' => 'Vínculo de reemplazo', 'antecedente_reemplazado' => 'Antecedente reemplazado',
             'registro_comprobante' => 'Registro de comprobante', 'registro_nc_total' => 'Registro de NC total', 'anulacion_nc' => 'Anulación por NC', 'adjunto_comprobante' => 'Original adjunto', 'estado_presentacion' => 'Estado de presentación',
             'carga_documento' => 'Carga de documento', 'cancelacion' => 'Cancelación', 'edicion' => 'Edición', 'renovacion' => 'Renovación', 'correccion' => 'Corrección', 'alta_validada' => 'Alta y validación','renovacion_validada' => 'Renovación validada','correccion_validada' => 'Corrección y validación','edicion_validada' => 'Validación','reactivacion' => 'Reactivación',default => mb_convert_case(str_replace('_', ' ', $action), MB_CASE_TITLE)
         };

@@ -89,3 +89,6 @@ Adjuntos privados implementados con MediaLibrary: documentos mensuales y origina
 
 ## Actualización CHG-0008
 Registro FC ya emitidas en ARCA, ambulatorias/institucionales, contexto histórico, importes exactos, advertencias y adjuntos propios privados. El usuario confirmó conservar valores reales ante diferencias y NC de anulación total únicamente. NC vincula FC y excluye ambas de exigibles; presentaciones agregan historia y estado sin equivaler a cobro. Administración registra, profesional consulta. 117 pruebas / 852 aserciones por motor, build/vistas y QA escritorio/celular. Reemplazos vinculados, NC parciales, OCR, cobros/comisiones y reportes siguen pendientes; el contexto actual es la fuente de estado.
+
+## Actualización CHG-0009
+Vínculo entre FC existentes respaldado por NC total implementado, con comparación previa, motivo, confirmación, actor/fecha, auditoría atómica, versiones y control de ciclos. Conservación de originales/contexto/importes, navegación en ambos sentidos y exclusión de la anterior de exigibles. Reemplazo administrativo sin NC consultado, todavía sin habilitar. 127 pruebas / 936 aserciones por motor SQLite/MySQL, prueba concurrente adicional y QA escritorio/celular. CONTEXTO_ACTUAL.md contiene el estado para retomar.

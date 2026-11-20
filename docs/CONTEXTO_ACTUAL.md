@@ -18,7 +18,7 @@ Se rechazan superposiciones con pacientes distintos o el mismo paciente y se adm
 AgendaLock serializa escrituras y cambios de autorización mediante la fila interna configuraciones.agenda_mutex. No editar/eliminar esa fila ni exponerla como preferencia. Administrador gestiona; profesional consulta. La agenda no confirma asistencia, no omite feriados ni genera facturas.
 
 ## Validación más reciente
-CHG-0008: 117 pruebas / 852 aserciones aprobadas en SQLite y las mismas 117 / 852 en MySQL. Build y vistas correctos. QA aislado: rechazo de formulario vacío, alta FC ambulatoria con advertencias, PDF propio y descarga idéntica SHA-256, presentación observada, NC total vinculada y FC anulada, filtro de estado, persistencia de registros tras recargar, alta institucional desde celular. Profesional consulta/descarga sin botones de carga. Escritorio y celular 390/390 px; modal 351/351 px con scroll vertical, sin desborde. Consola del recorrido válido sin errores/advertencias. Evidencias en output/playwright. Ver cambios/CHG-0008.md.
+CHG-0009: 127 pruebas / 936 aserciones aprobadas en SQLite y las mismas 127 / 936 en MySQL, ejecutadas secuencialmente. Build y vistas correctos. Concurrencia MySQL adicional con dos procesos y pares disjuntos: un vínculo aceptado y otro rechazado al cerrar un ciclo de cuatro nodos; 3 vínculos y 6 auditorías consistentes. QA 8090: selección/comparación, validación de motivo/confirmación, vínculo desde celular, navegación anterior/nueva/NC, persistencia tras recarga, consulta profesional sin mutación y consolas sin errores/advertencias. Documento 390/390 y modal 351/351 px sin desborde; escritorio 1440 px inspeccionado. Ver cambios/CHG-0009.md.
 
 ## Última entrega documental — CHG-0007
 El usuario aprobó conservar los nombres oficiales exclusivamente en la tabla técnica media de MediaLibrary. La excepción está registrada en AGENTS. CHG-0006 queda integrado y su consulta cerrada.
@@ -31,19 +31,26 @@ Administrador carga; profesional consulta/descarga. Endpoints autenticados compr
 
 Adjuntar no valida autorizaciones/firmas/sesiones ni crea una factura contable. OCR, reemplazos/destrucción y proveedores externos siguen pendientes. 20 tablas del dominio más media técnica: 21 documentadas desde MySQL.
 
-## Última entrega operativa — CHG-0008
+## Comprobantes — CHG-0008
 Facturas (/facturas) está disponible desde menú, navegación móvil y pacientes. Registra FC externas ambulatorias/institucionales, identidad tipo/punto/número canónica, fechas/CAE, período, descripción, sesiones, importes y porcentajes. ExactDecimal y BigDecimal preservan decimales sin float, conversión de semanas ni redondeos supuestos. El usuario confirmó guardar los datos reales y advertir diferencias. No se emite ni verifica contra servicios de ARCA.
 
 Cada FC conserva contexto de paciente/DNI/afiliado, sede/porcentaje, obra social/CUIT, autorización/resolución, configuración fiscal y advertencias al cargar. Datos faltantes se advierten sin inventar. Identidad e importes no se editan ni eliminan por interfaz. Token bloqueado y clave única evitan duplicados. Administración registra; profesional consulta.
 
-El usuario confirmó NC total solamente: registrar desde FC conserva la factura, crea NC por el total y cambia la FC a anulada_nc, en una transacción con auditoría y bloqueo. fac_nc_de_id único enlaza la NC. Scope exigibles excluye NC/anuladas/reemplazadas. Movimientos bancarios/comisiones previos requieren un circuito de revisión posterior; no se revierten solos. No hay NC parcial ni reemplazos vinculados todavía.
+El usuario confirmó NC total solamente: registrar desde FC conserva la factura, crea NC por el total y cambia la FC a anulada_nc, en una transacción con auditoría y bloqueo. fac_nc_de_id único enlaza la NC. Scope exigibles excluye NC/anuladas/reemplazadas. Movimientos bancarios/comisiones previos requieren un circuito de revisión posterior; no se revierten solos. NC parcial no implementada. Los reemplazos vinculados se incorporan en CHG-0009 para el caso respaldado por NC total.
 
 Presentaciones/respuestas se agregan como novedades conservadas con fecha local guardada UTC, canal/destino/estado/observación. Última novedad actualiza presentada/observada/aprobada; no implica cobro ni envía emails. Huella normalizada de atributos y último evento impide sobrescrituras desactualizadas aun sin cambio de estado.
 
 Originales propios de Factura usan MediaLibrary privado: múltiples archivos conservados, PDF/JPEG/PNG hasta 10 MiB, UUID/hash/autor/token y auditoría; compensación por directorio ante fallo sin reintento SQL de archivos. Endpoint valida permiso, pertenencia e integridad y responde private/no-store. Soporta institucionales sin paciente ficticio. También se puede vincular un documento mensual tipo factura del mismo paciente/período. Adjuntar después no cambia las advertencias históricas de la carga inicial.
 
+## Última entrega — CHG-0009
+En el detalle de una FC anulada por NC total, Vincular factura de reemplazo permite seleccionar otra FC ya registrada, comparar datos conservados e importes, indicar motivo y confirmar. Se mantiene la NC y el origen pasa a reemplazada con fac_reemplazada_por_id, motivo, fecha y actor. Ambas facturas conservan sus originales, contexto e importes reales; la nueva no se reescribe ni se modifican sus presentaciones. La anterior continúa fuera de exigibles. Se puede navegar en ambos sentidos y a la NC.
+
+InvoiceReplacementService valida tipo FC/distintos, NC total vinculada al origen, motivo y aceptación, versiones de ambos comprobantes y ausencia de ciclos. Una repetición idéntica no duplica eventos; no se sobreescriben vínculos existentes ni se transfieren movimientos contables. La fila interna facturas_reemplazo_mutex serializa todo el grafo; no es una configuración de usuario. Bloqueo ordenado de filas y auditoría del origen/destino en una transacción. El esquema existente admite varios antecedentes por destino; no se inventó una unicidad inversa.
+
+Los reemplazos administrativos sin NC fueron consultados y siguen sin habilitar a falta de esa decisión. Esta entrega completa el caso independiente con NC total ya registrada. No se afirma que ARCA haya confirmado el vínculo ni se emiten comprobantes. Administración vincula; profesional consulta.
+
 ## Próximo trabajo
-Reemplazos vinculados y alertas, luego cobros e imputaciones por lotes. Registro de FC/NC totales, presentaciones y originales privados ya implementado. Antes de cobros/comisiones acordar pagos parciales, retenciones, bases y redondeos. OCR con validación humana queda para una entrega posterior; consultar proveedor/costos/alcance antes de integrarlo. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.
+Cobros e imputaciones por lotes, recibos y alertas cronológicas; acordar sus reglas antes de mutar movimientos. Reemplazos con NC total ya están disponibles. Registro de FC/NC totales, presentaciones y originales privados ya implementado. Antes de cobros/comisiones acordar pagos parciales, retenciones, bases y redondeos. OCR con validación humana queda para una entrega posterior; consultar proveedor/costos/alcance antes de integrarlo. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.
 
 ## Decisiones firmes
 - Este sistema particular es para una sola profesional. Agenda única entre sedes; varios usuarios de acceso no implican varias agendas. Una versión futura para varios profesionales es una extensión prevista, no activa.
@@ -56,7 +63,7 @@ Reemplazos vinculados y alertas, luego cobros e imputaciones por lotes. Registro
 - Mantener unidad UX/UI y auditar backend y frontend en cada entrega.
 
 ## Pendientes de negocio
-Base de comisión, cobros parciales, anticipos y redondeos deben acordarse antes de implementar esos módulos. El DNI ya está resuelto. La decisión estructural de CHG-0006 está aprobada y aplicada en CHG-0007. Las decisiones de importes reales y NC total de CHG-0008 también están confirmadas.
+Base de comisión, cobros parciales, anticipos y redondeos deben acordarse antes de implementar esos módulos. El DNI ya está resuelto. La decisión estructural de CHG-0006 está aprobada y aplicada en CHG-0007. Las decisiones de importes reales y NC total de CHG-0008 también están confirmadas. La consulta de CHG-0009 sobre reemplazos administrativos sin NC permanece pendiente; no se habilitó ese caso.
 
 ## Historial y cuidados
 Git local conserva la base y entregas CHG. No existe remoto ni PR creado. HISTORIAL_CAMBIOS.md registra referencias reales. Diccionario y DER se regeneraron desde MySQL después de las migraciones incrementales; 20 entidades del dominio y la tabla técnica media.

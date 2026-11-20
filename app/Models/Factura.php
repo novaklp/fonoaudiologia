@@ -27,7 +27,7 @@ class Factura extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['fac_contexto' => 'array', 'fac_cae_vencimiento' => 'date', 'fac_fecha_emision' => 'date', 'fac_valor_unitario' => 'decimal:2', 'fac_importe_bruto' => 'decimal:2', 'fac_porcentaje_aplicado' => 'decimal:2', 'fac_es_institucional' => 'boolean'];
+        return ['fac_reemplazo_at' => 'datetime', 'fac_contexto' => 'array', 'fac_cae_vencimiento' => 'date', 'fac_fecha_emision' => 'date', 'fac_valor_unitario' => 'decimal:2', 'fac_importe_bruto' => 'decimal:2', 'fac_porcentaje_aplicado' => 'decimal:2', 'fac_es_institucional' => 'boolean'];
     }
 
     public function facturaAnulada()
@@ -83,6 +83,16 @@ class Factura extends Model implements HasMedia
     public function res()
     {
         return $this->belongsTo(ResolucionArancelaria::class, 'fac_res_id', 'res_id');
+    }
+
+    public function reemplazaA()
+    {
+        return $this->hasMany(self::class, 'fac_reemplazada_por_id', 'fac_id');
+    }
+
+    public function reemplazoAutor()
+    {
+        return $this->belongsTo(Usuario::class, 'fac_reemplazo_usu_id', 'usu_id');
     }
 
     public function reemplazada_por()

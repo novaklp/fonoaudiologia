@@ -50,6 +50,7 @@ erDiagram
         bigint fac_doc_id FK
         bigint fac_nc_de_id FK
         bigint fac_usu_id FK
+        bigint fac_reemplazo_usu_id FK
     }
     autorizaciones |o--o{ facturas : "fac_aut_id"
     clinicas ||--o{ facturas : "fac_cli_id"
@@ -58,6 +59,7 @@ erDiagram
     obras_sociales ||--o{ facturas : "fac_os_id"
     pacientes |o--o{ facturas : "fac_pac_id"
     facturas |o--o{ facturas : "fac_reemplazada_por_id"
+    usuarios |o--o{ facturas : "fac_reemplazo_usu_id"
     resoluciones_arancelarias |o--o{ facturas : "fac_res_id"
     usuarios |o--o{ facturas : "fac_usu_id"
     presentaciones {

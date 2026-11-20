@@ -13,8 +13,10 @@ use App\Models\Paciente;
 use App\Models\ResolucionArancelaria;
 use App\Services\HistoryPresenter;
 use App\Services\InvoiceAttachmentService;
+use App\Services\InvoiceReplacementService;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -82,6 +84,78 @@ class InvoiceDirectory extends Component
 
     public array $presentation = [];
 
+    public bool $showReplacement = false;
+
+    public string $replacementSearch = '';
+
+    public string $replacementTarget = '';
+
+    public array $replacementForm = ['reason' => '', 'confirmed' => false];
+
+    #[Locked]
+    public ?int $replacementReviewed = null;
+
+    #[Locked]
+    public ?string $replacementVersion = null;
+
+    public function updatedReplacementTarget(): void
+    {
+        $this->replacementReviewed = null;
+        $this->replacementVersion = null;
+        $this->replacementForm['confirmed'] = false;
+    }
+
+    public function replaceInvoice(int $id): void
+    {
+        Gate::authorize('create', Factura::class);
+        $source = Factura::findOrFail($id);
+        Gate::authorize('view', $source);
+        abort_unless($source->fac_tipo === 'FC', 422);
+        $this->selected = $id;
+        $this->resetValidation();
+        $this->replacementSearch = '';
+        $this->replacementTarget = '';
+        $this->replacementReviewed = null;
+        $this->replacementVersion = null;
+        $this->replacementForm = ['reason' => '', 'confirmed' => false];
+        $this->showForm = false;
+        $this->showPresentation = false;
+        $this->showDetails = false;
+        $this->showReplacement = true;
+    }
+
+    public function reviewReplacement(): void
+    {
+        Gate::authorize('create', Factura::class);
+        try {
+            Validator::make(['target_id' => $this->replacementTarget], ['target_id' => 'required|integer|min:1|exists:facturas,fac_id'], [], ['target_id' => 'factura nueva'])->validate();
+            $preview = app(InvoiceReplacementService::class)->preview($this->selected ?? 0, (int) $this->replacementTarget);
+        } catch (ValidationException $e) {
+            $this->errors($e, 'replacementForm');
+        }
+        $this->resetValidation();
+        $this->replacementReviewed = $preview['target']->fac_id;
+        $this->replacementVersion = $preview['version'];
+        $this->replacementForm['confirmed'] = false;
+    }
+
+    public function saveReplacement(): void
+    {
+        Gate::authorize('create', Factura::class);
+        try {
+            if (! $this->replacementReviewed || ! $this->replacementVersion) {
+                throw ValidationException::withMessages(['record' => 'Primero seleccioná la factura nueva y revisá la comparación.']);
+            }
+            $row = app(InvoiceReplacementService::class)->link($this->selected ?? 0, $this->replacementReviewed, $this->replacementForm['reason'] ?? '', $this->replacementForm['confirmed'] ?? false, $this->replacementVersion);
+        } catch (ValidationException $e) {
+            $this->errors($e, 'replacementForm');
+        }
+        $this->resetValidation();
+        $this->showReplacement = false;
+        $this->show($row->fac_id);
+        session()->flash('status', 'Reemplazo vinculado. Se conservaron ambos comprobantes y su NC.');
+    }
+
     public function mount(): void
     {
         Gate::authorize('viewAny', Factura::class);
@@ -117,6 +191,7 @@ class InvoiceDirectory extends Component
         $this->token = (string) Str::uuid();
         $this->form = ['institutional' => false, 'patient_id' => Paciente::whereKey($this->patient)->exists() ? $this->patient : '', 'clinic_id' => '', 'coverage_id' => '', 'authorization_id' => '', 'document_id' => '', 'resolution_id' => '',
             'point' => Configuracion::where('cfg_clave', 'punto_venta')->value('cfg_valor') ?? '', 'number' => '', 'cae' => '', 'cae_expires' => '', 'issued_on' => '', 'period' => '', 'sessions' => '', 'unit_value' => '', 'amount' => '', 'percentage' => '', 'description' => '', 'notes' => ''];
+        $this->showReplacement = false;
         $this->showDetails = false;
         $this->showPresentation = false;
         $this->showForm = true;
@@ -146,6 +221,7 @@ class InvoiceDirectory extends Component
         $this->reset('attachment');
         $this->resetValidation();
         $this->attachmentToken = (string) Str::uuid();
+        $this->showReplacement = false;
         $this->showForm = false;
         $this->showPresentation = false;
         $this->showDetails = true;
@@ -208,14 +284,33 @@ class InvoiceDirectory extends Component
             $q->where(fn ($q) => $q->where('fac_numero', 'like', $term)->orWhere('fac_contexto->paciente', 'like', $term)->orWhere('fac_contexto->obra_social', 'like', $term));
         })->when(preg_match('/^[0-9]{4}-[0-9]{2}$/D', $this->period), fn ($q) => $q->where('fac_periodo', $this->period))
             ->when(array_key_exists($this->status, InvoiceService::STATES), fn ($q) => $q->where('fac_estado', $this->status))->when($this->patient !== '', fn ($q) => $q->where('fac_pac_id', $this->patient));
-        $current = $this->selected && ($this->showDetails || $this->showPresentation || $this->creditSource) ? Factura::with(['media', 'documento.media', 'facturaAnulada', 'notaCredito', 'presentaciones' => fn ($q) => $q->orderByDesc('pre_fecha')->orderByDesc('pre_id')])->findOrFail($this->selected) : null;
+        $current = $this->selected && ($this->showDetails || $this->showPresentation || $this->creditSource || $this->showReplacement) ? Factura::with(['reemplazada_por', 'reemplazaA', 'reemplazoAutor', 'media', 'documento.media', 'facturaAnulada', 'notaCredito', 'presentaciones' => fn ($q) => $q->orderByDesc('pre_fecha')->orderByDesc('pre_id')])->findOrFail($this->selected) : null;
         if ($current) {
             Gate::authorize('view', $current);
         }
         $patientId = $this->creditSource ? $current?->fac_pac_id : ($this->form['patient_id'] ?? null);
         $formPeriod = $this->creditSource ? $current?->fac_periodo : ($this->form['period'] ?? null);
 
+        $replacementChoices = collect();
+        $replacementPreview = null;
+        if ($this->showReplacement) {
+            Gate::authorize('create', Factura::class);
+            $replacementChoices = Factura::where('fac_tipo', 'FC')->whereKeyNot($this->selected)
+                ->when($this->replacementSearch !== '', function ($q) {
+                    $term = '%'.trim($this->replacementSearch).'%';
+                    $q->where(fn ($q) => $q->where('fac_numero', 'like', $term)->orWhere('fac_contexto->paciente', 'like', $term)->orWhere('fac_periodo', 'like', $term));
+                })
+                ->orderByDesc('fac_fecha_emision')->orderByDesc('fac_id')->limit(30)->get();
+            if ($this->replacementReviewed) {
+                $target = Factura::find($this->replacementReviewed);
+                if ($target && $current) {
+                    $replacementPreview = ['target' => $target, 'comparison' => app(InvoiceReplacementService::class)->comparison($current, $target)];
+                }
+            }
+        }
+
         return view('livewire.invoice-directory', [
+            'replacementChoices' => $replacementChoices, 'replacementPreview' => $replacementPreview,
             'rows' => $query->orderByDesc('fac_fecha_emision')->orderByDesc('fac_id')->paginate(12), 'current' => $current, 'states' => InvoiceService::STATES,
             'patients' => Paciente::orderBy('pac_nombre_completo')->get(), 'clinics' => Clinica::orderBy('cli_nombre')->get(), 'coverages' => ObraSocial::orderBy('os_nombre')->get(),
             'resolutions' => ResolucionArancelaria::orderByDesc('res_anio')->orderByDesc('res_mes')->get(),

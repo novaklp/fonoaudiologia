@@ -14,7 +14,7 @@ Para detener los servicios de este proyecto, ejecutar detener.ps1.
 
 Inicio de sesión, roles administrador/profesional, configuración, altas y edición de clínicas, obras sociales, resoluciones y usuarios; auditoría inmutable; esquema del sistema completo y extensiones documentales. Navegación adaptable, manifiesto e ícono PWA.
 
-OCR, reemplazos vinculados, cobros, recibos, comisiones, reportes y asistente siguen pendientes. Registro de FC/NC totales y presentaciones implementado en CHG-0008. Los adjuntos privados se incorporaron en CHG-0007. Pacientes se incorporó en CHG-0002 y autorizaciones manuales con historial en CHG-0003. Los paquetes para adjuntos y exportaciones están instalados: eso no significa que sus flujos estén implementados.
+OCR, cobros, recibos, comisiones, reportes y asistente siguen pendientes. Registro de FC/NC totales y presentaciones implementado en CHG-0008. Los adjuntos privados se incorporaron en CHG-0007. Pacientes se incorporó en CHG-0002 y autorizaciones manuales con historial en CHG-0003. Los paquetes para adjuntos y exportaciones están instalados: eso no significa que sus flujos estén implementados.
 
 Los comprobantes se emiten fuera del sistema en ARCA. No se incluyen integraciones con ARCA, OCR, S3 ni Drive. No hay aranceles ni portales inventados.
 
@@ -58,6 +58,11 @@ QA usa .runtime/qa-documents y .runtime/qa-document-uploads, separados de datos 
 ## Facturas y presentaciones — CHG-0008
 Facturas permite registrar FC ya emitidas en ARCA, ambulatorias o institucionales, con datos reales, período, importes exactos y contexto histórico. Ingresar importes sin separadores de miles. Diferencias frente a arancel/autorización quedan como advertencias; no se inventan sesiones a partir de la agenda. Administración registra; profesional consulta.
 
-Desde el detalle se conservan originales PDF/JPEG/PNG privados, se registra la presentación/respuesta del portal y una NC de anulación total ya emitida. La NC y la FC anulada quedan fuera de exigibles, sin borrarse. NC parciales, reemplazos vinculados, emisión/conexión ARCA, cobros/comisiones y OCR siguen pendientes. Los movimientos contables previos no se revierten automáticamente.
+Desde el detalle se conservan originales PDF/JPEG/PNG privados, se registra la presentación/respuesta del portal y una NC de anulación total ya emitida. La NC y la FC anulada quedan fuera de exigibles, sin borrarse. NC parciales, emisión/conexión ARCA, cobros/comisiones y OCR siguen pendientes. Los movimientos contables previos no se revierten automáticamente.
 
 Validación CHG-0008: 117 pruebas / 852 aserciones por motor SQLite/MySQL, compilación y QA en escritorio/celular con cuentas ficticias. Datos y adjuntos QA separados de la aplicación principal.
+
+## Reemplazos respaldados por NC — CHG-0009
+Desde una FC anulada por NC total, Vincular factura de reemplazo permite buscar una FC nueva ya registrada. Revisá la comparación, indicá el motivo y confirmá. Se conserva la anterior con su NC y sus archivos, y se puede navegar hacia la nueva y sus antecedentes. La anterior queda fuera de la cartera exigible; no se trasladan cobros ni comisiones. Administración vincula; profesional consulta.
+
+No se sobreescriben vínculos existentes ni se permiten ciclos. Los reemplazos administrativos sin NC siguen sin habilitar, con consulta pendiente. Verificación: 127 pruebas / 936 aserciones por motor, prueba concurrente real MySQL, build/vistas y QA escritorio/celular.

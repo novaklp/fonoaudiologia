@@ -129,7 +129,7 @@ class PatientTest extends TestCase
         $data = $this->data();
         $patient = $this->createPatient($data);
         Livewire::test(PatientDirectory::class)->call('edit', $patient->getKey())->set('form.status', 'baja')->call('save')->assertHasErrors(['form.status_note', 'form.discharged_on']);
-        Livewire::test(PatientDirectory::class)->call('edit', $patient->getKey())->set('form.status', 'baja')->set('form.status_note', 'Finalizó la atención')->set('form.discharged_on', now()->toDateString())->call('save')->assertHasNoErrors();
+        Livewire::test(PatientDirectory::class)->call('edit', $patient->getKey())->set('form.status', 'baja')->set('form.status_note', 'Finalizó la atención')->set('form.discharged_on', now(config('consultorio.timezone'))->toDateString())->call('save')->assertHasNoErrors();
         $this->assertSame('baja', $patient->fresh()->pac_estado);
         $this->assertDatabaseHas('auditoria_logs', ['aud_entidad' => 'pacientes', 'aud_accion' => 'baja']);
         $this->assertDatabaseCount('pacientes', 1);
@@ -141,7 +141,7 @@ class PatientTest extends TestCase
         $data = $this->data();
         $data['status'] = 'baja';
         $data['status_note'] = 'Motivo de prueba';
-        $data['discharged_on'] = now()->toDateString();
+        $data['discharged_on'] = now(config('consultorio.timezone'))->toDateString();
         $patient = $this->createPatient($data);
         Livewire::test(PatientDirectory::class)->call('edit', $patient->getKey())->set('form.status', 'activo')->call('save')->assertHasNoErrors();
         $this->assertSame('activo', $patient->fresh()->pac_estado);
@@ -172,7 +172,7 @@ class PatientTest extends TestCase
         $other['dni'] = '87654321';
         $other['status'] = 'baja';
         $other['status_note'] = 'Motivo';
-        $other['discharged_on'] = now()->toDateString();
+        $other['discharged_on'] = now(config('consultorio.timezone'))->toDateString();
         $this->createPatient($other);
         Livewire::test(PatientDirectory::class)->set('search', '12.345.678')->assertSee('Paciente de prueba')->assertDontSee('Segunda persona');
         Livewire::test(PatientDirectory::class)->set('status', 'baja')->assertSee('Segunda persona')->assertDontSee('Paciente de prueba');
