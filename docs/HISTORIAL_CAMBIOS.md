@@ -21,3 +21,5 @@ Consultar git log --oneline para los hashes exactos y git show para la revisión
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.
 
 CHG-0003 está conservado en el commit a2ac960. CHG-0004 se identifica por el mensaje del commit local, consultable con git log.
+
+CHG-0011 — Recuperación de acceso local expresamente autorizada, hash/auditoría y login persistente verificados; sin código ni PR. No se registran secretos.

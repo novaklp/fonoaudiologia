@@ -71,3 +71,9 @@ Base de comisión, cobros parciales, anticipos y redondeos deben acordarse antes
 ## Historial y cuidados
 Git local conserva la base y entregas CHG. No existe remoto ni PR creado. HISTORIAL_CAMBIOS.md registra referencias reales. Diccionario y DER se regeneraron desde MySQL después de las migraciones incrementales; 20 entidades del dominio y la tabla técnica media.
 No tocar datos principales al probar. Base destructiva exclusiva: gestion_fono_validation, con cookie/sesiones/caché separados. El QA de esta entrega se detuvo al finalizar; el servidor principal sigue activo. No borrar sesiones de uso diario ni credenciales. Espacio de disco limitado: evitar descargas grandes y archivos innecesarios.
+
+## Recuperación de acceso — CHG-0011
+El titular autorizó restablecer el acceso del administrador local y comunicar la nueva contraseña en el chat para pruebas. Operación con hash, token rotado y auditoría atómica; script temporal retirado. Ingreso y recarga verificados en 8088/inicio en navegador de pruebas visible. No almacenar la contraseña en documentación/Git ni habilitar acceso sin autenticación. Sin cambios de código o esquema.
+
+## Cobros: decisiones confirmadas para el siguiente desarrollo
+El usuario confirmó pagos parciales acumulables. El importe que cancela la factura es neto transferido más retenciones documentadas. Plazos de recibo desde fecha/hora de acreditación en horas corridas. No extender esto a comisiones, redondeos o anticipos sin acuerdo. Integrar primero registro e imputación de cobros, conservando recibos/alertas como alcance posterior explícito hasta completar sus circuitos.
