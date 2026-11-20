@@ -86,7 +86,6 @@ class CollectionTest extends TestCase
         Livewire::test(CollectionDirectory::class)->call('save')->assertForbidden();
         Livewire::test(CollectionDirectory::class)->call('allocate')->assertForbidden();
         Livewire::test(CollectionDirectory::class)->call('attach')->assertForbidden();
-        Livewire::test(CollectionDirectory::class)->call('addItem')->assertForbidden();
         $this->assertSame('emitida', $f->fresh()->fac_estado);
     }
 
@@ -118,22 +117,23 @@ class CollectionTest extends TestCase
         }
     }
 
-    public function test_partial_payments_then_net_and_withholding_cancel_the_exact_balance(): void
+    public function test_partial_invoice_payments_are_rejected_and_net_plus_withholding_pays_in_full(): void
     {
         [$p,$os] = $this->fixture();
         $f = $this->invoice($p);
-        $a = $this->bank($os, ['gross' => '40000', 'net' => '36000', 'withheld' => '4000']);
-        $this->allocate($a, $f, '40000');
+        $small = $this->bank($os, ['gross' => '40000', 'net' => '36000', 'withheld' => '4000']);
+        $this->rejected(fn () => $this->allocate($small, $f, '40000'));
+        $this->rejected(fn () => app(CollectionService::class)->allocate($small->cob_id, [['invoice_id' => $f->fac_id]], (string) Str::uuid()));
         $this->assertSame('emitida', $f->fresh()->fac_estado);
-        $this->assertSame('0.00', $a->fresh()->disponible);
-        $this->get('/facturas?comprobante='.$f->fac_id)->assertOk()->assertDontSee('Registrar NC total')->assertSee('Registrar presentación / respuesta');
-        $b = $this->bank($os, ['op' => 'OP-QA-002', 'gross' => '60000', 'net' => '54000', 'withheld' => '6000']);
-        $this->allocate($b, $f, '60000');
+        $bank = $this->bank($os, ['op' => 'OP-QA-COMPLETA']);
+        $this->rejected(fn () => $this->allocate($bank, $f, '99999.99'));
+        $this->rejected(fn () => $this->allocate($bank, $f, '100000.01'));
+        app(CollectionService::class)->allocate($bank->cob_id, [['invoice_id' => $f->fac_id]], (string) Str::uuid());
         $this->assertSame('cobrada', $f->fresh()->fac_estado);
-        $this->assertSame(10000000, ExactDecimal::minor((string) $f->imputaciones()->sum('imp_monto_asignado')));
-        $this->assertFalse(Factura::exigibles()->whereKey($f->fac_id)->exists());
-        $this->get('/facturas?comprobante='.$f->fac_id)->assertOk()->assertSee('Cobros registrados')->assertSee('100.000,00');
-        $this->get('/cobros?factura='.$f->fac_id)->assertOk()->assertSee('OP-QA-001')->assertSee('OP-QA-002');
+        $this->assertSame('0.00', $bank->fresh()->disponible);
+        $this->assertSame('100000.00', $f->imputaciones()->firstOrFail()->imp_monto_asignado);
+        $this->get('/facturas?comprobante='.$f->fac_id)->assertOk()->assertDontSee('Registrar NC total')->assertSee('Cobros registrados');
+        $this->get('/cobros?factura='.$f->fac_id)->assertOk()->assertSee('OP-QA-COMPLETA');
         $this->rejected(fn () => app(InvoiceService::class)->credit($f->fac_id, ['point' => '1', 'number' => '1', 'issued_on' => '2026-01-23', 'description' => 'NC prueba'], (string) Str::uuid()));
     }
 
@@ -141,7 +141,7 @@ class CollectionTest extends TestCase
     {
         [$p,$os] = $this->fixture();
         $a = $this->invoice($p, '1', '40000');
-        $b = $this->invoice($p, '2', '80000');
+        $b = $this->invoice($p, '2', '20000');
         $bank = $this->bank($os);
         $s = app(CollectionService::class);
         $token = (string) Str::uuid();
@@ -149,7 +149,7 @@ class CollectionTest extends TestCase
         $s->allocate($bank->cob_id, $items, $token);
         $this->assertSame('40000.00', $bank->fresh()->disponible);
         $this->assertSame('cobrada', $a->fresh()->fac_estado);
-        $this->assertSame('emitida', $b->fresh()->fac_estado);
+        $this->assertSame('cobrada', $b->fresh()->fac_estado);
         $before = AuditoriaLog::count();
         $s->allocate($bank->cob_id, array_reverse($items), $token);
         $this->assertSame(2, CobroImputacion::count());
@@ -166,7 +166,7 @@ class CollectionTest extends TestCase
         $f = $this->invoice($p, '1', '10');
         $g = $this->invoice($p, '2', '20');
         $bank = $this->bank($os);
-        foreach ([[['invoice_id' => $f->fac_id, 'amount' => '11']], [['invoice_id' => $f->fac_id, 'amount' => '1'], ['invoice_id' => $g->fac_id, 'amount' => '21']], [['invoice_id' => $f->fac_id, 'amount' => '1'], ['invoice_id' => $f->fac_id, 'amount' => '1']], [['invoice_id' => 999999, 'amount' => '1']], [['invoice_id' => $f->fac_id, 'amount' => '0.001']], [['invoice_id' => $f->fac_id, 'amount' => '0']]] as $items) {
+        foreach ([[['invoice_id' => $f->fac_id, 'amount' => '11']], [['invoice_id' => $f->fac_id, 'amount' => '10'], ['invoice_id' => $g->fac_id, 'amount' => '21']], [['invoice_id' => $f->fac_id, 'amount' => '1'], ['invoice_id' => $f->fac_id, 'amount' => '1']], [['invoice_id' => 999999, 'amount' => '1']], [['invoice_id' => $f->fac_id, 'amount' => '0.001']], [['invoice_id' => $f->fac_id, 'amount' => '0']]] as $items) {
             $this->rejected(fn () => app(CollectionService::class)->allocate($bank->cob_id, $items, (string) Str::uuid()));
         }
         $other = ObraSocial::create(['os_nombre' => 'Otra cobertura QA', 'os_requiere_recibo' => false, 'os_porcentaje_facturacion' => '100']);
@@ -251,8 +251,8 @@ class CollectionTest extends TestCase
         $f = $this->invoice($p);
         $component = Livewire::test(CollectionDirectory::class)->call('create')->call('save')->assertHasErrors(['form.bank', 'form.gross']);
         $component->set('form', $this->input($os))->call('save')->assertHasNoErrors()->assertSet('showDetails', true)->assertSee('OP-QA-001');
-        $component->set('items', [['invoice_id' => $f->fac_id, 'amount' => '100000.01']])->call('allocate')->assertHasErrors(['allocation.record']);
-        $component->set('items', [['invoice_id' => $f->fac_id, 'amount' => '100000']])->call('allocate')->assertHasNoErrors()->assertSee('Imputaciones conservadas');
+        $component->call('allocate')->assertHasErrors(['allocation.items']);
+        $component->set('selectedInvoices', [(string) $f->fac_id])->call('allocate')->assertHasNoErrors()->assertSee('Imputaciones conservadas');
         $this->assertSame('cobrada', $f->fresh()->fac_estado);
         Livewire::test(CollectionDirectory::class)->set('search', 'NO-EXISTE')->assertSee('Sin cobros para mostrar')->call('clearFilters')->assertSee('OP-QA-001');
     }
@@ -312,5 +312,38 @@ class CollectionTest extends TestCase
         $this->assertSame($before, $bank->fresh()->getAttributes());
         $this->assertSame($logs, AuditoriaLog::count());
         $this->assertSame($receipts, \App\Models\ReciboCobro::count());
+    }
+    public function test_multiple_complete_invoices_exceeding_bank_funds_leave_everything_unchanged(): void
+    {
+        [$p,$os] = $this->fixture();
+        $a = $this->invoice($p, '1', '60000');
+        $b = $this->invoice($p, '2', '60000');
+        $bank = $this->bank($os);
+        $this->rejected(fn () => app(CollectionService::class)->allocate($bank->cob_id, [['invoice_id' => $a->fac_id], ['invoice_id' => $b->fac_id]], (string) Str::uuid()));
+        $this->assertSame('emitida', $a->fresh()->fac_estado);
+        $this->assertSame('emitida', $b->fresh()->fac_estado);
+    }
+
+    public function test_malformed_selection_is_rejected_without_render_error_or_mutation(): void
+    {
+        [,$os] = $this->fixture();
+        $bank = $this->bank($os);
+        Livewire::test(CollectionDirectory::class)->call('show', $bank->cob_id)
+            ->set('selectedInvoices', [['bad' => 'id']])->call('allocate')->assertHasErrors(['allocation.items.0.invoice_id'])->assertSee('factura seleccionada');
+        $this->assertSame(0, CobroImputacion::count());
+    }
+    public function test_legacy_partial_is_preserved_but_cannot_receive_new_allocations(): void
+    {
+        [$p,$os] = $this->fixture();
+        $f = $this->invoice($p, '1', '100');
+        $bank = $this->bank($os);
+        $token = (string) Str::uuid();
+        $legacy = CobroImputacion::create(['imp_cob_id' => $bank->cob_id, 'imp_fac_id' => $f->fac_id, 'imp_monto_asignado' => '40', 'imp_carga_id' => $token, 'imp_usu_id' => auth()->id()]);
+        $before = $legacy->fresh()->getAttributes();
+        $this->rejected(fn () => $this->allocate($bank, $f, '100'));
+        app(CollectionService::class)->allocate($bank->cob_id, [['invoice_id' => $f->fac_id, 'amount' => '40']], $token);
+        $this->assertSame($before, $legacy->fresh()->getAttributes());
+        $this->assertSame(1, CobroImputacion::count());
+        $this->assertSame('emitida', $f->fresh()->fac_estado);
     }
 }

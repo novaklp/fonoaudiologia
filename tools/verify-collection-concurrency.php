@@ -47,7 +47,7 @@ $patient = Paciente::create(['pac_codigo' => 'RACE-COB-'.$suffix, 'pac_nombre_co
 $point = (string) random_int(10000, 99999);
 $number = 0;
 $invoice = function () use ($patient, $point, &$number) {
-    return app(InvoiceService::class)->register(['institutional' => false, 'patient_id' => $patient->pac_id, 'clinic_id' => $patient->pac_cli_id, 'coverage_id' => $patient->pac_os_id, 'point' => $point, 'number' => (string) ++$number, 'issued_on' => '2026-01-20', 'period' => '2026-01', 'sessions' => '1', 'unit_value' => '100', 'amount' => '100', 'percentage' => '100', 'description' => 'Concurrencia ficticia de cobros'], (string) Str::uuid());
+    return app(InvoiceService::class)->register(['institutional' => false, 'patient_id' => $patient->pac_id, 'clinic_id' => $patient->pac_cli_id, 'coverage_id' => $patient->pac_os_id, 'point' => $point, 'number' => (string) ++$number, 'issued_on' => '2026-01-20', 'period' => '2026-01', 'sessions' => '1', 'unit_value' => '60', 'amount' => '60', 'percentage' => '100', 'description' => 'Concurrencia ficticia de cobros'], (string) Str::uuid());
 };
 $bank = function () use ($os) {
     return app(CollectionService::class)->register(['coverage_id' => (string) $os->os_id, 'bank' => 'Banco ficticio concurrencia', 'accredited_at' => '2026-01-22T14:30', 'op' => 'RACE-'.Str::uuid(), 'gross' => '100', 'withheld' => '10', 'net' => '90'], (string) Str::uuid());

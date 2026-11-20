@@ -101,11 +101,11 @@ class CollectionService
     {
         Gate::authorize('create', CobroBancario::class);
         $this->token($token);
-        $data = Validator::make(['items' => $input], ['items' => 'required|array|min:1|max:100', 'items.*' => 'array:invoice_id,amount', 'items.*.invoice_id' => 'required|integer|distinct', 'items.*.amount' => 'required|string'])->validate()['items'];
+        $data = Validator::make(['items' => $input], ['items' => 'required|array|min:1|max:100', 'items.*' => 'array:invoice_id,amount', 'items.*.invoice_id' => 'required|integer|distinct', 'items.*.amount' => 'sometimes|required|string'], [], ['items' => 'selección de facturas', 'items.*.invoice_id' => 'factura seleccionada', 'items.*.amount' => 'importe del comprobante'])->validate()['items'];
         foreach ($data as $key => &$item) {
             $item['invoice_id'] = (int) $item['invoice_id'];
-            $item['amount'] = ExactDecimal::canonical($item['amount']);
-            if ($item['amount'] === null || ExactDecimal::minor($item['amount']) === 0) {
+            $item['amount'] = array_key_exists('amount', $item) ? ExactDecimal::canonical($item['amount']) : null;
+            if (array_key_exists('amount', $input[$key]) && ($item['amount'] === null || ExactDecimal::minor($item['amount']) === 0)) {
                 throw ValidationException::withMessages(['items.'.$key.'.amount' => 'Indicá un importe positivo, sin redondeo ni separadores de miles.']);
             }
         }unset($item);
@@ -118,7 +118,7 @@ class CollectionService
             if ($existing->isNotEmpty()) {
                 $same = $existing->count() === count($data);
                 foreach ($existing as $key => $row) {
-                    $same = $same && $row->imp_cob_id === $id && $row->imp_usu_id === Auth::id() && $row->imp_fac_id === ($data[$key]['invoice_id'] ?? null) && $row->imp_monto_asignado === ($data[$key]['amount'] ?? null);
+                    $same = $same && $row->imp_cob_id === $id && $row->imp_usu_id === Auth::id() && $row->imp_fac_id === ($data[$key]['invoice_id'] ?? null) && (($data[$key]['amount'] ?? null) === null || $row->imp_monto_asignado === $data[$key]['amount']);
                 }
                 if ($same) {
                     return $bank;
@@ -127,20 +127,31 @@ class CollectionService
             }
             $invoices = Factura::whereIn('fac_id', array_column($data, 'invoice_id'))->orderBy('fac_id')->lockForUpdate()->get()->keyBy('fac_id');
             $available = ExactDecimal::minor($bank->cob_importe_bruto_liquidado) - ExactDecimal::minor((string) $bank->imputaciones()->sum('imp_monto_asignado'));
-            $sum = array_sum(array_map(fn ($item) => ExactDecimal::minor($item['amount']), $data));
-            if ($sum > $available) {
-                throw ValidationException::withMessages(['record' => 'La distribución supera el saldo disponible de esta acreditación. Recargá el detalle.']);
-            }
-            foreach ($data as $item) {
+            // Validate every selected invoice before writing any allocation.
+            $sum = 0;
+            foreach ($data as &$item) {
                 $invoice = $invoices->get($item['invoice_id']);
                 if (! $invoice || $invoice->fac_tipo !== 'FC' || ! in_array($invoice->fac_estado, ['emitida', 'presentada', 'observada', 'aprobada'], true) || $invoice->fac_reemplazada_por_id || $invoice->fac_os_id !== $bank->cob_os_id) {
                     throw ValidationException::withMessages(['record' => 'Seleccioná facturas exigibles de la misma obra social. No se admiten NC, anuladas, reemplazadas o ya cobradas.']);
                 }
                 $previous = ExactDecimal::minor((string) $invoice->imputaciones()->sum('imp_monto_asignado'));
-                $paid = $previous + ExactDecimal::minor($item['amount']);
-                if ($paid > ExactDecimal::minor($invoice->fac_importe_bruto)) {
-                    throw ValidationException::withMessages(['record' => 'La imputación supera el saldo de '.$invoice->identificacion.'. Revisá los pagos registrados.']);
+                if ($previous !== 0) {
+                    throw ValidationException::withMessages(['record' => 'La factura '.$invoice->identificacion.' tiene pagos anteriores. Requiere revisión; no se completan pagos parciales automáticamente.']);
                 }
+                if ($item['amount'] !== null && $item['amount'] !== $invoice->fac_importe_bruto) {
+                    throw ValidationException::withMessages(['record' => 'Cada factura debe cobrarse por su importe completo. No se permiten pagos parciales ni importes superiores al comprobante.']);
+                }
+                $item['amount'] = $invoice->fac_importe_bruto;
+                $sum += ExactDecimal::minor($item['amount']);
+            }
+            unset($item);
+            if ($sum > $available) {
+                throw ValidationException::withMessages(['record' => 'El saldo disponible de esta acreditación no alcanza para las facturas completas seleccionadas. Quitá facturas de la selección; no se dividen sus importes.']);
+            }
+            foreach ($data as $item) {
+                $invoice = $invoices->get($item['invoice_id']);
+                $previous = 0;
+                $paid = ExactDecimal::minor($item['amount']);
                 $before = $invoice->getAttributes();
                 $context = ['comprobante' => $invoice->identificacion, 'paciente' => $invoice->fac_contexto['paciente'] ?? 'Institucional', 'obra_social' => $invoice->fac_contexto['obra_social'] ?? $bank->cob_contexto['obra_social'] ?? $bank->os->os_nombre, 'periodo' => $invoice->fac_periodo, 'banco' => $bank->cob_banco, 'op' => $bank->cob_op_numero, 'lote' => $bank->cob_referencia_lote, 'cobrado' => self::decimal($paid), 'saldo' => self::decimal(ExactDecimal::minor($invoice->fac_importe_bruto) - $paid)];
                 $allocation = CobroImputacion::create(['imp_cob_id' => $id, 'imp_fac_id' => $invoice->fac_id, 'imp_monto_asignado' => $item['amount'], 'imp_carga_id' => $token, 'imp_usu_id' => Auth::id(), 'imp_contexto' => $context]);

@@ -51,7 +51,7 @@ class CollectionDirectory extends Component
 
     public array $form = [];
 
-    public array $items = [];
+    public array $selectedInvoices = [];
 
     public $attachment;
 
@@ -116,7 +116,7 @@ class CollectionDirectory extends Component
         $this->selected = $id;
         $this->resetValidation();
         $this->reset('attachment', 'invoiceSearch');
-        $this->items = [['invoice_id' => '', 'amount' => '']];
+        $this->selectedInvoices = [];
         $this->allocationToken = (string) Str::uuid();
         $this->attachmentToken = (string) Str::uuid();
         $this->showForm = false;
@@ -124,26 +124,11 @@ class CollectionDirectory extends Component
         $this->resetPage('historyPage');
     }
 
-    public function addItem(): void
-    {
-        Gate::authorize('create', CobroBancario::class);
-        if (count($this->items) < 100) {
-            $this->items[] = ['invoice_id' => '', 'amount' => ''];
-        }
-    }
-
-    public function removeItem(int $index): void
-    {
-        Gate::authorize('create', CobroBancario::class);
-        unset($this->items[$index]);
-        $this->items = array_values($this->items);
-    }
-
     public function allocate(): void
     {
         Gate::authorize('create', CobroBancario::class);
         try {
-            $row = app(CollectionService::class)->allocate($this->selected ?? 0, $this->items, $this->allocationToken ?? '');
+            $row = app(CollectionService::class)->allocate($this->selected ?? 0, array_map(fn ($id) => ['invoice_id' => $id], $this->selectedInvoices), $this->allocationToken ?? '');
         } catch (ValidationException $e) {
             $this->errors($e, 'allocation');
         } catch (\Throwable $e) {
@@ -188,12 +173,17 @@ class CollectionDirectory extends Component
         if ($current) {
             Gate::authorize('view', $current);
             if (auth()->user()->can('create', CobroBancario::class)) {
-                $choices = Factura::exigibles()->where('fac_os_id', $current->cob_os_id)->withSum('imputaciones', 'imp_monto_asignado')
+                $choices = Factura::exigibles()->whereDoesntHave('imputaciones')->where('fac_os_id', $current->cob_os_id)->withSum('imputaciones', 'imp_monto_asignado')
                     ->when($this->invoiceSearch !== '', fn ($q) => $q->where(fn ($q) => $q->where('fac_numero', 'like', '%'.trim($this->invoiceSearch).'%')->orWhere('fac_periodo', 'like', '%'.trim($this->invoiceSearch).'%')->orWhere('fac_contexto->paciente', 'like', '%'.trim($this->invoiceSearch).'%')))->orderBy('fac_periodo')->orderBy('fac_id')->limit(50)->get();
             }
         }
+        $selectionTotal = '0.00';
+        if ($current && auth()->user()->can('create', CobroBancario::class)) {
+            $selectedRows = Factura::exigibles()->whereDoesntHave('imputaciones')->where('fac_os_id', $current->cob_os_id)->whereIn('fac_id', array_slice(array_filter($this->selectedInvoices, fn ($id) => (is_int($id) || is_string($id)) && filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false), 0, 100))->get();
+            $selectionTotal = CollectionService::decimal($selectedRows->sum(fn ($invoice) => \App\Services\ExactDecimal::minor($invoice->fac_importe_bruto)));
+        }
         $history = AuditoriaLog::where('aud_entidad', 'cobros_bancarios')->where('aud_entidad_id', $this->selected ?? 0)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage');
 
-        return view('livewire.collection-directory', ['rows' => $query->orderByDesc('cob_fecha_acreditacion')->orderByDesc('cob_id')->paginate(15), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'current' => $current, 'choices' => $choices, 'history' => $history, 'presenter' => app(HistoryPresenter::class)])->layout('components.layouts.app');
+        return view('livewire.collection-directory', ['rows' => $query->orderByDesc('cob_fecha_acreditacion')->orderByDesc('cob_id')->paginate(15), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'current' => $current, 'choices' => $choices, 'selectionTotal' => $selectionTotal, 'history' => $history, 'presenter' => app(HistoryPresenter::class)])->layout('components.layouts.app');
     }
 }

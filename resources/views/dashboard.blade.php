@@ -6,7 +6,7 @@
 @endforeach
 </section>
 <div class="dashboard-columns"><section class="card panel"><div class="card-header panel-heading"><h2>Gestión diaria</h2><span class="badge">Accesos directos</span></div>
-@foreach([['/pacientes','Pacientes','Fichas, autorizaciones, horarios y documentos.','users'],['/cobros','Cobros','Acreditaciones, retenciones e imputaciones a facturas.','receipt-text'],['/agenda','Agenda semanal','Horarios de atención y disponibilidad.','calendar-days'],['/facturas','Facturas y notas de crédito','Comprobantes ARCA, presentaciones y reemplazos.','receipt-text']] as [$url,$title,$description,$icon])
+@foreach([['/pacientes','Pacientes','Fichas, autorizaciones, horarios y documentos.','users'],['/cobros','Cobros','Acreditaciones y cancelación de facturas completas.','receipt-text'],['/agenda','Agenda semanal','Horarios de atención y disponibilidad.','calendar-days'],['/facturas','Facturas y notas de crédito','Comprobantes ARCA, presentaciones y reemplazos.','receipt-text']] as [$url,$title,$description,$icon])
 <a class="task-row" href="{{ $url }}"><span class="task-icon"><x-icon :name="$icon"/></span><span><strong>{{ $title }}</strong><small>{{ $description }}</small></span><x-icon name="arrow-up-right" class="arrow"/></a>
 @endforeach
 @can('administrar')<a class="task-row" href="/configuracion"><span class="task-icon"><x-icon name="settings-2"/></span><span><strong>Configuración</strong><small>Datos del consultorio y preferencias.</small></span><x-icon name="arrow-up-right" class="arrow"/></a>@endcan

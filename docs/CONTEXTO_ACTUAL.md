@@ -3,6 +3,11 @@
 ## Entorno
 Raíz C:\xampp\htdocs\fonoaudiologia. Laravel 12, Livewire 3, Tabler 1.7.5, PHP 8.3 y MySQL 8.4 portables. Servidor local 8088, MySQL 3308. No usar el PHP 8.0 ni MariaDB 3306 de XAMPP para ejecutar esta aplicación.
 
+## Regla vigente de cobros y comisiones — CHG-0015
+El usuario aclaró el 20/11/2026: ninguna factura admite pagos parciales; ninguna comisión individual a una clínica se paga por mitades. Una rendición podrá seleccionar 6 de 8 comisiones completas y dejar 2 pendientes. Esta aclaración sustituye expresamente la respuesta previa sobre parciales conservada en CHG-0012. El cálculo/pago de comisiones sigue pendiente de bases y redondeos; no está habilitado.
+
+Cobros selecciona FC completas y calcula importes en servidor, sin campo editable de importe por FC. Misma cobertura, sin pagos anteriores y saldo bancario suficiente. Se permiten fondos bancarios sin asignar, conservados y visibles. Neto + retenciones documentadas cancelan el bruto. No modificar historia: posibles parciales antiguos quedan consultables, bloqueados para nuevas asignaciones y sus reintentos idénticos no duplican registros. Auditoría principal previa: cero facturas con pagos.
+
 ## Entregas verificadas
 Fase 1: acceso, roles, configuración, clínicas, obras sociales, resoluciones, usuarios, auditoría y esquema. CHG-0001: reglas permanentes y memoria estructural. CHG-0002: gestión de pacientes, búsqueda/filtros, alta/edición, baja/rehabilitación, permisos y bloqueo de ediciones desactualizadas.
 
@@ -18,6 +23,9 @@ Se rechazan superposiciones con pacientes distintos o el mismo paciente y se adm
 AgendaLock serializa escrituras y cambios de autorización mediante la fila interna configuraciones.agenda_mutex. No editar/eliminar esa fila ni exponerla como preferencia. Administrador gestiona; profesional consulta. La agenda no confirma asistencia, no omite feriados ni genera facturas.
 
 ## Validación más reciente
+CHG-0015: 150 pruebas / 1.132 aserciones en SQLite y MySQL secuenciales; concurrencia real con facturas completas, build/vistas y QA. Auditoría UX/UI: 77 combinaciones de 11 módulos en anchos 320..1920, menú contraído x=80 y pruebas de texto largo. Selección de FC sin importe editable; saldo insuficiente rechazado, ambas FC QA cobradas completas y recuperadas tras recarga; profesional consulta sin controles de escritura. Layout común Grid, gutter estable y filtros alineados. QA detenido tras verificación y última regresión; 8088 activo. Ver cambios/CHG-0015.md.
+
+Validación anterior:
 CHG-0014: detalle de Cobros muestra el plazo histórico de recibo desde acreditación en horas corridas. Servicio de lectura: usa solo snapshot, UTC/local, sin inventar horas antiguas ni actualizar por cambios de catálogo. 147 pruebas / 1.116 aserciones por motor SQLite/MySQL, build/vistas y QA 1440/768/360 con fechas vigente/transcurrida y recarga. QA 8090 activo tras suites; detener antes de MySQL. No activa todavía generación/adjuntos/entrega de recibos. Ver cambios/CHG-0014.md.
 
 Validación visual anterior:
@@ -59,7 +67,7 @@ Los reemplazos administrativos sin NC fueron consultados y siguen sin habilitar 
 Tabler 1.7.5 real, local y fijado en npm; reemplaza Tailwind y estilos acumulados de CHG-0010. Componentes de Bootstrap/Tabler en todas las vistas activas; paginación Bootstrap Five, controles, tarjetas, tablas, botones y avisos compartidos. Sidebar desde 992 px; tablas con scroll interno accesible o tarjetas bajo 768 px. Formulario de FC agrupado y cuerpo desplazable con encabezado/acciones visibles. Sin cambios de esquema, servicios o reglas; bindings Livewire conservados. Ver DISENO_INTERFAZ.md y cambios/CHG-0013.md.
 
 ## Próximo trabajo
-Recibos de cobro, seguimiento de entrega y alertas cronológicas. Registro e imputación de cobros por lotes ya disponibles en CHG-0012. Reemplazos con NC total ya están disponibles. Registro de FC/NC totales, presentaciones y originales privados ya implementado. Pagos parciales y cancelación por neto más retenciones documentadas ya confirmados. Antes de comisiones acordar bases y redondeos. OCR con validación humana queda para una entrega posterior; consultar proveedor/costos/alcance antes de integrarlo. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.
+Recibos de cobro, seguimiento de entrega y alertas cronológicas. Registro e imputación de cobros por lotes ya disponibles en CHG-0012. Reemplazos con NC total ya están disponibles. Registro de FC/NC totales, presentaciones y originales privados ya implementado. Facturas completas con cancelación por neto más retenciones documentadas; pagos parciales de FC expresamente descartados en CHG-0015. Antes de comisiones acordar bases y redondeos. OCR con validación humana queda para una entrega posterior; consultar proveedor/costos/alcance antes de integrarlo. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.
 
 ## Decisiones firmes
 - Este sistema particular es para una sola profesional. Agenda única entre sedes; varios usuarios de acceso no implican varias agendas. Una versión futura para varios profesionales es una extensión prevista, no activa.
@@ -70,11 +78,12 @@ Recibos de cobro, seguimiento de entrega y alertas cronológicas. Registro e imp
 - Las facturas registradas conservan sede/cobertura/importes y contexto fiscal históricos propios.
 - No inventar reglas faltantes: consultar y continuar lo independiente.
 - Mantener unidad UX/UI y auditar backend y frontend en cada entrega.
+- Facturas y cada comisión individual completas. Una rendición de clínica puede abarcar un subconjunto de comisiones completas (6 de 8), sin fraccionar cada una.
 
 ## Pendientes de negocio
-Recibos: pendiente respuesta sobre recibo por cada pago parcial o al completar la factura, y documento emitido externamente/adjuntado versus generado aquí. CHG-0014 solo calcula y muestra el plazo histórico confirmado; no inferir esas decisiones ni activar entrega por defecto.
+Recibos: la consulta de pagos parciales quedó resuelta al descartarlos para facturas. Sigue pendiente definir documento emitido externamente/adjuntado versus generado aquí. CHG-0014 calcula el plazo histórico confirmado; no activar emisión/entrega por defecto.
 
-Base de comisión, anticipos y redondeos siguen pendientes. Pagos parciales y retenciones para cobros ya están confirmados y aplicados. El DNI ya está resuelto. La decisión estructural de CHG-0006 está aprobada y aplicada en CHG-0007. Las decisiones de importes reales y NC total de CHG-0008 también están confirmadas. La consulta de CHG-0009 sobre reemplazos administrativos sin NC permanece pendiente; no se habilitó ese caso.
+Base de comisión, anticipos y redondeos siguen pendientes. Las retenciones documentadas siguen confirmadas; CHG-0015 descarta pagos parciales de FC. El DNI ya está resuelto. La decisión estructural de CHG-0006 está aprobada y aplicada en CHG-0007. Las decisiones de importes reales y NC total de CHG-0008 también están confirmadas. La consulta de CHG-0009 sobre reemplazos administrativos sin NC permanece pendiente; no se habilitó ese caso.
 
 ## Historial y cuidados
 Git local conserva la base y entregas CHG. No existe remoto ni PR creado. HISTORIAL_CAMBIOS.md registra referencias reales. Diccionario y DER se regeneraron desde MySQL después de las migraciones incrementales; 20 entidades del dominio y la tabla técnica media.
@@ -84,12 +93,12 @@ No tocar datos principales al probar. Base destructiva exclusiva: gestion_fono_v
 El titular autorizó restablecer el acceso del administrador local y comunicar la nueva contraseña en el chat para pruebas. Operación con hash, token rotado y auditoría atómica; script temporal retirado. Ingreso y recarga verificados en 8088/inicio en navegador de pruebas visible. No almacenar la contraseña en documentación/Git ni habilitar acceso sin autenticación. Sin cambios de código o esquema.
 
 ## Cobros: decisiones confirmadas e implementadas
-El usuario confirmó pagos parciales acumulables. El importe que cancela la factura es neto transferido más retenciones documentadas. Plazos de recibo desde fecha/hora de acreditación en horas corridas. No extender esto a comisiones, redondeos o anticipos sin acuerdo. Registro e imputación de cobros implementados en CHG-0012. Recibos/alertas conservan alcance posterior explícito hasta completar sus circuitos.
+La aclaración vigente CHG-0015 descarta pagos parciales de facturas. El importe completo que cancela la factura es neto transferido más retenciones documentadas. Plazos de recibo desde fecha/hora de acreditación en horas corridas. No extender esto a comisiones, redondeos o anticipos sin acuerdo. Registro e imputación de cobros implementados en CHG-0012. Recibos/alertas conservan alcance posterior explícito hasta completar sus circuitos.
 
 
 ## Registro e imputación de cobros — CHG-0012
-/cobros registra acreditaciones reales con obra social, banco, OP/lote, fecha/hora local, bruto/retenciones/neto y contexto histórico de cobertura/plazo. Bruto = neto + retenciones exactos; no aplica porcentajes estimados. Permite dejar fondos sin asignar. Imputación manual 1:N o parcial a FC exigibles de la misma cobertura, sin exceder ninguno de los dos saldos. Se aplica el bruto documentado; no se prorratean retenciones por factura. Parcial conserva el estado de presentación; total pasa a cobrada y deja de ser exigible. Facturas muestra importes cobrados/saldo y enlaces a acreditaciones; Cobros enlaza cada FC.
+/cobros registra acreditaciones reales con obra social, banco, OP/lote, fecha/hora local, bruto/retenciones/neto y contexto histórico de cobertura/plazo. Bruto = neto + retenciones exactos; no aplica porcentajes estimados. Permite dejar fondos sin asignar. Selección manual 1:N de FC completas de la misma cobertura, sin pagos anteriores y con saldo bancario suficiente; importes obtenidos por servidor. Se aplica el bruto documentado; no se prorratean retenciones por factura. Cada imputación aceptada cancela por completo la FC, que pasa a cobrada y deja de ser exigible. Facturas muestra importes cobrados/saldo y enlaces a acreditaciones; Cobros enlaza cada FC.
 
 CollectionService bloquea cobros_mutex, cabecera y FC ordenadas, con auditoría atómica de imputaciones/facturas/cabecera. UUID/actor/entrada normalizada evitan duplicar reintentos; se compara JSON sin depender del orden de claves de MySQL. Cobros y distribuciones no se editan/borran por interfaz; ajustes, devoluciones y desimputaciones requieren diseño posterior. NC/reemplazos siguen rechazando FC con movimientos. Se oculta la acción de NC inválida en la vista cuando existen pagos u otros movimientos bloqueantes.
 
-Respaldos PDF/JPEG/PNG de hasta 10 MiB en MediaLibrary privado, conservados con UUID/hash/autor/token; controlador autenticado valida pertenencia e integridad y responde no-store/private. Se compensan archivos ante fallo sin reintentar transacciones de copia. Administración registra/imputa/adjunta; profesional consulta/descarga. No crea automáticamente recibos, alertas, liquidaciones ni transferencias bancarias. El plazo futuro de recibos se confirmó en horas corridas desde acreditación; resta definir su granularidad para cobros parciales al desarrollar ese circuito.
+Respaldos PDF/JPEG/PNG de hasta 10 MiB en MediaLibrary privado, conservados con UUID/hash/autor/token; controlador autenticado valida pertenencia e integridad y responde no-store/private. Se compensan archivos ante fallo sin reintentar transacciones de copia. Administración registra/imputa/adjunta; profesional consulta/descarga. No crea automáticamente recibos, alertas, liquidaciones ni transferencias bancarias. El plazo futuro de recibos se confirmó en horas corridas desde acreditación; los parciales de FC fueron descartados; resta definir si el recibo se emite externamente o en este sistema.

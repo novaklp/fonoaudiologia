@@ -21,6 +21,8 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0014 | 20/11/2026 | Consulta del plazo histórico de recibo en Cobros; UTC/local y sin suponer datos antiguos | 147 pruebas / 1.116 aserciones en SQLite y MySQL; build/vistas y QA 1440/768/360; circuito completo pendiente de dos decisiones | No creado; sin remoto |
 
+| CHG-0015 | 20/11/2026 | Aclaración vigente: FC/comisión individual completas; cobros por selección y layout común Grid | 150 pruebas / 1.132 aserciones por motor, concurrencia, build/vistas; 77 verificaciones responsive y QA funcional; ver cambios/CHG-0015.md | No creado; sin remoto |
+
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.

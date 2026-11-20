@@ -99,3 +99,6 @@ Registro e imputación de cobros habilitados según decisiones confirmadas: pago
 
 ## CHG-0014 — 20/11/2026
 Fecha límite de recibo visible en detalle de Cobros desde snapshot y hora de acreditación. No hay todavía generación, originales de recibos o registro de entrega. Consultas pendientes: recibo por parcial/al completar FC y documento externo/generación propia. Regresión 147 pruebas / 1.116 aserciones por motor; ver CONTEXTO_ACTUAL.md y cambios/CHG-0014.md.
+
+## CHG-0015 — aclaración vigente del usuario
+No se admiten pagos parciales de facturas ni fraccionar una comisión individual. Una rendición puede incluir 6 de 8 comisiones completas y conservar 2 pendientes; módulo de comisiones todavía sin activar. CHG-0015 sustituye la interpretación anterior sobre parciales de CHG-0012. Cobros implementa selección de FC completas, importes del servidor, saldo suficiente, atomicidad/historial, con Tabler y márgenes comunes reforzados. Se preserva el historial anterior; documento/origen del recibo sigue pendiente.
