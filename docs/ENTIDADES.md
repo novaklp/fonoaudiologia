@@ -10,9 +10,9 @@
 | ResolucionArancelaria / resoluciones_arancelarias | Valor por sesión y período | Clave código/año/mes única; dinero decimal exacto |
 | Factura / facturas | Registro FC/NC externo, período e importes | FK a paciente opcional por ETP, sede, cobertura, resolución y reemplazo; identificador tipo/punto/número normalizado único; FC/NC externas, histórico JSON e importes reales; NC total única por FC, exclusión de cartera y auditoría atómica; originales propios privados; reemplazo con NC total previa, comparación/motivo/fecha/actor, versiones y grafo acíclico; ambos sentidos de navegación; sin transferencia de movimientos |
 | Presentacion / presentaciones | Envío y respuesta de auditoría | Pertenece a FC activa; eventos conservados, orden cronológico, estado derivado de última novedad y control de versiones; aprobación no implica cobro |
-| CobroBancario / cobros_bancarios | Transferencia, lote, bruto/retención/neto | Se vincula a cobertura; imputaciones distribuyen el lote entre facturas |
-| CobroImputacion / cobro_imputaciones | Asignación de importe a factura | Debe respetar los saldos; servicio de conciliación aún pendiente |
-| ReciboCobro / recibos_cobro | Seguimiento del recibo requerido | Referencia factura y cobro; plazos dependen de cobertura |
+| CobroBancario / cobros_bancarios | Transferencia, lote, bruto/retención/neto | Cobertura, actor, token y contexto conservado; bruto = neto + retenciones, fecha/hora UTC con fecha local; fondos no imputados visibles; originales privados; sin edición/eliminación |
+| CobroImputacion / cobro_imputaciones | Asignación de importe a factura | Imputación bruta manual 1:N/parcial; misma cobertura y FC exigibles; ambos saldos protegidos por bloqueo; UUID/actor/auditoría; total marca FC cobrada, parcial conserva presentación |
+| ReciboCobro / recibos_cobro | Seguimiento del recibo requerido | Referencia factura y cobro; circuito funcional pendiente. Plazo confirmado desde acreditación en horas corridas; no se generan tareas aún |
 | LiquidacionClinica / liquidaciones_clinicas | Cabecera de rendición a sede | Incluye detalles y componentes IOMA/particulares; servicio pendiente |
 | ComisionDetalle / comisiones_detalle | Normal, anticipo o ajuste | Unicidad normal por paciente/período y por factura; cálculo y reglas de anticipos pendientes |
 | NotificacionSistema / notificaciones_sistema | Alertas y lectura | Referencia polimórfica por tipo/id; sin FK polimórfica física |
@@ -20,7 +20,7 @@
 | Autorizacion / autorizaciones | Respaldo y validación de prestaciones | Paciente 1:N autorizaciones; cobertura y vigencia propias; carga manual/confirmada separada; revisor y fecha al validar; renovación por FK a antecedente; corrección con motivo e historia auditada; originales adjuntos desde documentos del paciente; OCR pendiente |
 | HorarioPaciente / horarios_paciente | Franja semanal recurrente de atención | Paciente, sede y autorización opcional del mismo paciente; día ISO, hora civil, 30/45/60 minutos y vigencia; sin superposición global en ocurrencias compartidas; motivo e historial al editar/cancelar; no representa asistencia |
 | DocumentoPeriodo / documentos_periodo | Archivo e identificación por período | Paciente y autor; autorización opcional del mismo paciente, obligatoria para original anual sin período; otros tipos requieren mes; MediaLibrary privado, hash/contexto, token de carga e historial; originales conservados |
-| PrivateMedia / media | Infraestructura de originales de MediaLibrary | Vínculo polimórfico a documento o factura validado por servicio; columnas oficiales por excepción aprobada; disco privado y UUID; acceso mediante controlador autenticado |
+| PrivateMedia / media | Infraestructura de originales de MediaLibrary | Vínculo polimórfico a documento, factura o cobro validado por servicio; columnas oficiales por excepción aprobada; disco privado y UUID; acceso mediante controlador autenticado |
 | IaConversacion / ia_conversaciones | Conversación del asistente futuro | Usuario; no autoriza mutaciones automáticas |
 | IaMensaje / ia_mensajes | Mensajes del asistente futuro | FK a conversación; herramienta tipada y confirmación pendientes |
 

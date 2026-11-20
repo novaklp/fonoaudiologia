@@ -4,12 +4,14 @@ namespace App\Providers;
 
 use App\Http\Middleware\EnsureActive;
 use App\Models\Autorizacion;
+use App\Models\CobroBancario;
 use App\Models\DocumentoPeriodo;
 use App\Models\Factura;
 use App\Models\HorarioPaciente;
 use App\Models\Paciente;
 use App\Models\Usuario;
 use App\Policies\AuthorizationPolicy;
+use App\Policies\CollectionPolicy;
 use App\Policies\DocumentPolicy;
 use App\Policies\InvoicePolicy;
 use App\Policies\PatientPolicy;
@@ -25,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::policy(CobroBancario::class, CollectionPolicy::class);
         Gate::policy(HorarioPaciente::class, SchedulePolicy::class);
         Gate::policy(DocumentoPeriodo::class, DocumentPolicy::class);
         Gate::policy(Factura::class, InvoicePolicy::class);

@@ -159,6 +159,10 @@ class InvoiceDirectory extends Component
     public function mount(): void
     {
         Gate::authorize('viewAny', Factura::class);
+        if (request()->filled('comprobante')) {
+            abort_unless(ctype_digit((string) request('comprobante')), 404);
+            $this->show((int) request('comprobante'));
+        }
     }
 
     public function updated($property): void

@@ -1,4 +1,4 @@
-# Contexto actual — 19/11/2026
+# Contexto actual — 20/11/2026
 
 ## Entorno
 Raíz C:\xampp\htdocs\fonoaudiologia. Laravel 12, Livewire 3, Tailwind, PHP 8.3 y MySQL 8.4 portables. Servidor local 8088, MySQL 3308. No usar el PHP 8.0 ni MariaDB 3306 de XAMPP para ejecutar esta aplicación.
@@ -18,7 +18,7 @@ Se rechazan superposiciones con pacientes distintos o el mismo paciente y se adm
 AgendaLock serializa escrituras y cambios de autorización mediante la fila interna configuraciones.agenda_mutex. No editar/eliminar esa fila ni exponerla como preferencia. Administrador gestiona; profesional consulta. La agenda no confirma asistencia, no omite feriados ni genera facturas.
 
 ## Validación más reciente
-CHG-0010: interfaz compartida verificada con 127 pruebas / 936 aserciones en SQLite y las mismas 127 / 936 en MySQL, ejecutadas secuencialmente. Build y vistas correctos. QA: 13 rutas en 1440/390/360 px (39 recorridos) sin desbordes ni errores inesperados; alta/error/edición y recarga de ficha ficticia, validación FC, detalle de reemplazo, carga/visor privado, acceso y permisos profesional/admin, teclado/Escape/foco y navegación móvil completa. Capturas inspeccionadas y memoria visual en DISENO_INTERFAZ.md. QA 8090 detenido antes de MySQL; servidor principal 8088 sigue activo. Sin cambios de dominio/esquema. Ver cambios/CHG-0010.md. La concurrencia de reemplazos permanece cubierta en CHG-0009.
+CHG-0012: 139 pruebas / 1.079 aserciones en SQLite y las mismas 139 / 1.079 en MySQL, secuenciales con QA detenido. Concurrencia adicional con dos procesos por caso: mismo banco / misma factura, una operación aceptada y otra rechazada, una imputación y tres auditorías consistentes por caso. Build y view:cache correctos. QA 8090 con datos ficticios: registro/error/corrección, dos transferencias distribuidas entre dos FC en parciales hasta saldo cero, originales privados 200/no-store, navegación cruzada, persistencia tras reingreso y consulta profesional. Capturas escritorio 1440, móvil 390/360 y modal 321/321 sin desbordes. Ver cambios/CHG-0012.md. Datos principales intactos; servidor principal 8088 activo.
 
 ## Última entrega documental — CHG-0007
 El usuario aprobó conservar los nombres oficiales exclusivamente en la tabla técnica media de MediaLibrary. La excepción está registrada en AGENTS. CHG-0006 queda integrado y su consulta cerrada.
@@ -53,7 +53,7 @@ Los reemplazos administrativos sin NC fueron consultados y siguen sin habilitar 
 Estética de gestión minimalista aplicada a todos los módulos con Tailwind/Livewire existentes, componentes compartidos, íconos Lucide locales, paleta neutral y acento azul. Acceso e inicio simplificados; navegación móvil completa bajo Más y permisos conservados. No se habilitan módulos pendientes ni se cambian relaciones o datos. Ver DISENO_INTERFAZ.md para conservar esta unidad visual.
 
 ## Próximo trabajo
-Cobros e imputaciones por lotes, recibos y alertas cronológicas; acordar sus reglas antes de mutar movimientos. Reemplazos con NC total ya están disponibles. Registro de FC/NC totales, presentaciones y originales privados ya implementado. Antes de cobros/comisiones acordar pagos parciales, retenciones, bases y redondeos. OCR con validación humana queda para una entrega posterior; consultar proveedor/costos/alcance antes de integrarlo. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.
+Recibos de cobro, seguimiento de entrega y alertas cronológicas. Registro e imputación de cobros por lotes ya disponibles en CHG-0012. Reemplazos con NC total ya están disponibles. Registro de FC/NC totales, presentaciones y originales privados ya implementado. Pagos parciales y cancelación por neto más retenciones documentadas ya confirmados. Antes de comisiones acordar bases y redondeos. OCR con validación humana queda para una entrega posterior; consultar proveedor/costos/alcance antes de integrarlo. Registrar impacto previo y revisar especificación antes de implementar. No presentar paquetes instalados o esquema reservado como funciones terminadas.
 
 ## Decisiones firmes
 - Este sistema particular es para una sola profesional. Agenda única entre sedes; varios usuarios de acceso no implican varias agendas. Una versión futura para varios profesionales es una extensión prevista, no activa.
@@ -66,7 +66,7 @@ Cobros e imputaciones por lotes, recibos y alertas cronológicas; acordar sus re
 - Mantener unidad UX/UI y auditar backend y frontend en cada entrega.
 
 ## Pendientes de negocio
-Base de comisión, cobros parciales, anticipos y redondeos deben acordarse antes de implementar esos módulos. El DNI ya está resuelto. La decisión estructural de CHG-0006 está aprobada y aplicada en CHG-0007. Las decisiones de importes reales y NC total de CHG-0008 también están confirmadas. La consulta de CHG-0009 sobre reemplazos administrativos sin NC permanece pendiente; no se habilitó ese caso.
+Base de comisión, anticipos y redondeos siguen pendientes. Pagos parciales y retenciones para cobros ya están confirmados y aplicados. El DNI ya está resuelto. La decisión estructural de CHG-0006 está aprobada y aplicada en CHG-0007. Las decisiones de importes reales y NC total de CHG-0008 también están confirmadas. La consulta de CHG-0009 sobre reemplazos administrativos sin NC permanece pendiente; no se habilitó ese caso.
 
 ## Historial y cuidados
 Git local conserva la base y entregas CHG. No existe remoto ni PR creado. HISTORIAL_CAMBIOS.md registra referencias reales. Diccionario y DER se regeneraron desde MySQL después de las migraciones incrementales; 20 entidades del dominio y la tabla técnica media.
@@ -75,5 +75,13 @@ No tocar datos principales al probar. Base destructiva exclusiva: gestion_fono_v
 ## Recuperación de acceso — CHG-0011
 El titular autorizó restablecer el acceso del administrador local y comunicar la nueva contraseña en el chat para pruebas. Operación con hash, token rotado y auditoría atómica; script temporal retirado. Ingreso y recarga verificados en 8088/inicio en navegador de pruebas visible. No almacenar la contraseña en documentación/Git ni habilitar acceso sin autenticación. Sin cambios de código o esquema.
 
-## Cobros: decisiones confirmadas para el siguiente desarrollo
-El usuario confirmó pagos parciales acumulables. El importe que cancela la factura es neto transferido más retenciones documentadas. Plazos de recibo desde fecha/hora de acreditación en horas corridas. No extender esto a comisiones, redondeos o anticipos sin acuerdo. Integrar primero registro e imputación de cobros, conservando recibos/alertas como alcance posterior explícito hasta completar sus circuitos.
+## Cobros: decisiones confirmadas e implementadas
+El usuario confirmó pagos parciales acumulables. El importe que cancela la factura es neto transferido más retenciones documentadas. Plazos de recibo desde fecha/hora de acreditación en horas corridas. No extender esto a comisiones, redondeos o anticipos sin acuerdo. Registro e imputación de cobros implementados en CHG-0012. Recibos/alertas conservan alcance posterior explícito hasta completar sus circuitos.
+
+
+## Registro e imputación de cobros — CHG-0012
+/cobros registra acreditaciones reales con obra social, banco, OP/lote, fecha/hora local, bruto/retenciones/neto y contexto histórico de cobertura/plazo. Bruto = neto + retenciones exactos; no aplica porcentajes estimados. Permite dejar fondos sin asignar. Imputación manual 1:N o parcial a FC exigibles de la misma cobertura, sin exceder ninguno de los dos saldos. Se aplica el bruto documentado; no se prorratean retenciones por factura. Parcial conserva el estado de presentación; total pasa a cobrada y deja de ser exigible. Facturas muestra importes cobrados/saldo y enlaces a acreditaciones; Cobros enlaza cada FC.
+
+CollectionService bloquea cobros_mutex, cabecera y FC ordenadas, con auditoría atómica de imputaciones/facturas/cabecera. UUID/actor/entrada normalizada evitan duplicar reintentos; se compara JSON sin depender del orden de claves de MySQL. Cobros y distribuciones no se editan/borran por interfaz; ajustes, devoluciones y desimputaciones requieren diseño posterior. NC/reemplazos siguen rechazando FC con movimientos. Se oculta la acción de NC inválida en la vista cuando existen pagos u otros movimientos bloqueantes.
+
+Respaldos PDF/JPEG/PNG de hasta 10 MiB en MediaLibrary privado, conservados con UUID/hash/autor/token; controlador autenticado valida pertenencia e integridad y responde no-store/private. Se compensan archivos ante fallo sin reintentar transacciones de copia. Administración registra/imputa/adjunta; profesional consulta/descarga. No crea automáticamente recibos, alertas, liquidaciones ni transferencias bancarias. El plazo futuro de recibos se confirmó en horas corridas desde acreditación; resta definir su granularidad para cobros parciales al desarrollar ese circuito.

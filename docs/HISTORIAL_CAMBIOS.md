@@ -15,6 +15,7 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 | CHG-0008 | 19/11/2026 | FC externas, advertencias, NC totales, presentaciones y originales privados, ambulatorio/institucional | 117 pruebas / 852 aserciones por motor SQLite/MySQL, build, vistas y QA escritorio/móvil; ver cambios/CHG-0008.md | No creado; sin remoto |
 | CHG-0009 | 19/11/2026 | Reemplazo de FC con NC total, comparación y auditoría; control de ciclos y versiones | 127 pruebas / 936 aserciones por motor, concurrencia MySQL con dos procesos, build/vistas y QA escritorio/móvil; ver cambios/CHG-0009.md | No creado; sin remoto |
 | CHG-0010 | 19/11/2026 | Interfaz minimalista común, navegación móvil completa, Lucide local, acceso/inicio/PWA | 127 pruebas / 936 aserciones por motor SQLite/MySQL, build/vistas correctos. QA: 39 recorridos en 1440/390/360 sin desbordes ni errores inesperados; ver cambios/CHG-0010.md | No creado; sin remoto |
+| CHG-0012 | 20/11/2026 | Acreditaciones, retenciones, lotes 1:N/parciales, saldos, estado cobrada y originales privados | 139 pruebas / 1.079 aserciones por motor; concurrencia real, build/vistas, QA escritorio/móvil; ver cambios/CHG-0012.md | No creado; sin remoto |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 

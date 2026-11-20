@@ -18,7 +18,7 @@ class CobroImputacion extends Model
 
     protected function casts(): array
     {
-        return ['imp_monto_asignado' => 'decimal:2'];
+        return ['imp_contexto' => 'array', 'imp_monto_asignado' => 'decimal:2'];
     }
 
     public function cob()

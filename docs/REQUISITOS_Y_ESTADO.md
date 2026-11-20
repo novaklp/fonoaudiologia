@@ -92,3 +92,7 @@ Registro FC ya emitidas en ARCA, ambulatorias/institucionales, contexto históri
 
 ## Actualización CHG-0009
 Vínculo entre FC existentes respaldado por NC total implementado, con comparación previa, motivo, confirmación, actor/fecha, auditoría atómica, versiones y control de ciclos. Conservación de originales/contexto/importes, navegación en ambos sentidos y exclusión de la anterior de exigibles. Reemplazo administrativo sin NC consultado, todavía sin habilitar. 127 pruebas / 936 aserciones por motor SQLite/MySQL, prueba concurrente adicional y QA escritorio/celular. CONTEXTO_ACTUAL.md contiene el estado para retomar.
+
+
+## CHG-0012 — 20/11/2026
+Registro e imputación de cobros habilitados según decisiones confirmadas: pagos parciales, neto más retenciones documentadas, varios comprobantes por transferencia, fondos sin asignar visibles, saldos exactos y originales bancarios privados. Registro/consulta por roles, enlaces a FC e historial. Recibos y alertas no están habilitados en esta entrega; su plazo se confirmó desde acreditación en horas corridas. Ajustes, devoluciones, comisiones, anticipos y reportes conservan sus pendientes. CONTEXTO_ACTUAL.md es la fuente de estado vigente.

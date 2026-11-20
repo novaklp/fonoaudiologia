@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\AuditoriaLog;
+use App\Models\CobroBancario;
+use App\Models\Factura;
+use App\Models\ObraSocial;
+use App\Services\CollectionAttachmentService;
+use App\Services\CollectionService;
+use App\Services\HistoryPresenter;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+use Livewire\WithPagination;
+
+class CollectionDirectory extends Component
+{
+    use WithFileUploads,WithPagination;
+
+    public string $search = '';
+
+    public string $coverage = '';
+
+    public string $period = '';
+
+    public string $invoiceSearch = '';
+
+    #[Url(as: 'factura')]
+    public string $invoiceFilter = '';
+
+    #[Locked]
+    public ?int $selected = null;
+
+    #[Locked]
+    public ?string $token = null;
+
+    #[Locked]
+    public ?string $allocationToken = null;
+
+    #[Locked]
+    public ?string $attachmentToken = null;
+
+    public bool $showForm = false;
+
+    public bool $showDetails = false;
+
+    public array $form = [];
+
+    public array $items = [];
+
+    public $attachment;
+
+    public function mount(): void
+    {
+        Gate::authorize('viewAny', CobroBancario::class);
+    }
+
+    public function updated($key): void
+    {
+        if (in_array($key, ['search', 'coverage', 'period', 'invoiceFilter'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'coverage', 'period', 'invoiceFilter');
+        $this->resetPage();
+    }
+
+    public function create(): void
+    {
+        Gate::authorize('create', CobroBancario::class);
+        $this->resetValidation();
+        $this->token = (string) Str::uuid();
+        $this->form = ['coverage_id' => '', 'bank' => '', 'accredited_at' => '', 'op' => '', 'reference' => '', 'gross' => '', 'withheld' => '', 'net' => '', 'notes' => ''];
+        $this->showDetails = false;
+        $this->showForm = true;
+    }
+
+    private function errors(ValidationException $e, string $prefix): never
+    {
+        $errors = [];
+        foreach ($e->errors() as $key => $messages) {
+            $errors[$prefix.'.'.$key] = $messages;
+        }
+        throw ValidationException::withMessages($errors);
+    }
+
+    public function save(): void
+    {
+        Gate::authorize('create', CobroBancario::class);
+        try {
+            $row = app(CollectionService::class)->register($this->form, $this->token ?? '');
+        } catch (ValidationException $e) {
+            $this->errors($e, 'form');
+        } catch (\Throwable $e) {
+            report($e);
+            $this->addError('form.record', 'No se pudo registrar la acreditación. Revisá la conexión y reintentá con este formulario.');
+
+            return;
+        }
+        $this->show($row->cob_id);
+        session()->flash('status', 'Acreditación registrada. Distribuí el importe entre las facturas correspondientes.');
+    }
+
+    public function show(int $id): void
+    {
+        $row = CobroBancario::findOrFail($id);
+        Gate::authorize('view', $row);
+        $this->selected = $id;
+        $this->resetValidation();
+        $this->reset('attachment', 'invoiceSearch');
+        $this->items = [['invoice_id' => '', 'amount' => '']];
+        $this->allocationToken = (string) Str::uuid();
+        $this->attachmentToken = (string) Str::uuid();
+        $this->showForm = false;
+        $this->showDetails = true;
+        $this->resetPage('historyPage');
+    }
+
+    public function addItem(): void
+    {
+        Gate::authorize('create', CobroBancario::class);
+        if (count($this->items) < 100) {
+            $this->items[] = ['invoice_id' => '', 'amount' => ''];
+        }
+    }
+
+    public function removeItem(int $index): void
+    {
+        Gate::authorize('create', CobroBancario::class);
+        unset($this->items[$index]);
+        $this->items = array_values($this->items);
+    }
+
+    public function allocate(): void
+    {
+        Gate::authorize('create', CobroBancario::class);
+        try {
+            $row = app(CollectionService::class)->allocate($this->selected ?? 0, $this->items, $this->allocationToken ?? '');
+        } catch (ValidationException $e) {
+            $this->errors($e, 'allocation');
+        } catch (\Throwable $e) {
+            report($e);
+            $this->addError('allocation.record', 'No se pudo completar la imputación. Recargá el detalle y verificá sus saldos antes de reintentar.');
+
+            return;
+        }
+        $this->show($row->cob_id);
+        session()->flash('status', 'Imputación registrada. Los saldos y el estado de las facturas se actualizaron.');
+    }
+
+    public function attach(): void
+    {
+        Gate::authorize('create', CobroBancario::class);
+        try {
+            app(CollectionAttachmentService::class)->attach($this->selected ?? 0, $this->attachment, $this->attachmentToken ?? '');
+        } catch (ValidationException $e) {
+            $this->errors($e, 'attachmentForm');
+        } catch (\Throwable $e) {
+            report($e);
+            $this->addError('attachmentForm.file', 'No se pudo conservar el original. Revisá el almacenamiento y reintentá.');
+
+            return;
+        }
+        $this->resetValidation();
+        $this->reset('attachment');
+        $this->attachmentToken = (string) Str::uuid();
+        session()->flash('status', 'Original bancario conservado con su huella y auditoría.');
+    }
+
+    public function render()
+    {
+        Gate::authorize('viewAny', CobroBancario::class);
+        $query = CobroBancario::with('os')->withSum('imputaciones', 'imp_monto_asignado')
+            ->when($this->search !== '', fn ($q) => $q->where(fn ($q) => $q->where('cob_op_numero', 'like', '%'.trim($this->search).'%')->orWhere('cob_referencia_lote', 'like', '%'.trim($this->search).'%')->orWhere('cob_banco', 'like', '%'.trim($this->search).'%')))
+            ->when($this->coverage !== '', fn ($q) => $q->where('cob_os_id', $this->coverage))
+            ->when(preg_match('/^\d{4}-\d{2}$/D', $this->period), fn ($q) => $q->where('cob_fecha_acreditacion', 'like', $this->period.'%'))
+            ->when($this->invoiceFilter !== '', fn ($q) => $q->whereHas('imputaciones', fn ($q) => $q->where('imp_fac_id', $this->invoiceFilter)));
+        $current = $this->showDetails && $this->selected ? CobroBancario::with(['os', 'autor', 'media', 'imputaciones.fac'])->findOrFail($this->selected) : null;
+        $choices = collect();
+        if ($current) {
+            Gate::authorize('view', $current);
+            if (auth()->user()->can('create', CobroBancario::class)) {
+                $choices = Factura::exigibles()->where('fac_os_id', $current->cob_os_id)->withSum('imputaciones', 'imp_monto_asignado')
+                    ->when($this->invoiceSearch !== '', fn ($q) => $q->where(fn ($q) => $q->where('fac_numero', 'like', '%'.trim($this->invoiceSearch).'%')->orWhere('fac_periodo', 'like', '%'.trim($this->invoiceSearch).'%')->orWhere('fac_contexto->paciente', 'like', '%'.trim($this->invoiceSearch).'%')))->orderBy('fac_periodo')->orderBy('fac_id')->limit(50)->get();
+            }
+        }
+        $history = AuditoriaLog::where('aud_entidad', 'cobros_bancarios')->where('aud_entidad_id', $this->selected ?? 0)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage');
+
+        return view('livewire.collection-directory', ['rows' => $query->orderByDesc('cob_fecha_acreditacion')->orderByDesc('cob_id')->paginate(15), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'current' => $current, 'choices' => $choices, 'history' => $history, 'presenter' => app(HistoryPresenter::class)])->layout('components.layouts.app');
+    }
+}

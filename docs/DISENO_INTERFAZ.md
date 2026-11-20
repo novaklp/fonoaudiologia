@@ -24,3 +24,6 @@ Inicio presenta los cuatro contadores existentes con consultas reales y accesos 
 
 ## Auditoría de próximos cambios
 Registrar impacto antes de editar. Revisar estados con datos/vacíos/errores/carga y permisos de administración/profesional, con teclado, escritorio y anchos móviles 390/360. Verificar navegación, diálogos, scroll, persistencia y consola. Ejecutar build y pruebas de regresión pertinentes; actualizar el contexto y el registro CHG. Capturas locales de esta entrega: output/playwright/ui-antes-*.png y ui-despues-*.png (QA ficticio, fuera de Git).
+
+
+CHG-0012 incorpora Cobros al menú compartido y al inicio. Reutiliza tablas, tarjetas móviles, diálogos, botones, formulario, historial y visor privado. Las únicas clases adicionales collection-* organizan las filas de distribución y los originales, conservando tokens y breakpoints existentes.

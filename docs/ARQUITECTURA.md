@@ -91,3 +91,11 @@ El caso implementado exige origen previamente anulado mediante NC total registra
 
 ## Interfaz de gestión — CHG-0010
 Layouts activos de Blade, x-navigation y x-icon centralizan navegación y lenguaje visual sobre Tailwind/Livewire existentes. SVG Lucide locales con revisión fijada, lista cerrada y licencias conservadas. Menú móvil completo con los mismos permisos; diálogo con foco/Escape y cierre al ampliar viewport. CSS compartido neutral, un acento azul, tablas compactas/tarjetas móviles y acceso simplificado. Inicio conserva contadores reales y distingue módulos pendientes. Ver DISENO_INTERFAZ.md. Sin cambios de servicios, esquema, relaciones, autenticación o caché de datos privados.
+
+
+## Cobros e imputaciones — CHG-0012
+CollectionDirectory/CollectionService/CollectionPolicy implementan registro e imputación de acreditaciones. Cada suma monetaria se calcula con centavos enteros validados por ExactDecimal; entradas y persistencia son cadenas DECIMAL. El bloqueo interno cobros_mutex serializa tokens y distribución; cabecera y FC ordenadas se bloquean dentro de la transacción. Cada asignación tiene auditoría y contexto propio; una falla revierte distribución y estados. NC/reemplazos comparten bloqueo de FC y sus validaciones de movimientos.
+
+Cabeceras y distribuciones se agregan, no se sobrescriben. El token de registro es único; el de distribución identifica un lote atómico y tiene unicidad por factura. Reintentos iguales del mismo actor se devuelven sin duplicar; otros datos/actores/cobros se rechazan. JSON de entrada se compara tras normalizar el orden, necesario para MySQL. El servicio admite fondos pendientes de asignación y pagos parciales; no calcula tasas ni redondea diferencias.
+
+CollectionAttachmentService y CollectionFileController reutilizan el almacenamiento privado aprobado. PrivateMedia enruta originales según su modelo, con comprobación de pertenencia/hash/permisos. No hay reintentos SQL alrededor de copias de archivos. Fecha/hora de acreditación UTC y fecha local coexistentes; metadatos nuevos son nulos para filas anteriores, sin inventar horarios o historial. Se conserva configuración/plazo de cobertura como antecedente para futuros recibos; no ejecuta ese módulo aún.

@@ -1891,3 +1891,11 @@ input[type=checkbox] {
     transition: none!important
   }
 }
+
+/* Collection rows reuse the common modal/form/table components. */
+.collection-search{margin:16px 0;display:grid;gap:10px}
+.collection-item{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 36px;gap:12px;align-items:start;margin:16px 0}
+.collection-item .icon-button{margin-top:20px}
+.collection-allocation{padding:14px;margin:12px 0;background:#fff;overflow-wrap:anywhere}
+.collection-allocation strong{font-size:13px}.collection-allocation .document-hash{margin:7px 0}
+@media(max-width:760px){.collection-item{grid-template-columns:minmax(0,1fr) 36px}.collection-item label:first-child{grid-column:1/-1}.collection-item .icon-button{margin-top:20px}.collection-item select{max-width:100%}}

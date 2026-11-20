@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 19/11/2026 21:10 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 19/11/2026 22:10 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -253,15 +253,22 @@ Relaciones físicas:
 | cob_observaciones | text | Sí | — | No |
 | cob_created_at | timestamp | Sí | — | No |
 | cob_updated_at | timestamp | Sí | — | No |
+| cob_carga_id | char(36) | Sí | — | No |
+| cob_usu_id | bigint unsigned | Sí | — | No |
+| cob_acreditado_at | timestamp | Sí | — | No |
+| cob_contexto | json | Sí | — | No |
 
 Índices:
 
+- cobros_bancarios_cob_carga_id_unique (cob_carga_id) — UNIQUE
 - cobros_bancarios_cob_os_id_foreign (cob_os_id)
+- cobros_bancarios_cob_usu_id_foreign (cob_usu_id)
 - primary (cob_id) — PRIMARY
 
 Relaciones físicas:
 
 - cob_os_id → obras_sociales(os_id); ON DELETE restrict; ON UPDATE no action.
+- cob_usu_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
 
 ## cobro_imputaciones
 
@@ -272,17 +279,24 @@ Relaciones físicas:
 | imp_fac_id | bigint unsigned | No | — | No |
 | imp_monto_asignado | decimal(12,2) | No | — | No |
 | imp_created_at | timestamp | Sí | — | No |
+| imp_carga_id | char(36) | Sí | — | No |
+| imp_usu_id | bigint unsigned | Sí | — | No |
+| imp_contexto | json | Sí | — | No |
 
 Índices:
 
+- cobro_imputaciones_imp_carga_id_index (imp_carga_id)
 - cobro_imputaciones_imp_cob_id_foreign (imp_cob_id)
 - cobro_imputaciones_imp_fac_id_foreign (imp_fac_id)
+- cobro_imputaciones_imp_usu_id_foreign (imp_usu_id)
+- imputacion_solicitud_factura_unique (imp_carga_id, imp_fac_id) — UNIQUE
 - primary (imp_id) — PRIMARY
 
 Relaciones físicas:
 
 - imp_cob_id → cobros_bancarios(cob_id); ON DELETE restrict; ON UPDATE no action.
 - imp_fac_id → facturas(fac_id); ON DELETE restrict; ON UPDATE no action.
+- imp_usu_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
 
 ## recibos_cobro
 

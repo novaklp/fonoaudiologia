@@ -70,15 +70,19 @@ erDiagram
     cobros_bancarios {
         bigint cob_id PK
         bigint cob_os_id FK
+        bigint cob_usu_id FK
     }
     obras_sociales ||--o{ cobros_bancarios : "cob_os_id"
+    usuarios |o--o{ cobros_bancarios : "cob_usu_id"
     cobro_imputaciones {
         bigint imp_id PK
         bigint imp_cob_id FK
         bigint imp_fac_id FK
+        bigint imp_usu_id FK
     }
     cobros_bancarios ||--o{ cobro_imputaciones : "imp_cob_id"
     facturas ||--o{ cobro_imputaciones : "imp_fac_id"
+    usuarios |o--o{ cobro_imputaciones : "imp_usu_id"
     recibos_cobro {
         bigint rec_id PK
         bigint rec_fac_id FK

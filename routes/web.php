@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CollectionFileController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\InvoiceFileController;
 use App\Http\Middleware\EnsureActive;
@@ -21,6 +22,8 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::get('/pacientes/{patientId}/documentos', Livewire\DocumentDirectory::class)->whereNumber('patientId')->name('patient-documents');
     Route::get('/pacientes/{patientId}/documentos/{documentId}/archivo', DocumentFileController::class)->whereNumber(['patientId', 'documentId'])->name('documents.file');
     Route::get('/facturas/{invoiceId}/archivos/{mediaId}', InvoiceFileController::class)->whereNumber(['invoiceId', 'mediaId'])->name('invoices.file');
+    Route::get('/cobros', Livewire\CollectionDirectory::class)->name('collections');
+    Route::get('/cobros/{collectionId}/archivos/{mediaId}', CollectionFileController::class)->whereNumber(['collectionId', 'mediaId'])->name('collections.file');
     Route::get('/facturas', Livewire\InvoiceDirectory::class)->name('invoices');
     Route::get('/agenda', Livewire\ScheduleDirectory::class)->name('agenda');
     Route::get('/pacientes/{patientId}/horarios', Livewire\ScheduleDirectory::class)->whereNumber('patientId')->name('patient-schedules');

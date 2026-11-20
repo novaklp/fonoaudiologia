@@ -42,3 +42,8 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 - CHG-0009: los fixtures de fecha de baja de PatientTest ahora usan consultorio.timezone. El rechazo del backend era correcto al cruzar medianoche UTC; no se modificó esa regla ni la zona horaria de almacenamiento.
 
 - CHG-0010: se conserva Tailwind 3/Livewire y se normaliza la interfaz compartida. Flux actual exige actualizar Tailwind y Tabler incorpora Bootstrap; no se mezclan motores visuales para esta entrega. Lucide se integra como SVG locales revisados y con licencia, sin JavaScript adicional ni CDN. La solicitud visual no habilita nuevos módulos o reglas contables. Ver DISENO_INTERFAZ.md.
+
+
+- CHG-0012: el usuario confirma pagos parciales acumulables y cancelación por neto transferido más retenciones documentadas. El bruto del lote se distribuye manualmente; retenciones totales se conservan sin prorratear ni calcular tasas. Fondos no distribuidos quedan identificados; no se imputa por defecto ni se absorben diferencias.
+- CHG-0012: cada asignación es transaccional y auditada; un mutex interno más bloqueo ordenado de FC protege saldos ante procesos concurrentes. No se incorporan modificaciones destructivas, desimputaciones, devoluciones o comisiones sin acordar sus reglas. Plazos de recibos confirmados en horas corridas desde acreditación, circuito aún pendiente.
+- CHG-0012: la acreditación conserva contexto/actor/token y fecha/hora UTC junto con fecha local. Datos anteriores mantienen metadatos nulos. Originales bancarios usan MediaLibrary privado ya aprobado; no se extiende la excepción de nombres de columnas técnicas a entidades de dominio.
