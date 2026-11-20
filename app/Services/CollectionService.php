@@ -90,7 +90,7 @@ class CollectionService
             $similar = CobroBancario::where('cob_os_id', $os->os_id)->where('cob_banco', $data['bank'])->where('cob_op_numero', $data['op'])->exists();
             $row = CobroBancario::create(['cob_os_id' => $os->os_id, 'cob_banco' => $data['bank'], 'cob_fecha_acreditacion' => $date->toDateString(), 'cob_acreditado_at' => $date->utc(), 'cob_op_numero' => $data['op'], 'cob_referencia_lote' => $data['reference'] ?: null,
                 'cob_importe_bruto_liquidado' => $data['gross'], 'cob_retenciones' => $data['withheld'], 'cob_importe_neto_acreditado' => $data['net'], 'cob_observaciones' => $data['notes'] ?: null, 'cob_carga_id' => $token, 'cob_usu_id' => Auth::id(),
-                'cob_contexto' => ['entrada' => $data, 'obra_social' => $os->os_nombre, 'cuit' => $os->os_cuit, 'requiere_recibo' => $os->os_requiere_recibo, 'plazo_recibo_horas' => $os->os_plazo_recibo_horas, 'advertencias' => $similar ? ['Existe otra acreditación con la misma obra social, banco y OP. Revisar posible duplicado.'] : []]]);
+                'cob_contexto' => ['entrada' => $data, 'obra_social' => $os->os_nombre, 'cuit' => $os->os_cuit, 'requiere_recibo' => $os->os_requiere_recibo, 'plazo_recibo_horas' => $os->os_plazo_recibo_horas, 'recibo_canal' => $os->os_recibo_canal, 'recibo_destino' => $os->os_recibo_destino, 'recibo_instrucciones' => $os->os_recibo_instrucciones, 'advertencias' => $similar ? ['Existe otra acreditación con la misma obra social, banco y OP. Revisar posible duplicado.'] : []]]);
             app(AuditService::class)->record($row, 'registro_cobro');
 
             return $row;

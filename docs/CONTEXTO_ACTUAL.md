@@ -1,5 +1,12 @@
 # Contexto actual — 20/11/2026
 
+## Última entrega — CHG-0018
+El usuario aclara que requisito y entrega de recibos dependen de cada obra social: algunas no requieren recibo, otras exigen Word con detalle de lo cobrado por portal o email. Catálogo permite canal portal/email, destino específico e instrucciones. CollectionService conserva esos datos al acreditar; Cobros y Recibos muestran solo esa copia histórica. No se completan condiciones por nombre ni se reescriben cobros anteriores. Destino debe coincidir con canal; canal/destino faltantes permanecen por definir.
+
+La consulta vigente es quién prepara el Word: externo adjunto o generado por el sistema. No se presume generación ni se habilita emisión/adjunto/entrega automática. Requisito false sigue evitando tareas. Catálogo administrativo; consulta de las condiciones por ambos roles.
+
+Validación: 173 pruebas / 1.274 aserciones en SQLite y MySQL secuenciales, build/vistas y Pint. QA real: destino incompatible rechazado, configuración email guardada y recuperada tras recarga; tarea/cobro anteriores conservan portal original, consulta profesional sin escritura. Formularios y detalles en 320/390/768/1440 sin desbordes medidos y capturas inspeccionadas, consola sin errores/advertencias. Tres columnas nullable migradas, diccionario/DER regenerados sin nuevas cardinalidades. Principal sin fixtures; QA detenido al cierre, 8088 activo.
+
 ## Última entrega — CHG-0017
 Cola de Recibos en /recibos. Cada nueva imputación completa cuya acreditación conserva requiere_recibo=true crea una tarea sin_solicitud dentro de la transacción y auditoría del cobro. No finge solicitud/envío. Una por factura/acreditación; cobros_mutex, locks y clave única evitan duplicados. Plazo desde la hora real de acreditación en horas corridas, usando solo snapshot; datos insuficientes quedan con plazo nulo por revisar. No backfill automático de pagos anteriores.
 

@@ -14,3 +14,4 @@
         <p class="muted mb-0">No se puede calcular la fecha límite: falta el requisito histórico, un plazo válido o la hora de acreditación. No se sustituyen por la configuración actual ni se supone una hora.</p>
     @endif
 </section>
+<x-receipt-delivery :collection="$collection"/>

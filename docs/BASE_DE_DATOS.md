@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 20/11/2026 19:41 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 20/11/2026 19:52 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -85,6 +85,9 @@ Relaciones físicas:
 | os_reglas_facturacion | text | Sí | — | No |
 | os_created_at | timestamp | Sí | — | No |
 | os_updated_at | timestamp | Sí | — | No |
+| os_recibo_canal | enum('portal','email') | Sí | — | No |
+| os_recibo_destino | varchar(255) | Sí | — | No |
+| os_recibo_instrucciones | text | Sí | — | No |
 
 Índices:
 
@@ -613,3 +616,7 @@ No cambian tablas, columnas, claves ni cardinalidades. Se reutilizan índice pac
 
 ## CHG-0017 — tareas de recibos
 Unicidad rec_cobro_factura_unique sobre (rec_cob_id,rec_fac_id) e índice rec_estado_limite_index sobre estado/plazo. No nuevas columnas ni FK. La generación de tareas usa exclusivamente nuevas imputaciones completas con requisito histórico explícito; no backfill.
+
+
+## CHG-0018 — condiciones de entrega
+Tres columnas nullable de obras_sociales: os_recibo_canal (portal/email), os_recibo_destino y os_recibo_instrucciones. No nuevas FK ni entidades. Copia conservada en cob_contexto de nuevas acreditaciones; antecedentes no modificados.

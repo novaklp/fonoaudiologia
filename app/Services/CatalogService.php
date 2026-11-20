@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class CatalogService
@@ -59,7 +60,18 @@ class CatalogService
                 throw ValidationException::withMessages(['form.codigo' => 'Ya existe esta resolución para el período indicado.']);
             }
 
-            $row->fill($values)->save();
+            $row->fill($values);
+            if ($kind === 'obras-sociales') {
+                $delivery = ['recibo_canal' => $row->os_recibo_canal, 'recibo_destino' => $row->os_recibo_destino, 'recibo_instrucciones' => $row->os_recibo_instrucciones];
+                Validator::make(['form' => $delivery], ['form.recibo_canal' => 'nullable|in:portal,email', 'form.recibo_destino' => 'nullable|string|max:255', 'form.recibo_instrucciones' => 'nullable|string|max:5000'])->validate();
+                if ($delivery['recibo_destino'] !== null && $delivery['recibo_destino'] !== '') {
+                    if (! $delivery['recibo_canal']) {
+                        throw ValidationException::withMessages(['form.recibo_canal' => 'Seleccioná el canal correspondiente al destino del recibo.']);
+                    }
+                    Validator::make(['form' => $delivery], ['form.recibo_destino' => $delivery['recibo_canal'] === 'email' ? 'email|max:255' : 'url:http,https|max:255'])->validate();
+                }
+            }
+            $row->save();
             app(AuditService::class)->record($row, $id ? 'edicion' : 'alta', $before);
 
             return $row;

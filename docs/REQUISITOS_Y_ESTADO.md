@@ -108,3 +108,6 @@ Detector de saltos cronológicos implementado en /alertas y visible en Inicio/Fa
 
 ## Actualización CHG-0017
 Cola de tareas de recibos habilitada para nuevas imputaciones de coberturas con requisito histórico explícito. Consulta de plazos/historia, filtros y navegación en /recibos. Emisión, adjuntos y entrega permanecen pendientes de definir origen del recibo. Sin incorporar pagos anteriores automáticamente; estados de solicitud/envío no se simulan.
+
+## Actualización CHG-0018
+Requisito y canal de recibo dependen de cada cobertura, confirmado por el usuario. Configuración portal/email, destino e instrucciones habilitada; copia histórica al acreditar visible en Cobros/Recibos. Word con detalle de lo cobrado es un requisito posible según cobertura. La preparación externa o generación interna de ese Word sigue consultada; no implementada por suposición.

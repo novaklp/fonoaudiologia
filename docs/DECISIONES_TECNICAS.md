@@ -60,3 +60,6 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 
 - CHG-0017: se implementa la parte independiente de la decisión de origen del recibo: crear y consultar la tarea pendiente al imputar cada FC completa. El usuario sigue consultado sobre emisión externa o generación interna. No inferir respuesta ni habilitar entrega.
 - CHG-0017: no hay backfill implícito de cobros antiguos ni creación al consultar. Solo requisito true guardado en cob_contexto crea tarea; false/desconocido no se sustituyen por el catálogo actual. Requisito true sin plazo/hora crea tarea por revisar, sin fecha inventada. Índice único y bloqueo compartido protegen concurrencia. Auditoría en la misma transacción del cobro.
+
+- CHG-0018: aclaración del usuario confirma entrega dependiente de la cobertura: portal con Word detallando lo cobrado o email; algunas coberturas no requieren recibo. Se parametrizan canal/destino/instrucciones y se conserva snapshot, sin asignar valores por nombre de cobertura ni reescribir antecedentes.
+- CHG-0018: la preparación del Word (externa o generada aquí) continúa consultada; no presumir respuesta ni activar adjuntos/emisión/envío. El destino específico puede quedar por definir. Un destino informado exige canal y debe ser URL http/https para portal o correo válido para email.
