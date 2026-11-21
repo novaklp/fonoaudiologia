@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 21/11/2026 19:31 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 21/11/2026 20:30 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -369,15 +369,21 @@ Relaciones físicas:
 | liq_observaciones | text | Sí | — | No |
 | liq_created_at | timestamp | Sí | — | No |
 | liq_updated_at | timestamp | Sí | — | No |
+| liq_carga_id | char(36) | Sí | — | No |
+| liq_usu_id | bigint unsigned | Sí | — | No |
+| liq_contexto | json | Sí | — | No |
 
 Índices:
 
+- liquidaciones_clinicas_liq_carga_id_unique (liq_carga_id) — UNIQUE
 - liquidaciones_clinicas_liq_cli_id_foreign (liq_cli_id)
+- liquidaciones_clinicas_liq_usu_id_foreign (liq_usu_id)
 - primary (liq_id) — PRIMARY
 
 Relaciones físicas:
 
 - liq_cli_id → clinicas(cli_id); ON DELETE restrict; ON UPDATE no action.
+- liq_usu_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
 
 ## comisiones_detalle
 
@@ -395,11 +401,16 @@ Relaciones físicas:
 | com_normal_pac_id | bigint unsigned | Sí | — | Sí |
 | com_normal_periodo | varchar(255) | Sí | — | Sí |
 | com_normal_fac_id | bigint unsigned | Sí | — | Sí |
+| com_imp_id | bigint unsigned | Sí | — | No |
+| com_base_neta | decimal(12,2) | Sí | — | No |
+| com_porcentaje | decimal(5,2) | Sí | — | No |
+| com_contexto | json | Sí | — | No |
 
 Índices:
 
 - com_normal_paciente_periodo_unique (com_normal_pac_id, com_normal_periodo) — UNIQUE
 - comisiones_detalle_com_fac_id_foreign (com_fac_id)
+- comisiones_detalle_com_imp_id_foreign (com_imp_id)
 - comisiones_detalle_com_liq_id_foreign (com_liq_id)
 - comisiones_detalle_com_normal_fac_id_unique (com_normal_fac_id) — UNIQUE
 - comisiones_detalle_com_pac_id_foreign (com_pac_id)
@@ -408,6 +419,7 @@ Relaciones físicas:
 Relaciones físicas:
 
 - com_fac_id → facturas(fac_id); ON DELETE restrict; ON UPDATE no action.
+- com_imp_id → cobro_imputaciones(imp_id); ON DELETE restrict; ON UPDATE no action.
 - com_liq_id → liquidaciones_clinicas(liq_id); ON DELETE restrict; ON UPDATE no action.
 - com_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
 
@@ -664,3 +676,6 @@ Migración incremental amplía presentaciones.pre_estado_portal con enviada/reci
 
 ## CHG-0026 — historial de entrega
 recibos_eventos agrega FK restrict a recibos_cobro y usuarios (ambas relaciones 1:N), UUID global único e índice de historia por recibo/fecha/ID. rce_no_update y rce_no_delete bloquean alteración o borrado de eventos en MySQL/SQLite. No nuevas columnas en recibos_cobro; estado y fecha de envío existentes actúan como resumen. Reversión impide eliminar tabla con eventos. Se mantienen prefijos de dominio y excepción media exclusiva.
+
+## CHG-0027 — contexto de comisiones normales
+Siete columnas nullable nuevas: liquidaciones_clinicas.liq_carga_id UUID único, liq_usu_id FK restrict a usuarios, liq_contexto JSON; comisiones_detalle.com_imp_id FK restrict a cobro_imputaciones, com_base_neta DECIMAL(12,2), com_porcentaje DECIMAL(5,2), com_contexto JSON. 22 tablas; unicidades normales existentes intactas. Sin completar valores anteriores. Rollback bloqueado si cualquiera de las columnas contiene contexto nuevo. Aplicación en principal verificada por igualdad de atributos anteriores/conteos, sin fixtures.

@@ -27,7 +27,7 @@ class LiquidacionClinica extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['liq_fecha_rendicion' => 'date', 'liq_monto_entregado' => 'decimal:2', 'liq_ioma_incluido' => 'decimal:2', 'liq_particulares_incluido' => 'decimal:2'];
+        return ['liq_fecha_rendicion' => 'date', 'liq_monto_entregado' => 'decimal:2', 'liq_ioma_incluido' => 'decimal:2', 'liq_particulares_incluido' => 'decimal:2', 'liq_contexto' => 'array'];
     }
 
     public function cli()
@@ -38,5 +38,10 @@ class LiquidacionClinica extends Model implements HasMedia
     public function detalles()
     {
         return $this->hasMany(ComisionDetalle::class, 'com_liq_id', $this->getKeyName());
+    }
+
+    public function autor()
+    {
+        return $this->belongsTo(Usuario::class, 'liq_usu_id', 'usu_id');
     }
 }

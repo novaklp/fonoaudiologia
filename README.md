@@ -14,7 +14,7 @@ Para detener los servicios de este proyecto, ejecutar detener.ps1.
 
 Inicio de sesión, roles administrador/profesional, configuración, altas y edición de clínicas, obras sociales, resoluciones y usuarios; auditoría inmutable; esquema del sistema completo y extensiones documentales. Navegación adaptable, manifiesto e ícono PWA.
 
-Estado vigente: pacientes, autorizaciones, agenda, originales privados, registro de FC/NC totales, reemplazos con NC, presentaciones, cobros completos por lotes, recibos con seguimiento manual de entrega/confirmación, alertas y cartera PDF implementados. Informes de tratamiento privados disponibles. Comisiones/rendiciones, correcciones de cobros, respaldos/restauración, otros reportes/Excel, OCR y asistente siguen pendientes. Consultar docs/CONTEXTO_ACTUAL.md; los apartados por entrega conservan antecedentes históricos.
+Estado vigente: pacientes, autorizaciones, agenda, originales privados, registro de FC/NC totales, reemplazos con NC, presentaciones, cobros completos por lotes, recibos con seguimiento manual de entrega/confirmación, alertas y cartera PDF implementados. Informes de tratamiento privados disponibles. Comisiones normales y rendiciones disponibles. Anticipos/ajustes/agregados IOMA-particulares, correcciones de cobros, respaldos/restauración, otros reportes/Excel, OCR y asistente siguen pendientes. Consultar docs/CONTEXTO_ACTUAL.md; los apartados por entrega conservan antecedentes históricos.
 
 Los comprobantes se emiten fuera del sistema en ARCA. No se incluyen integraciones con ARCA, OCR, S3 ni Drive. No hay aranceles ni portales inventados.
 
@@ -58,7 +58,7 @@ QA usa .runtime/qa-documents y .runtime/qa-document-uploads, separados de datos 
 ## Facturas y presentaciones — CHG-0008
 Facturas permite registrar FC ya emitidas en ARCA, ambulatorias o institucionales, con datos reales, período, importes exactos y contexto histórico. Ingresar importes sin separadores de miles. Diferencias frente a arancel/autorización quedan como advertencias; no se inventan sesiones a partir de la agenda. Administración registra; profesional consulta.
 
-Desde el detalle se conservan originales PDF/JPEG/PNG privados, se registra la presentación/respuesta del portal y una NC de anulación total ya emitida. La NC y la FC anulada quedan fuera de exigibles, sin borrarse. NC parciales, emisión/conexión ARCA, cobros/comisiones y OCR siguen pendientes. Los movimientos contables previos no se revierten automáticamente.
+Desde el detalle se conservan originales PDF/JPEG/PNG privados, se registra la presentación/respuesta del portal y una NC de anulación total ya emitida. La NC y la FC anulada quedan fuera de exigibles, sin borrarse. NC parciales, emisión/conexión ARCA y OCR siguen pendientes. Cobros completos y comisiones normales disponibles en sus módulos. Los movimientos contables previos no se revierten automáticamente.
 
 Validación CHG-0008: 117 pruebas / 852 aserciones por motor SQLite/MySQL, compilación y QA en escritorio/celular con cuentas ficticias. Datos y adjuntos QA separados de la aplicación principal.
 
@@ -66,3 +66,6 @@ Validación CHG-0008: 117 pruebas / 852 aserciones por motor SQLite/MySQL, compi
 Desde una FC anulada por NC total, Vincular factura de reemplazo permite buscar una FC nueva ya registrada. Revisá la comparación, indicá el motivo y confirmá. Se conserva la anterior con su NC y sus archivos, y se puede navegar hacia la nueva y sus antecedentes. La anterior queda fuera de la cartera exigible; no se trasladan cobros ni comisiones. Administración vincula; profesional consulta.
 
 No se sobreescriben vínculos existentes ni se permiten ciclos. Los reemplazos administrativos sin NC siguen sin habilitar, con consulta pendiente. Verificación: 127 pruebas / 936 aserciones por motor, prueba concurrente real MySQL, build/vistas y QA escritorio/celular.
+
+## Comisiones y rendiciones normales
+En Comisiones → Registrar rendición, administración selecciona la clínica y FC cobradas, carga base neta identificada por factura e importe final acordado, revisa y confirma el pago externo completo. Admite seleccionar parte del conjunto y final manual incluso con 0 % histórico. No distribuye retenciones ni transfiere dinero. Conserva referencia porcentual exacta y originales privados opcionales; profesional consulta/descarga. Anticipos, ajustes y agregados IOMA/particulares quedan para otra entrega.

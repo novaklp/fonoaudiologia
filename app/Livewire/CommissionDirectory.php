@@ -4,8 +4,10 @@ namespace App\Livewire;
 
 use App\Models\AuditoriaLog;
 use App\Models\Clinica;
+use App\Models\Factura;
 use App\Models\LiquidacionClinica;
 use App\Services\CommissionAttachmentService;
+use App\Services\CommissionService;
 use App\Services\HistoryPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
@@ -38,6 +40,122 @@ class CommissionDirectory extends Component
 
     public bool $showDetails = false;
 
+    public bool $showForm = false;
+
+    public array $draft = [];
+
+    public array $entries = [];
+
+    #[Locked]
+    public array $invoiceIds = [];
+
+    #[Locked]
+    public ?array $review = null;
+
+    #[Locked]
+    public ?string $operationToken = null;
+
+    public bool $confirmed = false;
+
+    public function create(): void
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        $this->draft = ['clinic_id' => ctype_digit($this->clinic) ? $this->clinic : '', 'date' => '', 'reference' => '', 'notes' => ''];
+        $this->invoiceIds = $this->entries = [];
+        $this->review = null;
+        $this->confirmed = false;
+        $this->operationToken = (string) Str::uuid();
+        $this->resetValidation();
+        $this->resetPage('pendingPage');
+        $this->showDetails = false;
+        $this->showForm = true;
+    }
+
+    public function addInvoice(int $id): void
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        if (! is_scalar($this->draft['clinic_id'] ?? null) || ! ctype_digit((string) $this->draft['clinic_id'])) {
+            $this->addError('draft.clinic_id', 'Seleccioná una clínica válida.');
+
+            return;
+        }
+        $service = app(CommissionService::class);
+        $invoice = $service->pendingQuery((int) ($this->draft['clinic_id'] ?? 0))->findOrFail($id);
+        $candidate = $service->candidate($invoice);
+        if ($candidate['issue']) {
+            $this->addError('draft.record', $candidate['issue']);
+
+            return;
+        }
+        if (! in_array($id, $this->invoiceIds, true)) {
+            $this->invoiceIds[] = $id;
+            $this->entries[$id] = ['net_base' => '', 'amount' => ''];
+        }
+        $this->review = null;
+        $this->confirmed = false;
+    }
+
+    public function removeInvoice(int $id): void
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        $this->invoiceIds = array_values(array_filter($this->invoiceIds, fn ($selected) => $selected !== $id));
+        unset($this->entries[$id]);
+        $this->review = null;
+        $this->confirmed = false;
+    }
+
+    private function entry(): array
+    {
+        return array_merge(array_intersect_key($this->draft, array_flip(['clinic_id', 'date', 'reference', 'notes'])), ['items' => array_map(fn ($id) => ['invoice_id' => $id, 'net_base' => $this->entries[$id]['net_base'] ?? '', 'amount' => $this->entries[$id]['amount'] ?? ''], $this->invoiceIds)]);
+    }
+
+    private function draftErrors(ValidationException $error): void
+    {
+        foreach ($error->errors() as $field => $messages) {
+            foreach ($messages as $message) {
+                $this->addError('draft.'.$field, $message);
+            }
+        }
+    }
+
+    public function reviewPayment(): void
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        $this->resetValidation();
+        $this->review = null;
+        $this->confirmed = false;
+        try {
+            $this->review = app(CommissionService::class)->preview($this->entry());
+        } catch (ValidationException $error) {
+            $this->draftErrors($error);
+        }
+    }
+
+    public function save(): void
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        $this->resetValidation();
+        if (! $this->review) {
+            $this->addError('draft.record', 'Primero revisá la rendición y sus importes.');
+
+            return;
+        }
+        try {
+            $settlement = app(CommissionService::class)->register($this->entry(), $this->review['version'], $this->operationToken ?? '', $this->confirmed);
+        } catch (ValidationException $error) {
+            $this->draftErrors($error);
+
+            return;
+        } catch (\Throwable $error) {
+            report($error);
+            $this->addError('draft.record', 'No se pudo conservar la rendición. Revisá el listado antes de reintentar.');
+
+            return;
+        }
+        $this->show($settlement->liq_id);
+        session()->flash('status', 'Rendición registrada. Las comisiones seleccionadas se conservaron completas.');
+    }
+
     public function mount(): void
     {
         Gate::authorize('viewAny', LiquidacionClinica::class);
@@ -49,6 +167,14 @@ class CommissionDirectory extends Component
 
     public function updated($property): void
     {
+        if (str_starts_with($property, 'draft.') || str_starts_with($property, 'entries.')) {
+            $this->review = null;
+            $this->confirmed = false;
+            if ($property === 'draft.clinic_id') {
+                $this->invoiceIds = $this->entries = [];
+                $this->resetPage('pendingPage');
+            }
+        }
         if (in_array($property, ['clinic', 'period'], true)) {
             $this->resetValidation();
             $this->resetPage();
@@ -71,6 +197,7 @@ class CommissionDirectory extends Component
         $this->resetPage('historyPage');
         $this->attachmentToken = (string) Str::uuid();
         $this->showDetails = true;
+        $this->showForm = false;
     }
 
     public function attach(): void
@@ -115,14 +242,28 @@ class CommissionDirectory extends Component
             }
             $query->whereRaw('1 = 0');
         }
-        $current = $this->showDetails && $this->selected ? LiquidacionClinica::with(['cli', 'detalles.fac', 'media'])->findOrFail($this->selected) : null;
+        $current = $this->showDetails && $this->selected ? LiquidacionClinica::with(['cli', 'autor', 'detalles.fac', 'detalles.imputacion.cob', 'media'])->findOrFail($this->selected) : null;
         if ($current) {
             Gate::authorize('view', $current);
+        }
+
+        $pending = null;
+        $draftRows = collect();
+        if ($this->showForm) {
+            Gate::authorize('create', LiquidacionClinica::class);
+            $service = app(CommissionService::class);
+            $draftClinic = $this->draft['clinic_id'] ?? '';
+            if (is_scalar($draftClinic) && ctype_digit((string) $draftClinic)) {
+                $pending = $service->pendingQuery((int) $draftClinic)->orderBy('fac_periodo')->orderBy('fac_id')->paginate(8, ['*'], 'pendingPage');
+                $pending->setCollection($pending->getCollection()->map(fn ($invoice) => $service->candidate($invoice)));
+            }
+            $draftRows = Factura::with('imputaciones.cob')->whereIn('fac_id', $this->invoiceIds)->orderBy('fac_id')->get()->map(fn ($invoice) => $service->candidate($invoice));
         }
 
         return view('livewire.commission-directory', [
             'rows' => $query->orderByDesc('liq_fecha_rendicion')->orderByDesc('liq_id')->paginate(12),
             'clinics' => Clinica::orderBy('cli_nombre')->get(['cli_id', 'cli_nombre']), 'current' => $current,
+            'pending' => $pending, 'draftRows' => $draftRows,
             'history' => $current ? AuditoriaLog::with('usu')->where('aud_entidad', 'liquidaciones_clinicas')->where('aud_entidad_id', $current->liq_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null,
             'presenter' => app(HistoryPresenter::class),
         ])->layout('components.layouts.app');

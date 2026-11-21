@@ -97,8 +97,10 @@ erDiagram
     liquidaciones_clinicas {
         bigint liq_id PK
         bigint liq_cli_id FK
+        bigint liq_usu_id FK
     }
     clinicas ||--o{ liquidaciones_clinicas : "liq_cli_id"
+    usuarios |o--o{ liquidaciones_clinicas : "liq_usu_id"
     comisiones_detalle {
         bigint com_id PK
         bigint com_liq_id FK
@@ -108,8 +110,10 @@ erDiagram
         decimal com_monto_pagado
         enum com_tipo
         varchar com_normal_periodo
+        bigint com_imp_id FK
     }
     facturas ||--o{ comisiones_detalle : "com_fac_id"
+    cobro_imputaciones |o--o{ comisiones_detalle : "com_imp_id"
     liquidaciones_clinicas ||--o{ comisiones_detalle : "com_liq_id"
     pacientes |o--o{ comisiones_detalle : "com_pac_id"
     notificaciones_sistema {

@@ -1,6 +1,6 @@
 # DER — relaciones físicas
 
-CHG-0026: regenerado desde MySQL con recibos_eventos. Historial 1:N por recibo y usuario; CHG-0025 amplió enums sin nuevas cardinalidades.
+CHG-0027: esquema vigente regenerado desde MySQL; incluye nuevas FK de actor e imputación y recibos_eventos de CHG-0026.
 
 Generado desde el esquema real. Incluye PK, FK y atributos clave; BASE_DE_DATOS.md detalla todas las columnas e índices. Una relación no implica un módulo implementado.
 
@@ -104,8 +104,10 @@ erDiagram
     liquidaciones_clinicas {
         bigint liq_id PK
         bigint liq_cli_id FK
+        bigint liq_usu_id FK
     }
     clinicas ||--o{ liquidaciones_clinicas : "liq_cli_id"
+    usuarios |o--o{ liquidaciones_clinicas : "liq_usu_id"
     comisiones_detalle {
         bigint com_id PK
         bigint com_liq_id FK
@@ -115,8 +117,10 @@ erDiagram
         decimal com_monto_pagado
         enum com_tipo
         varchar com_normal_periodo
+        bigint com_imp_id FK
     }
     facturas ||--o{ comisiones_detalle : "com_fac_id"
+    cobro_imputaciones |o--o{ comisiones_detalle : "com_imp_id"
     liquidaciones_clinicas ||--o{ comisiones_detalle : "com_liq_id"
     pacientes |o--o{ comisiones_detalle : "com_pac_id"
     notificaciones_sistema {
@@ -190,3 +194,5 @@ CHG-0019: ReciboCobro tiene originales mediante media.model_type/model_id, relac
 CHG-0020: la cartera reutiliza pacientes 1:N facturas, obras_sociales 1:N facturas y facturas 1:N cobro_imputaciones. Es una proyección de lectura, no agrega FK/entidad/cardinalidad; DER.mmd permanece vigente.
 
 CHG-0021: bandeja de recibos reutiliza recibos_cobro con sus referencias a FC/acreditación; no nuevas cardinalidades ni FK. DER.mmd conserva vigencia. NotificacionSistema no recibe registros de esta consulta.
+
+CHG-0027: usuarios 1:N liquidaciones_clinicas (liq_usu_id opcional en historia) y cobro_imputaciones 1:N comisiones_detalle (com_imp_id opcional en historia), ambas FK restrict. Otras relaciones/unicidades conservadas. Media mantiene relación polimórfica validada en aplicación. DER y diccionario regenerados desde MySQL principal; 22 tablas.
