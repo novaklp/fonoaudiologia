@@ -39,6 +39,8 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0026 | 21/11/2026 | Entrega/confirmación manual de recibos, historial inmutable y constancia opcional | SQLite/MySQL 206 / 1.618 por motor; concurrencia tres escenarios; build/vistas/Pint modificado; QA roles, filtros/bandeja/recarga y 320..1440. Ver cambios/CHG-0026.md | Commit local identificado por CHG-0026; sin remoto ni PR |
 
+| CHG-0027 (en curso) | 21/11/2026 | Avance verificado de consulta/comprobantes privados; nuevas liquidaciones pendientes de tres respuestas de negocio | SQLite/MySQL 210 / 1.653 por motor; build/vistas/Pint; QA de adjuntos/roles/recarga/filtros/hash y 320..1440. No módulo terminado. Ver cambios/CHG-0027.md | Checkpoint local identificado por CHG-0027; sin remoto ni PR |
+
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.

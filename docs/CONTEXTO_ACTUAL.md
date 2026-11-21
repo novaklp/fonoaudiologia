@@ -1,5 +1,12 @@
 # Contexto actual — 21/11/2026
 
+## Trabajo en curso — CHG-0027
+Consulta de rendiciones existentes y comprobantes privados habilitada en /comisiones; admin adjunta PDF/JPEG/PNG, profesional consulta/descarga. Filtros sede/mes, detalle, vínculos a FC e historia. Originales con UUID/hash/actor/token, auditoría atómica, compensación, endpoint autenticado private/no-store. No nuevos pagos ni cálculo de comisiones; no migración ni cambios de importes/registros principales. Sin botones ficticios ni declaración de módulo terminado.
+
+Verificación de este avance: SQLite 210 pruebas / 1.653 aserciones (19,90 s), MySQL 210 / 1.653 (43,096 s), secuenciales; build/vistas/Pint modificado correctos. QA aislado verifica carga/error/recarga/descarga/filtros/rol profesional, hash idéntico y detalle 1440/768/390/320 sin desbordes medidos; capturas inspeccionadas, consola sin errores/advertencias. QA detenido, principal ingreso HTTP 200.
+
+Pendiente de respuesta del usuario: captura manual de base neta por FC de lote; primera entrega normal versus anticipos/ajustes/agregados IOMA-particulares; excluir 0 % o admitir importe manual. Consultas presentadas por herramienta, sin respuesta registrada. No asumir confirmación por silencio. Completar liquidación transaccional/revisión/duplicados/adjuntos/navegación y pruebas tras resolverlas. CHG-0027 continúa abierto; ver cambios/CHG-0027.md.
+
 ## Última entrega funcional — CHG-0026
 Recibos → Ver detalle → Registrar entrega / confirmación permite registrar hechos externos con fecha/canal/destino/observación y constancia opcional. Usuario confirma preparación y envío directo: sin_solicitud se muestra Pendiente de envío; solicitado queda histórico, sin acción nueva. Enviado sale de pendientes; Confirmado requiere envío real registrado. No se envía email ni se accede a portales. Historial de dominio inmutable en recibos_eventos, actor/UUID, bloqueo/versiones/idempotencia y auditoría atómica; no cambian FC, acreditación, saldos ni plazo histórico.
 

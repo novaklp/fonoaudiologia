@@ -146,3 +146,7 @@ InvoiceService valida Enviada/Recibida y las conserva en Presentacion; ambas map
 
 ## CHG-0026 — registro de entrega de recibos
 ReceiptTrackingService autoriza track por tarea, valida canal/destino/fecha y vínculo FC-cobro, bloquea el recibo y compara versión (atributos más último evento). UUID único identifica operación; reintento idéntico del mismo actor devuelve evento sin auditoría duplicada. ReciboEvento y resumen ReciboCobro se guardan con auditoría en una transacción sin archivos. Evento inmutable protegido por triggers; rollback de tabla solo vacía. ReceiptDirectory ofrece formulario e historia paginada con actor. Se conservan adjuntos opcionales y snapshot de cobertura; ReceiptQueueService retira enviado/confirmado de pendientes. Sin integración de correo/portal ni cambios contables.
+
+
+## CHG-0027 — avance de consulta y originales de rendición
+CommissionDirectory ofrece /comisiones para consulta de liquidaciones existentes con filtros sede/mes y detalle; no crea pagos ni comisiones. CommissionPolicy autoriza consulta a roles activos y adjunto administrativo. CommissionAttachmentService aplica MediaLibrary privado con compensación y auditoría; CommissionFileController valida pertenencia/integridad y descarga privada. LiquidacionClinica/PrivateMedia agregan dueño polimórfico sin cambiar esquema. Cálculo/registro de nuevas liquidaciones permanece pendiente de consultas de negocio, no es un módulo completado.

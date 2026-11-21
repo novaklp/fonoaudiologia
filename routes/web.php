@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CollectionFileController;
+use App\Http\Controllers\CommissionFileController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\InvoiceFileController;
 use App\Http\Controllers\PortfolioPdfController;
@@ -21,6 +22,8 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::view('/inicio', 'dashboard')->name('dashboard');
+    Route::get('/comisiones', Livewire\CommissionDirectory::class)->name('commissions');
+    Route::get('/comisiones/{settlementId}/archivos/{mediaId}', CommissionFileController::class)->whereNumber(['settlementId', 'mediaId'])->name('commissions.file');
     Route::get('/pacientes/{patientId}/documentos', Livewire\DocumentDirectory::class)->whereNumber('patientId')->name('patient-documents');
     Route::get('/pacientes/{patientId}/documentos/{documentId}/archivo', DocumentFileController::class)->whereNumber(['patientId', 'documentId'])->name('documents.file');
     Route::get('/facturas/{invoiceId}/archivos/{mediaId}', InvoiceFileController::class)->whereNumber(['invoiceId', 'mediaId'])->name('invoices.file');

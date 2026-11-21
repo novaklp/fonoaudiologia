@@ -80,3 +80,6 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 
 
 - CHG-0026: usuario confirma constancia opcional y preparación/envío directo de recibo. Sin solicitud intermedia obligatoria: etiqueta pendiente de envío conserva código sin_solicitud y solicitado es histórico. Fecha/canal/destino/observación describen el hecho real externo; enviar y confirmar son registros humanos, sin comunicaciones automáticas. Confirmación requiere envío conocido; no reabrir confirmado ni fabricar fechas antiguas. Historial separado en recibos_eventos, UUID/actor, triggers inmutables, control de versión y auditoría transaccional. Sin cambios de bases de comisión.
+
+
+- CHG-0027 en curso: avanzar solo lo independiente mientras faltan respuestas de negocio. Consulta y comprobantes privados implementados/verificados; no habilitar registro de pagos hasta definir neto por FC del lote, alcance de primera entrega y tratamiento de 0 %. No inventar prorrateos o redondeos. Mantener base neta/final manual y unicidad normal paciente/período/factura confirmadas.

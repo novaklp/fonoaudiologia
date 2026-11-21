@@ -44,3 +44,7 @@ CHG-0021: bandeja de recibos es proyección derivada de ReciboCobro; solo sin_so
 
 ## CHG-0025 — novedades e informes
 Presentacion.pre_estado_portal admite enviada/recibida además de estados previos. Fecha/canal/destino/detalle registran comprobaciones humanas; no implican cobro. Factura.ultimaPresentacion selecciona fecha máxima e ID máximo como desempate. DocumentoPeriodo.doc_tipo admite informe con período de referencia, autorización opcional y originales privados; no calcula vencimiento semestral. Clínica mantiene porcentaje actual configurable 0..100 y alta precargada 0.00; no modifica porcentajes históricos.
+
+
+## CHG-0027 — consulta y originales de rendición, avance parcial
+LiquidacionClinica utiliza MediaLibrary para originales privados y consulta con detalle existente; no hay servicio de nuevas rendiciones/comisiones todavía. Actor/token/hash/nombre de originales en custom_properties con auditoría, sin modificar importes ni contexto previo. Relación polimórfica validada en servicio/controlador, no nueva FK física. Nombre de clínica actual rotulado, no supuesto histórico.
