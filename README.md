@@ -14,7 +14,7 @@ Para detener los servicios de este proyecto, ejecutar detener.ps1.
 
 Inicio de sesión, roles administrador/profesional, configuración, altas y edición de clínicas, obras sociales, resoluciones y usuarios; auditoría inmutable; esquema del sistema completo y extensiones documentales. Navegación adaptable, manifiesto e ícono PWA.
 
-OCR, cobros, recibos, comisiones, reportes y asistente siguen pendientes. Registro de FC/NC totales y presentaciones implementado en CHG-0008. Los adjuntos privados se incorporaron en CHG-0007. Pacientes se incorporó en CHG-0002 y autorizaciones manuales con historial en CHG-0003. Los paquetes para adjuntos y exportaciones están instalados: eso no significa que sus flujos estén implementados.
+Estado vigente: pacientes, autorizaciones, agenda, originales privados, registro de FC/NC totales, reemplazos con NC, presentaciones, cobros completos por lotes, recibos con seguimiento manual de entrega/confirmación, alertas y cartera PDF implementados. Informes de tratamiento privados disponibles. Comisiones/rendiciones, correcciones de cobros, respaldos/restauración, otros reportes/Excel, OCR y asistente siguen pendientes. Consultar docs/CONTEXTO_ACTUAL.md; los apartados por entrega conservan antecedentes históricos.
 
 Los comprobantes se emiten fuera del sistema en ARCA. No se incluyen integraciones con ARCA, OCR, S3 ni Drive. No hay aranceles ni portales inventados.
 

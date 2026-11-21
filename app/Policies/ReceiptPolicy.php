@@ -7,6 +7,11 @@ use App\Models\Usuario;
 
 class ReceiptPolicy
 {
+    public function track(Usuario $user, ReciboCobro $receipt): bool
+    {
+        return $user->usu_activo && $user->usu_rol === 'admin';
+    }
+
     public function attach(Usuario $user, ReciboCobro $receipt): bool
     {
         return $user->usu_activo && $user->usu_rol === 'admin';

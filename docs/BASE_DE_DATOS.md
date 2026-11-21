@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 21/11/2026 19:10 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 21/11/2026 19:31 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -328,6 +328,33 @@ Relaciones físicas:
 - rec_cob_id → cobros_bancarios(cob_id); ON DELETE restrict; ON UPDATE no action.
 - rec_fac_id → facturas(fac_id); ON DELETE restrict; ON UPDATE no action.
 
+## recibos_eventos
+
+| Columna | Tipo | Nulo | Default | Generada |
+|---|---|---|---|---|
+| rce_id | bigint unsigned | No | — | No |
+| rce_rec_id | bigint unsigned | No | — | No |
+| rce_usu_id | bigint unsigned | No | — | No |
+| rce_carga_id | char(36) | No | — | No |
+| rce_estado | enum('enviado','confirmado') | No | — | No |
+| rce_fecha | datetime | No | — | No |
+| rce_canal | enum('portal','email') | No | — | No |
+| rce_destino | varchar(255) | No | — | No |
+| rce_observaciones | text | Sí | — | No |
+| rce_created_at | timestamp | Sí | — | No |
+
+Índices:
+
+- primary (rce_id) — PRIMARY
+- recibos_eventos_historia_index (rce_rec_id, rce_fecha, rce_id)
+- recibos_eventos_rce_carga_id_unique (rce_carga_id) — UNIQUE
+- recibos_eventos_rce_usu_id_foreign (rce_usu_id)
+
+Relaciones físicas:
+
+- rce_rec_id → recibos_cobro(rec_id); ON DELETE restrict; ON UPDATE no action.
+- rce_usu_id → usuarios(usu_id); ON DELETE restrict; ON UPDATE no action.
+
 ## liquidaciones_clinicas
 
 | Columna | Tipo | Nulo | Default | Generada |
@@ -633,3 +660,7 @@ Sin cambios de esquema/índices/FK; diccionario actual permanece vigente. Agrega
 
 ## CHG-0025 — estados de presentación e informes
 Migración incremental amplía presentaciones.pre_estado_portal con enviada/recibida y documentos_periodo.doc_tipo con informe. No cambia IDs, FK, índices ni cardinalidades. Reversión rechaza registros que usan valores nuevos; no convierte ni elimina historia. Metadatos regenerados desde principal tras aplicar migración y conservar conteos.
+
+
+## CHG-0026 — historial de entrega
+recibos_eventos agrega FK restrict a recibos_cobro y usuarios (ambas relaciones 1:N), UUID global único e índice de historia por recibo/fecha/ID. rce_no_update y rce_no_delete bloquean alteración o borrado de eventos en MySQL/SQLite. No nuevas columnas en recibos_cobro; estado y fecha de envío existentes actúan como resumen. Reversión impide eliminar tabla con eventos. Se mantienen prefijos de dominio y excepción media exclusiva.

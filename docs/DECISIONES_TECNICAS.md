@@ -77,3 +77,6 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 
 
 - CHG-0025: separar presentación de factura de recibo posterior al cobro. Registrar envío no presume recepción/auditoría/aprobación; controles manuales conservan historia. Email lleva autorización/FC/asistencia; portal FC/asistencia. Guía operativa, sin certificar adjuntos enviados ni automatizar comunicaciones. Informes privados habilitados; julio/diciembre es referencia del usuario expresada con duda, sin calendario automático. Lotes se identifican manualmente con portal/importe; coincidencia de monto no autoriza atribución automática ni prorrateo de retenciones. Comisión configurable en Clínica ya existía; se precarga 0.00 en alta sin cambiar reglas o históricos.
+
+
+- CHG-0026: usuario confirma constancia opcional y preparación/envío directo de recibo. Sin solicitud intermedia obligatoria: etiqueta pendiente de envío conserva código sin_solicitud y solicitado es histórico. Fecha/canal/destino/observación describen el hecho real externo; enviar y confirmar son registros humanos, sin comunicaciones automáticas. Confirmación requiere envío conocido; no reabrir confirmado ni fabricar fechas antiguas. Historial separado en recibos_eventos, UUID/actor, triggers inmutables, control de versión y auditoría transaccional. Sin cambios de bases de comisión.

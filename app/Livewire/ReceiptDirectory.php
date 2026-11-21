@@ -8,6 +8,7 @@ use App\Services\HistoryPresenter;
 use App\Services\ReceiptAttachmentService;
 use App\Services\ReceiptQueueService;
 use App\Services\ReceiptTaskService;
+use App\Services\ReceiptTrackingService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -43,6 +44,54 @@ class ReceiptDirectory extends Component
 
     public bool $showDetails = false;
 
+    public bool $showTracking = false;
+
+    public array $tracking = [];
+
+    #[Locked]
+    public ?string $trackingToken = null;
+
+    #[Locked]
+    public ?string $trackingVersion = null;
+
+    public function track(): void
+    {
+        $receipt = ReciboCobro::with('cob')->findOrFail($this->selected ?? 0);
+        Gate::authorize('track', $receipt);
+        $last = $receipt->eventos()->orderByDesc('rce_fecha')->orderByDesc('rce_id')->first();
+        $this->tracking = ['state' => $receipt->rec_estado === 'enviado' ? 'confirmado' : 'enviado', 'date' => '',
+            'channel' => $last?->rce_canal ?? $receipt->cob->cob_contexto['recibo_canal'] ?? '',
+            'destination' => $last?->rce_destino ?? $receipt->cob->cob_contexto['recibo_destino'] ?? '', 'notes' => ''];
+        $this->trackingVersion = ReceiptTrackingService::version($receipt);
+        $this->trackingToken = (string) Str::uuid();
+        $this->resetValidation();
+        $this->showDetails = false;
+        $this->showTracking = true;
+    }
+
+    public function saveTracking(): void
+    {
+        Gate::authorize('administrar');
+        try {
+            app(ReceiptTrackingService::class)->record($this->selected ?? 0, $this->tracking, $this->trackingVersion ?? '', $this->trackingToken ?? '');
+        } catch (ValidationException $error) {
+            foreach ($error->errors() as $field => $messages) {
+                foreach ($messages as $message) {
+                    $this->addError('tracking.'.$field, $message);
+                }
+            }
+
+            return;
+        } catch (\Throwable $error) {
+            report($error);
+            $this->addError('tracking.record', 'No se pudo conservar el registro. Revisá el detalle antes de reintentar.');
+
+            return;
+        }
+        $this->show($this->selected);
+        session()->flash('status', 'Entrega del recibo registrada con su historial.');
+    }
+
     public function updated($key): void
     {
         if (in_array($key, ['search', 'status', 'term', 'collection'], true)) {
@@ -65,9 +114,11 @@ class ReceiptDirectory extends Component
         $this->resetValidation();
         $this->reset('attachment');
         $this->resetPage('historyPage');
+        $this->resetPage('receiptEventsPage');
         $this->attachmentToken = (string) Str::uuid();
         $this->selected = $id;
         $this->showDetails = true;
+        $this->showTracking = false;
     }
 
     public function attach(): void
@@ -117,7 +168,7 @@ class ReceiptDirectory extends Component
             $q->where(fn ($q) => $q->whereHas('fac', fn ($q) => $q->where('fac_numero', 'like', $term)->orWhere('fac_contexto->paciente', 'like', $term)->orWhere('fac_contexto->obra_social', 'like', $term))->orWhereHas('cob', fn ($q) => $q->where('cob_op_numero', 'like', $term)));
         })->when($this->collection !== '', fn ($q) => $q->where('rec_cob_id', $this->collection))
             ->when(array_key_exists($this->status, ReceiptTaskService::STATES), fn ($q) => $q->where('rec_estado', $this->status));
-        $current = $this->showDetails && $this->selected ? ReciboCobro::with(['fac', 'cob', 'media'])->findOrFail($this->selected) : null;
+        $current = ($this->showDetails || $this->showTracking) && $this->selected ? ReciboCobro::with(['fac', 'cob', 'media'])->findOrFail($this->selected) : null;
         if ($current) {
             Gate::authorize('view', $current);
         }
@@ -125,6 +176,7 @@ class ReceiptDirectory extends Component
         return view('livewire.receipt-directory', [
             'rows' => $query->orderByRaw('rec_fecha_limite IS NULL DESC')->orderBy('rec_fecha_limite')->orderBy('rec_id')->paginate(12),
             'asOf' => $asOf, 'states' => ReceiptTaskService::STATES, 'current' => $current,
+            'receiptEvents' => $current ? $current->eventos()->with('autor')->orderByDesc('rce_fecha')->orderByDesc('rce_id')->paginate(6, ['*'], 'receiptEventsPage') : null,
             'history' => $current ? AuditoriaLog::with('usu')->where('aud_entidad', 'recibos_cobro')->where('aud_entidad_id', $current->rec_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null,
             'presenter' => app(HistoryPresenter::class),
         ])->layout('components.layouts.app');

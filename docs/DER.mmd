@@ -86,6 +86,14 @@ erDiagram
     }
     cobros_bancarios ||--o{ recibos_cobro : "rec_cob_id"
     facturas ||--o{ recibos_cobro : "rec_fac_id"
+    recibos_eventos {
+        bigint rce_id PK
+        bigint rce_rec_id FK
+        bigint rce_usu_id FK
+        enum rce_estado
+    }
+    recibos_cobro ||--o{ recibos_eventos : "rce_rec_id"
+    usuarios ||--o{ recibos_eventos : "rce_usu_id"
     liquidaciones_clinicas {
         bigint liq_id PK
         bigint liq_cli_id FK

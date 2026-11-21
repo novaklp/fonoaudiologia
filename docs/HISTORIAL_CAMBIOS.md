@@ -37,6 +37,8 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0025 | 21/11/2026 | Seguimiento de envío/recepción/control de FC, informes privados y 0 % inicial en clínicas | SQLite y MySQL secuenciales: 197 / 1.534 por motor; build/vistas/Pint modificado; reversión protegida, QA roles/recarga/descarga y 320..1440. Ver cambios/CHG-0025.md | Commit local identificado por CHG-0025; sin remoto ni PR |
 
+| CHG-0026 | 21/11/2026 | Entrega/confirmación manual de recibos, historial inmutable y constancia opcional | SQLite/MySQL 206 / 1.618 por motor; concurrencia tres escenarios; build/vistas/Pint modificado; QA roles, filtros/bandeja/recarga y 320..1440. Ver cambios/CHG-0026.md | Commit local identificado por CHG-0026; sin remoto ni PR |
+
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
 Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó finales de archivo y volvió a comprobar el diff; consultar git log para su commit de cierre.

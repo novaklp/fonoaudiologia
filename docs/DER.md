@@ -1,6 +1,6 @@
 # DER — relaciones físicas
 
-CHG-0025: regenerado desde MySQL; ampliación de enums de novedades e informes sin nuevas FK ni cardinalidades. Factura.ultimaPresentacion es una proyección de la relación existente con presentaciones.
+CHG-0026: regenerado desde MySQL con recibos_eventos. Historial 1:N por recibo y usuario; CHG-0025 amplió enums sin nuevas cardinalidades.
 
 Generado desde el esquema real. Incluye PK, FK y atributos clave; BASE_DE_DATOS.md detalla todas las columnas e índices. Una relación no implica un módulo implementado.
 
@@ -93,6 +93,14 @@ erDiagram
     }
     cobros_bancarios ||--o{ recibos_cobro : "rec_cob_id"
     facturas ||--o{ recibos_cobro : "rec_fac_id"
+    recibos_eventos {
+        bigint rce_id PK
+        bigint rce_rec_id FK
+        bigint rce_usu_id FK
+        enum rce_estado
+    }
+    recibos_cobro ||--o{ recibos_eventos : "rce_rec_id"
+    usuarios ||--o{ recibos_eventos : "rce_usu_id"
     liquidaciones_clinicas {
         bigint liq_id PK
         bigint liq_cli_id FK

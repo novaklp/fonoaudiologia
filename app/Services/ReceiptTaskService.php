@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Gate;
 
 class ReceiptTaskService
 {
-    public const STATES = ['sin_solicitud' => 'Pendiente de solicitud', 'solicitado' => 'Solicitado', 'enviado' => 'Enviado', 'confirmado' => 'Confirmado'];
+    public const STATES = ['sin_solicitud' => 'Pendiente de envío', 'solicitado' => 'Solicitado (histórico)', 'enviado' => 'Enviado', 'confirmado' => 'Confirmado'];
 
     /** Called by allocation, inside its transaction. Can safely retry without duplicating history. */
     public function forAllocation(CobroImputacion $allocation): ?ReciboCobro

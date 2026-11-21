@@ -1,5 +1,12 @@
 # Contexto actual — 21/11/2026
 
+## Última entrega funcional — CHG-0026
+Recibos → Ver detalle → Registrar entrega / confirmación permite registrar hechos externos con fecha/canal/destino/observación y constancia opcional. Usuario confirma preparación y envío directo: sin_solicitud se muestra Pendiente de envío; solicitado queda histórico, sin acción nueva. Enviado sale de pendientes; Confirmado requiere envío real registrado. No se envía email ni se accede a portales. Historial de dominio inmutable en recibos_eventos, actor/UUID, bloqueo/versiones/idempotencia y auditoría atómica; no cambian FC, acreditación, saldos ni plazo histórico.
+
+Validación: SQLite 206 pruebas / 1.618 aserciones (29,58 s) y MySQL 206 / 1.618 (53,612 s), secuenciales. Tres escenarios concurrentes MySQL: reintento idéntico devuelve un evento, tokens distintos/entrada distinta aceptan uno y rechazan otro; un evento y una auditoría por caso. Build/vistas/Pint modificado correctos. QA aislado: envío sin adjunto, errores/recarga, confirmación, filtros URL/bandeja e historia profesional sin escritura. Formulario/detalle en 1440/768/390/320 sin desbordes medidos, capturas inspeccionadas, consola 0 errores/advertencias. Migración aplicada a principal sin fixtures ni cambios de conteos anteriores; esquema/DER regenerados (22 tablas incluida media). Ver cambios/CHG-0026.md.
+
+Pendientes: correcciones/reaperturas de recibos confirmados, comisiones/rendiciones, correcciones contables, recuperación, reportes faltantes y rediseño visual general. Confirmaciones históricas sin fecha de envío requieren revisión, no se inventan fechas. Recibos no requiere pasar por Solicitado. QA 8090 detenido; principal 8088/MySQL 3308 activos e ingreso HTTP 200. Los antecedentes anteriores describen estados de entregas previas.
+
 ## Última entrega funcional — CHG-0025
 Facturas permite registrar Enviada/Recibida además de auditoría/observación/aprobación; enviar o recibir solo deja FC presentada. Controles sucesivos conservan canal/destino/última situación con fecha nueva e historial; listado muestra última novedad. Ayuda distingue email (autorización/FC/asistencia) y portal (FC/asistencia), con enlace a Documentos. Informe de tratamiento se adjunta privadamente por período. Nuevas clínicas precargan comisión 0 %, editable. No es entrega de recibo de cobro ni módulo de comisiones.
 

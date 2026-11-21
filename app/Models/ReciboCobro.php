@@ -35,6 +35,11 @@ class ReciboCobro extends Model implements HasMedia
         return $this->belongsTo(Factura::class, 'rec_fac_id', 'fac_id');
     }
 
+    public function eventos()
+    {
+        return $this->hasMany(ReciboEvento::class, 'rce_rec_id', 'rec_id');
+    }
+
     public function cob()
     {
         return $this->belongsTo(CobroBancario::class, 'rec_cob_id', 'cob_id');

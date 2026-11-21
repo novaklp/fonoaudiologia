@@ -35,7 +35,7 @@ flowchart LR
 | .runtime | PHP, Composer, MySQL, secretos locales y herramientas; privado e ignorado por Git |
 
 ## Estado de los módulos
-Implementados: acceso, roles, configuración, catálogos, pacientes, autorizaciones manuales, agenda única, originales privados, FC externas/NC totales/reemplazos, presentaciones, cobros completos por lotes, tareas/adjuntos/plazos de recibos, alertas cronológicas y cartera PDF. CHG-0025 amplía seguimiento con Enviada/Recibida, última novedad por FC e informes de tratamiento privados. Pendientes: registro de entrega de recibos, comisiones/rendiciones, correcciones de cobros, respaldos/restauración, otros reportes/Excel, OCR e IA. Los apartados por CHG posteriores conservan los antecedentes de implementación.
+Implementados: acceso, roles, configuración, catálogos, pacientes, autorizaciones manuales, agenda única, originales privados, FC externas/NC totales/reemplazos, presentaciones, cobros completos por lotes, tareas/adjuntos/plazos y seguimiento manual de entrega/confirmación de recibos, alertas cronológicas y cartera PDF. CHG-0025 incorpora Enviada/Recibida en FC e informes privados; CHG-0026 agrega eventos de recibo. Pendientes: comisiones/rendiciones, correcciones de cobros, respaldos/restauración, notificaciones automáticas, otros reportes/Excel, OCR e IA. Los apartados por CHG conservan antecedentes de implementación.
 
 ## Dependencias e invariantes
 - Sede y obra social deben existir antes de asignar un paciente. La interfaz muestra opciones reales y el servidor valida FK.
@@ -142,3 +142,7 @@ ReceiptDirectory valida filtros antes de consultar y muestra cero resultados/err
 
 ## CHG-0025 — seguimiento de presentación e informes
 InvoiceService valida Enviada/Recibida y las conserva en Presentacion; ambas mapean FC a presentada. Versión/bloqueo/auditoría existentes. InvoiceDirectory conserva canal/destino/estado anteriores y muestra última novedad por relación ofMany de fecha/ID cargada en lote. Canal usa select reactivo opcional del componente compartido; ayuda operativa y navegación a Documentos sin envío remoto. DocumentService agrega tipo informe al circuito privado por período. Migración incremental amplía enums y bloquea reversión con valores nuevos presentes. No nuevas relaciones físicas ni reglas contables.
+
+
+## CHG-0026 — registro de entrega de recibos
+ReceiptTrackingService autoriza track por tarea, valida canal/destino/fecha y vínculo FC-cobro, bloquea el recibo y compara versión (atributos más último evento). UUID único identifica operación; reintento idéntico del mismo actor devuelve evento sin auditoría duplicada. ReciboEvento y resumen ReciboCobro se guardan con auditoría en una transacción sin archivos. Evento inmutable protegido por triggers; rollback de tabla solo vacía. ReceiptDirectory ofrece formulario e historia paginada con actor. Se conservan adjuntos opcionales y snapshot de cobertura; ReceiptQueueService retira enviado/confirmado de pendientes. Sin integración de correo/portal ni cambios contables.
