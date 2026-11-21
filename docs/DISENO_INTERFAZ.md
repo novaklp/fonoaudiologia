@@ -23,3 +23,6 @@ Encabezados con min-width:0, wrap de acciones y overflow-wrap:anywhere para dato
 
 ## CHG-0020 — cartera
 Mismo layout, tokens, filtros, tabla/tarjetas móviles y botones Tabler. Resumen financiero en dos columnas (una hasta 575 px) admite importes largos. Tabla de seis columnas conserva mínimo 960 px y estado legible desde tablet dentro del contenedor desplazable, sin extender documento; celular conserva tarjetas. Nota de filtros compartida permite salto de línea y botón sin compresión. Traducciones comunes de paginación en lang/es y es.json; sin editar vendor. PDF usa estilo documental A4 horizontal, sin recursos remotos.
+
+## CHG-0021 — prioridades de recibos
+Bandeja en Inicio reutiliza card/panel, task-row, task-icon y badge, con texto y número además de color. Pendientes de desarrollo permanecen debajo del panel operativo. Filtros de Recibos conservan layout común; nota/Limpiar filtros también en resultados válidos, error identificado por filtro, sin duplicar controles en vacío. Sin nuevas clases CSS ni cambio de framework.

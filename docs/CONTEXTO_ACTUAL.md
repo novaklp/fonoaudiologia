@@ -1,5 +1,13 @@
 # Contexto actual — 20/11/2026
 
+## Última entrega — CHG-0021
+Inicio incorpora bandeja de recibos pendientes: plazo transcurrido, plazo por revisar y dentro de plazo. Los conteos excluyen enviado/confirmado, sin contar pacientes ni importes. Enlaces a /recibos?plazo=... y filtro de estado mediante ?estado=...; ambos se conservan al recargar. ReceiptQueueService comparte criterio temporal con filtro/etiqueta, instante UTC con precisión de segundos de la persistencia: exactamente en el límite sigue dentro de plazo, posterior transcurrido. No consulta configuración actual para completar plazos desconocidos.
+
+Validación final: 192 pruebas / 1.454 aserciones en SQLite (26,97 s) y MySQL (50,832 s), secuenciales; Pint, build y vistas correctos. QA aislado: 17 tareas,15 pendientes (13 transcurridas,1 por revisar,1 vigente) y2 terminales excluidas; enlaces/filtros/segunda página/recarga/limpieza, errores y detalles comprobados. Profesional consulta sin carga. 21 combinaciones de Inicio/Recibos filtrados/validación en siete anchos320..1920 sin desbordes medidos; detalle320x700 sin corte horizontal y capturas inspeccionadas; consola sin errores/advertencias. Sin CSS nuevo ni cambios de esquema/datos de principal. QA detenido para regresión final,8088 activo.
+
+## Decisiones de comisiones confirmadas por el usuario — 20/11/2026
+La base es el neto transferido: FC100.000, transferencia90.000 y retenciones10.000 => base90.000; al25% referencia22.500. El importe final a pagar se ingresa manualmente según lo acordado; no se aplica redondeo automático. Respuestas directas recibidas durante CHG-0021. El módulo aún no está implementado. Falta definir cómo atribuir neto/retenciones de un lote a cada FC y el tratamiento de anticipos/ajustes/saldos; no inventar prorrateos ni calcular importes de paciente con datos globales de transferencia. FC/comisión individual completas, rendición por selección de ítems completos (6de8), sin pagos por mitades, continúa vigente.
+
 ## Última entrega — CHG-0020
 Cartera pendiente en /cartera: FC exigibles con deuda, filtros por búsqueda/paciente o institucionales/cobertura/período, totales de todas las coincidencias y navegación a FC/Cobros. PDF A4 horizontal agrupado por paciente con subtotales, contactos actuales identificados, alertas cronológicas y página X de Y. Institucionales separadas por sede/cobertura. Contexto de FC histórico; no se toman fondos sin imputar como pago. Consulta y PDF admin/profesional, sin nuevas escrituras, tablas ni migraciones.
 

@@ -178,3 +178,5 @@ CHG-0018: condiciones de entrega son atributos de ObraSocial, conservados en JSO
 CHG-0019: ReciboCobro tiene originales mediante media.model_type/model_id, relación polimórfica validada por la aplicación. No se agrega una FK física al DER ni cambia el esquema.
 
 CHG-0020: la cartera reutiliza pacientes 1:N facturas, obras_sociales 1:N facturas y facturas 1:N cobro_imputaciones. Es una proyección de lectura, no agrega FK/entidad/cardinalidad; DER.mmd permanece vigente.
+
+CHG-0021: bandeja de recibos reutiliza recibos_cobro con sus referencias a FC/acreditación; no nuevas cardinalidades ni FK. DER.mmd conserva vigencia. NotificacionSistema no recibe registros de esta consulta.

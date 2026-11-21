@@ -1,5 +1,6 @@
 <x-layouts.app>
 <div class="page-heading"><div><h1>Inicio</h1><p class="muted">Resumen de gestión del consultorio.</p></div><span class="date-pill">{{ now(config('consultorio.timezone'))->locale('es')->isoFormat('D [de] MMMM, YYYY') }}</span></div>
+@php($receiptQueue = app(App\Services\ReceiptQueueService::class)->summary())
 @php($gapCount = app(App\Services\SaltoCronologicoService::class)->query()->count())
 @if($gapCount)<div class="notice"><strong>{{ $gapCount }} {{ $gapCount === 1 ? 'comprobante con salto de cobro' : 'comprobantes con salto de cobro' }}</strong><p>Hay períodos pendientes con un mes posterior cobrado. <a href="{{ route('collection-alerts') }}">Revisar alertas de cobro</a></p></div>@endif
 <section class="stat-grid" aria-label="Datos del consultorio">
@@ -12,6 +13,8 @@
 <a class="task-row" href="{{ $url }}"><span class="task-icon"><x-icon :name="$icon"/></span><span><strong>{{ $title }}</strong><small>{{ $description }}</small></span><x-icon name="arrow-up-right" class="arrow"/></a>
 @endforeach
 @can('administrar')<a class="task-row" href="/configuracion"><span class="task-icon"><x-icon name="settings-2"/></span><span><strong>Configuración</strong><small>Datos del consultorio y preferencias.</small></span><x-icon name="arrow-up-right" class="arrow"/></a>@endcan
-</section><section class="card panel next-panel" id="proximos-modulos"><h2>Módulos pendientes</h2><p class="muted">Funciones aún no habilitadas.</p>
+</section><div class="d-flex flex-column gap-3"><section class="card panel" aria-label="Pendientes de recibos"><div class="card-header panel-heading"><h2>Pendientes de recibos</h2><span class="badge">{{ $receiptQueue['pending'] }} {{ $receiptQueue['pending'] === 1 ? 'tarea' : 'tareas' }}</span></div>
+@foreach([['elapsed','Plazo transcurrido','Pendientes cuya fecha límite ya pasó.'],['incomplete','Plazo por revisar','Faltan datos históricos para determinar el plazo.'],['within_term','Dentro de plazo','Pendientes con fecha límite vigente.']] as [$key,$label,$hint])<a class="task-row" href="{{ route('receipts',['plazo'=>$key]) }}" aria-label="{{ $label }}: {{ $receiptQueue[$key] }} {{ $receiptQueue[$key] === 1 ? 'recibo' : 'recibos' }}"><span class="task-icon"><x-icon name="file-text"/></span><span><strong>{{ $label }}</strong><small>{{ $hint }}</small></span><span class="badge {{ $receiptQueue[$key] && $key !== 'within_term' ? 'amber' : '' }}">{{ $receiptQueue[$key] }}</span></a>@endforeach
+<div class="document-filter-note"><span class="muted">Solo tareas pendientes; enviado y confirmado quedan fuera de estos avisos.</span></div></section><section class="card panel next-panel" id="proximos-modulos"><h2>Módulos pendientes</h2><p class="muted">Funciones aún no habilitadas.</p>
 @foreach([['Entrega de recibos y notificaciones','Emisión, entrega y otros avisos pendientes de definición.'],['Comisiones','Rendiciones y control de duplicados.'],['Otros reportes','Consolidado, comisiones y balance mensual.']] as [$title,$detail])<div class="roadmap-row"><div><strong>{{ $title }}</strong><small>{{ $detail }}</small></div><span class="badge">Pendiente</span></div>@endforeach
-</section></div></x-layouts.app>
+</section></div></div></x-layouts.app>

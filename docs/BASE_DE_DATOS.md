@@ -626,3 +626,6 @@ Sin cambios de esquema. media.model_type/model_id admite también ReciboCobro me
 
 ## CHG-0020 — cartera derivada
 Sin cambios de esquema, índices o cardinalidades; diccionario vigente. Consulta facturas exigibles y suma de cobro_imputaciones por fac_id para deuda en centavos; agregación de resultados BigInteger en aplicación. No tabla de saldos duplicada ni mutaciones desde el reporte. Paciente/cobertura/sede históricos en fac_contexto; contactos actuales desde obras_sociales.
+
+## CHG-0021 — bandeja de recibos
+Sin cambios de esquema/índices/FK; diccionario actual permanece vigente. Agregación por rec_estado y rec_fecha_limite usa atributos e índice de tarea existentes. Se cuenta cada tarea una vez y no se agregan tablas de contadores ni se escriben estados/auditorías al consultar. Instante de corte UTC a segundos, igual a timestamps persistidos.

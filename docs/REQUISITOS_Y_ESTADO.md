@@ -117,3 +117,8 @@ Usuario confirma recibo preparado externamente y solicita adjuntar; formatos/pla
 
 ## Actualización CHG-0020
 Reporte original #4 de cartera pendiente por paciente implementado: consulta con filtros, resumen de todas las coincidencias, PDF A4 horizontal con grupos/subtotales/portales y alertas de salto. Acceso desde menú e Inicio. Datos de comprobantes históricos y contactos actuales diferenciados, institucionales separadas por sede/cobertura; fondos bancarios sin imputar no cancelan deuda. No emite comprobantes fiscales ni habilita otros reportes, Excel o comisiones por extensión.
+
+## Actualización CHG-0021
+Bandeja de recibos en Inicio con tres categorías y acceso directo filtrado; plazos históricos, estados terminales excluidos, filtros URL validados/persistentes y limpieza disponible. No envía recibos ni implementa registro de entrega/confirmación. Conteos/etiquetas/filtros comparten reloj a segundos.
+
+Usuario confirma base de comisión en neto transferido y entrada manual del importe final acordado. Ejemplo FC100.000/neto90.000/retenciones10.000/comisión25% => base90.000,referencia22.500. Sustituye la duda sobre bruto/neto y redondeo automático. Atribución por FC en lote, anticipos, ajustes/saldos siguen por definir; comisiones no habilitadas por esta entrega.

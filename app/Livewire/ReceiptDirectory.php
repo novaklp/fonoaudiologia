@@ -6,8 +6,10 @@ use App\Models\AuditoriaLog;
 use App\Models\ReciboCobro;
 use App\Services\HistoryPresenter;
 use App\Services\ReceiptAttachmentService;
+use App\Services\ReceiptQueueService;
 use App\Services\ReceiptTaskService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -27,8 +29,10 @@ class ReceiptDirectory extends Component
 
     public string $search = '';
 
+    #[Url(as: 'estado')]
     public string $status = '';
 
+    #[Url(as: 'plazo')]
     public string $term = '';
 
     #[Url(as: 'cobro')]
@@ -42,6 +46,7 @@ class ReceiptDirectory extends Component
     public function updated($key): void
     {
         if (in_array($key, ['search', 'status', 'term', 'collection'], true)) {
+            $this->resetValidation();
             $this->resetPage();
         }
     }
@@ -49,6 +54,7 @@ class ReceiptDirectory extends Component
     public function clearFilters(): void
     {
         $this->reset('search', 'status', 'term', 'collection');
+        $this->resetValidation();
         $this->resetPage();
     }
 
@@ -93,19 +99,24 @@ class ReceiptDirectory extends Component
     public function render()
     {
         Gate::authorize('viewAny', ReciboCobro::class);
-        $query = ReciboCobro::with(['fac', 'cob'])->when(trim($this->search) !== '', function ($q) {
+        $queue = app(ReceiptQueueService::class);
+        $asOf = $queue->instant();
+        try {
+            Validator::make(['search' => $this->search, 'status' => $this->status, 'collection' => $this->collection], ['search' => 'nullable|string|max:150', 'status' => 'nullable|in:sin_solicitud,solicitado,enviado,confirmado', 'collection' => 'nullable|integer|min:1|exists:cobros_bancarios,cob_id'], [], ['search' => 'búsqueda', 'status' => 'estado del recibo', 'collection' => 'acreditación'])->validate();
+            $query = $queue->query($this->term, $asOf);
+        } catch (ValidationException $error) {
+            foreach ($error->errors() as $field => $messages) {
+                foreach ($messages as $message) {
+                    $this->addError($field, $message);
+                }
+            }
+            $query = ReciboCobro::whereRaw('1 = 0');
+        }
+        $query->with(['fac', 'cob'])->when(trim($this->search) !== '', function ($q) {
             $term = '%'.trim($this->search).'%';
             $q->where(fn ($q) => $q->whereHas('fac', fn ($q) => $q->where('fac_numero', 'like', $term)->orWhere('fac_contexto->paciente', 'like', $term)->orWhere('fac_contexto->obra_social', 'like', $term))->orWhereHas('cob', fn ($q) => $q->where('cob_op_numero', 'like', $term)));
         })->when($this->collection !== '', fn ($q) => $q->where('rec_cob_id', $this->collection))
             ->when(array_key_exists($this->status, ReceiptTaskService::STATES), fn ($q) => $q->where('rec_estado', $this->status));
-        if (in_array($this->term, ['elapsed', 'within_term', 'incomplete'], true)) {
-            $query->whereIn('rec_estado', ['sin_solicitud', 'solicitado']);
-            if ($this->term === 'incomplete') {
-                $query->whereNull('rec_fecha_limite');
-            } else {
-                $query->where('rec_fecha_limite', $this->term === 'elapsed' ? '<' : '>=', now('UTC'));
-            }
-        }
         $current = $this->showDetails && $this->selected ? ReciboCobro::with(['fac', 'cob', 'media'])->findOrFail($this->selected) : null;
         if ($current) {
             Gate::authorize('view', $current);
@@ -113,7 +124,7 @@ class ReceiptDirectory extends Component
 
         return view('livewire.receipt-directory', [
             'rows' => $query->orderByRaw('rec_fecha_limite IS NULL DESC')->orderBy('rec_fecha_limite')->orderBy('rec_id')->paginate(12),
-            'states' => ReceiptTaskService::STATES, 'current' => $current,
+            'asOf' => $asOf, 'states' => ReceiptTaskService::STATES, 'current' => $current,
             'history' => $current ? AuditoriaLog::with('usu')->where('aud_entidad', 'recibos_cobro')->where('aud_entidad_id', $current->rec_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null,
             'presenter' => app(HistoryPresenter::class),
         ])->layout('components.layouts.app');
