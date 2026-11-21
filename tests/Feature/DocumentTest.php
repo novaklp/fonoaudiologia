@@ -68,6 +68,22 @@ class DocumentTest extends TestCase
         $this->assertSame($files, Storage::disk('documents')->allFiles());
     }
 
+    public function test_treatment_report_uses_private_period_document_flow_and_professional_read_only_access(): void
+    {
+        [$patient, $other, $authorization, , $user] = $this->fixture();
+        $report = $this->upload($patient, ['type' => 'informe', 'period' => '2026-07', 'authorization_id' => (string) $authorization->aut_id], UploadedFile::fake()->image('Informe tratamiento QA.png'));
+        $this->assertSame('informe', $report->doc_tipo);
+        $this->assertSame('2026-07', $report->doc_periodo);
+        $this->assertSame($authorization->aut_id, $report->doc_aut_id);
+        $this->get(route('documents.file', [$patient->pac_id, $report->doc_id, 'download' => 1]))->assertDownload('Informe tratamiento QA.png')->assertHeader('Cache-Control', 'max-age=0, no-store, private');
+        $this->get(route('documents.file', [$other->pac_id, $report->doc_id]))->assertNotFound();
+        $this->rejected(fn () => $this->upload($other, ['type' => 'informe', 'period' => '2026-07', 'authorization_id' => $authorization->aut_id]), 'authorization_id');
+        Livewire::test(DocumentDirectory::class, ['patientId' => $patient->pac_id])->set('type', 'informe')->set('period', '2026-07')->assertSee('Informe tratamiento QA.png')->set('period', '2026-12')->assertDontSee('Informe tratamiento QA.png');
+        $user->update(['usu_rol' => 'profesional']);
+        Livewire::test(DocumentDirectory::class, ['patientId' => $patient->pac_id])->set('type', 'informe')->assertSee('Informe tratamiento QA.png')->call('create')->assertForbidden();
+        $this->get(route('documents.file', [$patient->pac_id, $report->doc_id]))->assertOk();
+    }
+
     public function test_guest_cannot_view_patient_files_or_download(): void
     {
         $this->get('/pacientes/1/documentos')->assertRedirect('/ingresar');
@@ -226,7 +242,7 @@ class DocumentTest extends TestCase
     public function test_livewire_validation_then_success_clears_errors_and_shows_original(): void
     {
         [$patient] = $this->fixture();
-        Livewire::test(DocumentDirectory::class,['patientId' => $patient->pac_id])->call('create')->call('save')->assertHasErrors('form.file')
-            ->set('form.period','2026-11')->set('file',UploadedFile::fake()->image('Planilla QA.jpg',8,8))->call('save')->assertHasNoErrors()->assertSet('showDetails',true)->assertSee('Planilla QA.jpg');
+        Livewire::test(DocumentDirectory::class, ['patientId' => $patient->pac_id])->call('create')->call('save')->assertHasErrors('form.file')
+            ->set('form.period', '2026-11')->set('file', UploadedFile::fake()->image('Planilla QA.jpg', 8, 8))->call('save')->assertHasNoErrors()->assertSet('showDetails', true)->assertSee('Planilla QA.jpg');
     }
 }

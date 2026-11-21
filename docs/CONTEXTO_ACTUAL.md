@@ -1,4 +1,11 @@
-# Contexto actual — 20/11/2026
+# Contexto actual — 21/11/2026
+
+## Última entrega funcional — CHG-0025
+Facturas permite registrar Enviada/Recibida además de auditoría/observación/aprobación; enviar o recibir solo deja FC presentada. Controles sucesivos conservan canal/destino/última situación con fecha nueva e historial; listado muestra última novedad. Ayuda distingue email (autorización/FC/asistencia) y portal (FC/asistencia), con enlace a Documentos. Informe de tratamiento se adjunta privadamente por período. Nuevas clínicas precargan comisión 0 %, editable. No es entrega de recibo de cobro ni módulo de comisiones.
+
+Validación: SQLite 197 pruebas / 1.534 aserciones (24,04 s) y MySQL 197 / 1.534 (43,276 s), secuenciales; build, vistas y Pint de PHP modificado correctos. QA aislado verifica envío/control/recepción, errores/recarga, informe con descarga y hash idéntico, clínica 0 % y profesional sin escritura. Seguimiento/documentos 1440/768/390/320 sin desbordes medidos; capturas inspeccionadas, consola 0 errores/advertencias. Migración aplicada a principal con conteos conservados, sin fixtures. QA 8090 detenido; principal 8088/MySQL 3308 activos, ingreso HTTP 200. Ver cambios/CHG-0025.md.
+
+Aclaración del usuario: lotes no identifican paciente/período, se determina con portal/importe y selección manual; no asignar automáticamente por monto ambiguo. Informe: referencia habitual julio/diciembre, expresada con duda; sin vencimiento automático hasta confirmación. Base neta/final manual de comisión vigente; esta respuesta no define retenciones/neto por FC del lote. Comisiones/rendiciones, entrega de recibos, recuperación y rediseño visual general pendientes. Los resúmenes anteriores son antecedentes y pueden describir funciones ya superadas.
 
 ## Última entrega — CHG-0021
 Inicio incorpora bandeja de recibos pendientes: plazo transcurrido, plazo por revisar y dentro de plazo. Los conteos excluyen enviado/confirmado, sin contar pacientes ni importes. Enlaces a /recibos?plazo=... y filtro de estado mediante ?estado=...; ambos se conservan al recargar. ReceiptQueueService comparte criterio temporal con filtro/etiqueta, instante UTC con precisión de segundos de la persistencia: exactamente en el límite sigue dentro de plazo, posterior transcurrido. No consulta configuración actual para completar plazos desconocidos.

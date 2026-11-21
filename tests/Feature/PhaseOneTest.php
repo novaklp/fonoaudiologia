@@ -82,6 +82,14 @@ class PhaseOneTest extends TestCase
         $this->assertDatabaseHas('auditoria_logs', ['aud_entidad' => 'clinicas', 'aud_accion' => 'alta']);
     }
 
+    public function test_new_clinic_starts_with_zero_commission_and_can_keep_it(): void
+    {
+        $this->actingAs($this->admin());
+        Livewire::test(Catalog::class, ['kind' => 'clinicas'])->call('create')->assertSet('form.porcentaje_comision', '0.00')
+            ->set('form.nombre', 'Sede sin comisión QA')->call('save')->assertHasNoErrors();
+        $this->assertSame('0.00', Clinica::where('cli_nombre', 'Sede sin comisión QA')->firstOrFail()->cli_porcentaje_comision);
+    }
+
     public function test_invalid_percentage_is_rejected(): void
     {
         $this->actingAs($this->admin());

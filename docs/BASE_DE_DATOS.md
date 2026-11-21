@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 20/11/2026 19:52 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 21/11/2026 19:10 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -226,7 +226,7 @@ Relaciones físicas:
 | pre_fecha | datetime | No | — | No |
 | pre_canal | enum('portal','email') | No | — | No |
 | pre_destino | varchar(255) | No | — | No |
-| pre_estado_portal | enum('en_auditoria','observada','aprobada') | No | — | No |
+| pre_estado_portal | enum('en_auditoria','observada','aprobada','enviada','recibida') | No | — | No |
 | pre_observacion | text | Sí | — | No |
 | pre_created_at | timestamp | Sí | — | No |
 | pre_updated_at | timestamp | Sí | — | No |
@@ -508,7 +508,7 @@ Relaciones físicas:
 | doc_id | bigint unsigned | No | — | No |
 | doc_pac_id | bigint unsigned | No | — | No |
 | doc_periodo | varchar(255) | Sí | — | No |
-| doc_tipo | enum('factura','asistencia','autorizacion','otro') | No | — | No |
+| doc_tipo | enum('factura','asistencia','autorizacion','otro','informe') | No | — | No |
 | doc_aut_id | bigint unsigned | Sí | — | No |
 | doc_nombre_original | varchar(255) | No | — | No |
 | doc_ruta_privada | varchar(255) | No | — | No |
@@ -629,3 +629,7 @@ Sin cambios de esquema, índices o cardinalidades; diccionario vigente. Consulta
 
 ## CHG-0021 — bandeja de recibos
 Sin cambios de esquema/índices/FK; diccionario actual permanece vigente. Agregación por rec_estado y rec_fecha_limite usa atributos e índice de tarea existentes. Se cuenta cada tarea una vez y no se agregan tablas de contadores ni se escriben estados/auditorías al consultar. Instante de corte UTC a segundos, igual a timestamps persistidos.
+
+
+## CHG-0025 — estados de presentación e informes
+Migración incremental amplía presentaciones.pre_estado_portal con enviada/recibida y documentos_periodo.doc_tipo con informe. No cambia IDs, FK, índices ni cardinalidades. Reversión rechaza registros que usan valores nuevos; no convierte ni elimina historia. Metadatos regenerados desde principal tras aplicar migración y conservar conteos.

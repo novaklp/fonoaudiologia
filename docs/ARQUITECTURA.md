@@ -35,7 +35,7 @@ flowchart LR
 | .runtime | PHP, Composer, MySQL, secretos locales y herramientas; privado e ignorado por Git |
 
 ## Estado de los módulos
-Implementados y verificados: base, autenticación, configuración y catálogos. Pacientes implementados en CHG-0002. CHG-0003 incorpora DNI único, autorizaciones manuales con validación, renovaciones e historial visible. CHG-0004 incorpora horarios recurrentes por paciente y agenda semanal. CHG-0007 incorpora documentos privados y originales de autorización con MediaLibrary. CHG-0008 incorpora registro de FC externas, NC totales, originales privados y presentaciones. CHG-0009 incorpora reemplazos respaldados por NC total. Flujos pendientes: OCR, cobros, recibos, comisiones, notificaciones y reportes. IA se reserva para el final.
+Implementados: acceso, roles, configuración, catálogos, pacientes, autorizaciones manuales, agenda única, originales privados, FC externas/NC totales/reemplazos, presentaciones, cobros completos por lotes, tareas/adjuntos/plazos de recibos, alertas cronológicas y cartera PDF. CHG-0025 amplía seguimiento con Enviada/Recibida, última novedad por FC e informes de tratamiento privados. Pendientes: registro de entrega de recibos, comisiones/rendiciones, correcciones de cobros, respaldos/restauración, otros reportes/Excel, OCR e IA. Los apartados por CHG posteriores conservan los antecedentes de implementación.
 
 ## Dependencias e invariantes
 - Sede y obra social deben existir antes de asignar un paciente. La interfaz muestra opciones reales y el servidor valida FK.
@@ -138,3 +138,7 @@ PortfolioDirectory reutiliza layout, filtros, tarjetas y tabla móvil Tabler. Po
 ReceiptQueueService proporciona summary(), query(term,at), classify(receipt,at) e instant(). Resumen en una consulta agregada de tareas sin_solicitud/solicitado, dividido por fecha límite pasada/vigente/NULL. Misma precisión de segundos y criterio en SQL/Blade, con instante capturado por render. La bandeja de Inicio es derivada y no toca notificaciones_sistema ni auditoría; los datos conservados de tareas no se recalculan por catálogo.
 
 ReceiptDirectory valida filtros antes de consultar y muestra cero resultados/error en parámetros inválidos. Url plazo/estado conserva navegación/recarga, limpiar reinicia filtros/errores/página. Mensajes nombran el filtro inválido. Mantiene autorización de consulta y detalle/adjuntos privados sin ampliar permisos. x-receipt-task-term utiliza el clasificador compartido y el instante del render. No hay envío/confirmación automática.
+
+
+## CHG-0025 — seguimiento de presentación e informes
+InvoiceService valida Enviada/Recibida y las conserva en Presentacion; ambas mapean FC a presentada. Versión/bloqueo/auditoría existentes. InvoiceDirectory conserva canal/destino/estado anteriores y muestra última novedad por relación ofMany de fecha/ID cargada en lote. Canal usa select reactivo opcional del componente compartido; ayuda operativa y navegación a Documentos sin envío remoto. DocumentService agrega tipo informe al circuito privado por período. Migración incremental amplía enums y bloquea reversión con valores nuevos presentes. No nuevas relaciones físicas ni reglas contables.

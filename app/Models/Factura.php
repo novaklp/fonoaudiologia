@@ -105,6 +105,11 @@ class Factura extends Model implements HasMedia
         return $this->hasMany(Presentacion::class, 'pre_fac_id', $this->getKeyName());
     }
 
+    public function ultimaPresentacion()
+    {
+        return $this->hasOne(Presentacion::class, 'pre_fac_id', $this->getKeyName())->ofMany(['pre_fecha' => 'max', 'pre_id' => 'max']);
+    }
+
     public function imputaciones()
     {
         return $this->hasMany(CobroImputacion::class, 'imp_fac_id', $this->getKeyName());

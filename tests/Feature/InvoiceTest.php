@@ -286,6 +286,61 @@ class InvoiceTest extends TestCase
         $this->rejected(fn () => app(InvoiceService::class)->present($row->fac_id, $data, InvoiceService::version($row->fresh())), 'record');
     }
 
+    public function test_sending_and_receiving_by_either_channel_do_not_imply_approval_or_payment(): void
+    {
+        [$patient] = $this->fixture();
+        foreach (['email', 'portal'] as $index => $channel) {
+            $invoice = $this->register($patient, ['number' => (string) (800 + $index)]);
+            foreach (['enviada', 'recibida', 'en_auditoria', 'aprobada'] as $step => $status) {
+                $event = app(InvoiceService::class)->present($invoice->fac_id, ['date' => '2026-01-'.(21 + $step).'T10:30', 'channel' => $channel, 'destination' => 'Destino QA', 'status' => $status, 'notes' => 'Control manual QA'], InvoiceService::version($invoice->fresh()));
+                $this->assertSame($status, $event->pre_estado_portal);
+                $this->assertSame($channel, $event->pre_canal);
+                $this->assertSame($status === 'aprobada' ? 'aprobada' : 'presentada', $invoice->fresh()->fac_estado);
+                $this->assertSame(0, $invoice->imputaciones()->count());
+            }
+            $this->assertSame(4, $invoice->presentaciones()->count());
+            Livewire::test(InvoiceDirectory::class)->call('show', $invoice->fac_id)->assertSee('Enviada')->assertSee('Recibida')->assertSee('Control manual QA');
+        }
+    }
+
+    public function test_follow_up_prefills_last_observed_situation_and_keeps_repeated_controls(): void
+    {
+        [$patient] = $this->fixture();
+        $invoice = $this->register($patient);
+        $component = Livewire::test(InvoiceDirectory::class)->call('present', $invoice->fac_id)
+            ->assertSet('presentation.channel', '')->assertSet('presentation.status', 'enviada')
+            ->set('presentation.date', '2026-01-21T10:30')->set('presentation.destination', 'facturas@example.test')
+            ->call('savePresentation')->assertHasErrors('presentation.channel')
+            ->set('presentation.channel', 'email')->assertSee('Por email: autorización, factura y planilla de asistencia.')
+            ->call('savePresentation')->assertHasNoErrors();
+        $invoice->refresh();
+        $oldVersion = InvoiceService::version($invoice);
+        $component->call('present', $invoice->fac_id)->assertSet('presentation.channel', 'email')
+            ->assertSet('presentation.destination', 'facturas@example.test')->assertSet('presentation.status', 'enviada')
+            ->assertSet('presentation.date', '')->set('presentation.date', '2026-01-22T11:00')
+            ->set('presentation.notes', 'Revisado, todavía sin respuesta')->call('savePresentation')->assertHasNoErrors();
+        $this->assertSame(2, $invoice->presentaciones()->count());
+        $this->assertSame('presentada', $invoice->fresh()->fac_estado);
+        $this->rejected(fn () => app(InvoiceService::class)->present($invoice->fac_id, ['date' => '2026-01-23T10:00', 'channel' => 'portal', 'destination' => 'Portal QA', 'status' => 'recibida'], $oldVersion), 'record');
+        $component->call('present', $invoice->fac_id)->set('presentation.channel', 'portal')
+            ->assertSee('Por portal: factura y planilla de asistencia; no se incluye la autorización.');
+    }
+
+    public function test_sending_event_and_invoice_state_rollback_together(): void
+    {
+        [$patient] = $this->fixture();
+        $invoice = $this->register($patient);
+        $this->mock(AuditService::class)->shouldReceive('record')->andThrow(new \RuntimeException('Fallo QA envío'));
+        try {
+            app(InvoiceService::class)->present($invoice->fac_id, ['date' => '2026-01-21T10:30', 'channel' => 'email', 'destination' => 'facturas@example.test', 'status' => 'enviada'], InvoiceService::version($invoice));
+            $this->fail('Debe revertir envío');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Fallo QA envío', $error->getMessage());
+        }
+        $this->assertSame(0, $invoice->presentaciones()->count());
+        $this->assertSame('emitida', $invoice->fresh()->fac_estado);
+    }
+
     public function test_livewire_validation_then_success_search_and_reload(): void
     {
         [$p] = $this->fixture();

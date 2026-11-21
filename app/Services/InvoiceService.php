@@ -190,7 +190,7 @@ class InvoiceService
         Gate::authorize('create', Factura::class);
         $data = Validator::make(array_intersect_key($input, array_flip(['date', 'channel', 'destination', 'status', 'notes'])), [
             'date' => 'required|date_format:Y-m-d\TH:i|before_or_equal:'.now(config('consultorio.timezone'))->format('Y-m-d H:i:s'),
-            'channel' => 'required|in:portal,email', 'destination' => 'required|string|max:255', 'status' => 'required|in:en_auditoria,observada,aprobada', 'notes' => 'nullable|required_if:status,observada|string|max:5000'], [], ['date' => 'fecha', 'channel' => 'canal', 'destination' => 'destino', 'status' => 'estado del portal', 'notes' => 'observaciones'])->validate();
+            'channel' => 'required|in:portal,email', 'destination' => 'required|string|max:255', 'status' => 'required|in:'.implode(',', array_keys(Presentacion::STATES)), 'notes' => 'nullable|required_if:status,observada|string|max:5000'], [], ['date' => 'fecha', 'channel' => 'canal', 'destination' => 'destino', 'status' => 'situación comprobada', 'notes' => 'observaciones'])->validate();
 
         return DB::transaction(function () use ($id, $data, $version) {
             $invoice = Factura::lockForUpdate()->findOrFail($id);
@@ -210,7 +210,7 @@ class InvoiceService
             }
             $row = Presentacion::create(['pre_fac_id' => $id, 'pre_fecha' => $date, 'pre_canal' => $data['channel'], 'pre_destino' => $data['destination'], 'pre_estado_portal' => $data['status'], 'pre_observacion' => $data['notes'] ?? null]);
             $before = $invoice->getAttributes();
-            $invoice->fac_estado = ['en_auditoria' => 'presentada', 'observada' => 'observada', 'aprobada' => 'aprobada'][$data['status']];
+            $invoice->fac_estado = ['enviada' => 'presentada', 'recibida' => 'presentada', 'en_auditoria' => 'presentada', 'observada' => 'observada', 'aprobada' => 'aprobada'][$data['status']];
             $invoice->save();
             app(AuditService::class)->record($row, 'presentacion');
             app(AuditService::class)->record($invoice, 'estado_presentacion', $before);

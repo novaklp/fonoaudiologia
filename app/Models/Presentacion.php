@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Presentacion extends Model
 {
+    public const STATES = ['enviada' => 'Enviada', 'recibida' => 'Recibida', 'en_auditoria' => 'En auditoría', 'observada' => 'Observada', 'aprobada' => 'Aprobada'];
+
     protected $table = 'presentaciones';
 
     protected $primaryKey = 'pre_id';

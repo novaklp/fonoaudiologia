@@ -12,7 +12,7 @@
 | Presentacion / presentaciones | Envío y respuesta de auditoría | Pertenece a FC activa; eventos conservados, orden cronológico, estado derivado de última novedad y control de versiones; aprobación no implica cobro |
 | CobroBancario / cobros_bancarios | Transferencia, lote, bruto/retención/neto | Cobertura, actor, token y contexto conservado; bruto = neto + retenciones, fecha/hora UTC con fecha local; fondos no imputados visibles; originales privados; sin edición/eliminación |
 | CobroImputacion / cobro_imputaciones | Asignación de importe a factura | Selección 1:N de FC completas sin pagos previos; importe completo calculado por servidor, cobertura y fondos suficientes; bloqueo/UUID/actor/auditoría; marca FC cobrada. Historia de parciales anteriores consultable, no nuevas asignaciones |
-| ReciboCobro / recibos_cobro | Seguimiento del recibo requerido | Referencia factura y cobro; circuito funcional pendiente. Plazo confirmado desde acreditación en horas corridas; no se generan tareas aún |
+| ReciboCobro / recibos_cobro | Seguimiento del recibo requerido | Tareas de nuevas imputaciones completas, plazo histórico y adjuntos privados implementados. Registro de entrega pendiente. No equivale a presentación de factura |
 | LiquidacionClinica / liquidaciones_clinicas | Cabecera de rendición a sede | Incluye detalles y componentes IOMA/particulares; servicio pendiente |
 | ComisionDetalle / comisiones_detalle | Normal, anticipo o ajuste | Unicidad normal por paciente/período y por factura; comisión individual completa, rendición puede seleccionar subconjunto (6/8). Cálculo, bases y anticipos pendientes |
 | NotificacionSistema / notificaciones_sistema | Alertas y lectura | Referencia polimórfica por tipo/id; sin FK polimórfica física |
@@ -39,3 +39,7 @@ CHG-0019: ReciboCobro conserva múltiples originales privados a través de la re
 CHG-0020: cartera pendiente es una proyección de Factura + CobroImputacion + contexto histórico. No otra entidad persistida. Paciente tiene muchas FC, agrupadas incluso si cambia de cobertura; institucionales sin paciente se separan por clínica/cobertura. Portal/email son datos actuales de ObraSocial, explícitamente identificados. Cobro completo/NC total retiran deuda según scopes y ledger vigentes, sin modificar documentos históricos al consultar.
 
 CHG-0021: bandeja de recibos es proyección derivada de ReciboCobro; solo sin_solicitud/solicitado entran en avisos de plazo. enviado/confirmado no producen aviso aunque su fecha límite sea pasada/nula. Plazo NULL se conserva como desconocido por revisar, sin inferencia de incumplimiento ni sustitución desde ObraSocial. No nueva entidad/notificación persistida.
+
+
+## CHG-0025 — novedades e informes
+Presentacion.pre_estado_portal admite enviada/recibida además de estados previos. Fecha/canal/destino/detalle registran comprobaciones humanas; no implican cobro. Factura.ultimaPresentacion selecciona fecha máxima e ID máximo como desempate. DocumentoPeriodo.doc_tipo admite informe con período de referencia, autorización opcional y originales privados; no calcula vencimiento semestral. Clínica mantiene porcentaje actual configurable 0..100 y alta precargada 0.00; no modifica porcentajes históricos.

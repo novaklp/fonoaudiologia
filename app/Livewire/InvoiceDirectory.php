@@ -261,7 +261,8 @@ class InvoiceDirectory extends Component
         $row = Factura::findOrFail($id);
         $this->selected = $id;
         $this->version = InvoiceService::version($row);
-        $this->presentation = ['date' => '', 'channel' => 'portal', 'destination' => '', 'status' => 'en_auditoria', 'notes' => ''];
+        $last = $row->presentaciones()->orderByDesc('pre_fecha')->orderByDesc('pre_id')->first();
+        $this->presentation = ['date' => '', 'channel' => $last?->pre_canal ?? '', 'destination' => $last?->pre_destino ?? '', 'status' => $last?->pre_estado_portal ?? 'enviada', 'notes' => ''];
         $this->resetValidation();
         $this->showDetails = false;
         $this->showForm = false;
@@ -284,7 +285,7 @@ class InvoiceDirectory extends Component
     public function render()
     {
         Gate::authorize('viewAny', Factura::class);
-        $query = Factura::query()->when($this->search !== '', function ($q) {
+        $query = Factura::with('ultimaPresentacion')->when($this->search !== '', function ($q) {
             $term = '%'.trim($this->search).'%';
             $q->where(fn ($q) => $q->where('fac_numero', 'like', $term)->orWhere('fac_contexto->paciente', 'like', $term)->orWhere('fac_contexto->obra_social', 'like', $term));
         })->when(preg_match('/^[0-9]{4}-[0-9]{2}$/D', $this->period), fn ($q) => $q->where('fac_periodo', $this->period))

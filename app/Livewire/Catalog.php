@@ -45,6 +45,10 @@ class Catalog extends Component
             $this->form[$key] = $field[1] === 'checkbox' ? false : '';
         }
 
+        if ($this->kind === 'clinicas') {
+            $this->form['porcentaje_comision'] = '0.00';
+        }
+
         if ($this->kind === 'usuarios') {
             $this->form['activo'] = true;
             $this->form['rol'] = 'profesional';

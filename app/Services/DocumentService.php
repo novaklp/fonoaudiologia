@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class DocumentService
 {
-    public const TYPES = ['asistencia' => 'Planilla de asistencia', 'autorizacion' => 'Original de autorización', 'factura' => 'Comprobante adjunto', 'otro' => 'Otro documento'];
+    public const TYPES = ['asistencia' => 'Planilla de asistencia', 'autorizacion' => 'Original de autorización', 'factura' => 'Comprobante adjunto', 'informe' => 'Informe de tratamiento', 'otro' => 'Otro documento'];
 
     public function upload(int $patientId, array $input, mixed $file, string $token): DocumentoPeriodo
     {
@@ -34,7 +34,7 @@ class DocumentService
         }
         $data['token'] = $token;
         $data = Validator::make($data, [
-            'type' => 'required|in:asistencia,autorizacion,factura,otro',
+            'type' => 'required|in:'.implode(',', array_keys(self::TYPES)),
             'period' => ['exclude_if:type,autorizacion', 'required', 'date_format:Y-m'],
             'authorization_id' => 'nullable|required_if:type,autorizacion|integer|exists:autorizaciones,aut_id',
             'notes' => 'nullable|string|max:3000', 'token' => 'required|uuid',

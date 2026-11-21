@@ -1,5 +1,7 @@
 # DER — relaciones físicas
 
+CHG-0025: regenerado desde MySQL; ampliación de enums de novedades e informes sin nuevas FK ni cardinalidades. Factura.ultimaPresentacion es una proyección de la relación existente con presentaciones.
+
 Generado desde el esquema real. Incluye PK, FK y atributos clave; BASE_DE_DATOS.md detalla todas las columnas e índices. Una relación no implica un módulo implementado.
 
 ```mermaid
