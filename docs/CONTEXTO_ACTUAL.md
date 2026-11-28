@@ -3,15 +3,22 @@
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
 
-## Última entrega funcional — CHG-0035
+## Última entrega funcional — CHG-0036
+Limpieza de textos/paneles obsoletos y código de plantilla Laravel Breeze/Volt sin uso:
+- Retirado el bloque `Módulos pendientes` de `/inicio` (`resources/views/dashboard.blade.php`) y actualizado el aviso en `resources/views/components/receipt-deadline.blade.php` para reflejar el módulo Recibos ya operativo.
+- Eliminados 27 archivos de plantilla Breeze/Volt sin uso (`routes/auth.php`, `Auth/VerifyEmailController`, `Livewire/Actions/Logout`, `Livewire/Forms/LoginForm`, `App\Models\User`, vistas/layouts/componentes Breeze), conservando intactos `Usuario`, los layouts/componentes Tabler propios, `VoltServiceProvider` y `NotificacionSistema`.
+
+Verificación final: `npm run build` (`61` módulos), `view:cache`/`view:clear` y `route:list` (`41` rutas) aprobados. Suites secuenciales completas: SQLite **247 pruebas / 2.169 aserciones (47,15 s)** y MySQL real `gestion_fono_validation` **247 / 2.169 (00:52,868)**. Principal `8088` y MySQL `3308` activos; historial Git local sin remoto ni PR. Ver `cambios/CHG-0036.md`.
+
+Pendientes vigentes: retirar precarga temporal `CHG-0033` antes de entrega final; y opcionalmente scripts de respaldo/restauración local si el usuario decide incorporarlos.
+
+## Entrega funcional anterior — CHG-0035
 Correcciones contables y reemplazos administrativos sin NC implementados y auditados en backend transaccional, auditoría atómica y vistas Livewire/Tabler (solo administración; profesional en solo lectura):
 1. **Desimputar imputaciones de cobros (`CollectionService::deallocate`, `/cobros`):** anula una imputación errónea con motivo obligatorio (`min:5`), confirmación explícita, versión de concurrencia y `cobros_mutex`, devolviendo el saldo disponible a la acreditación bancaria, restaurando `fac_estado` desde la última `Presentacion` (o `emitida`) y anulando/auditando la tarea `ReciboCobro` solo si nunca tuvo envíos, eventos ni adjuntos. Bloquea explícitamente si la factura tiene `ComisionDetalle` o recibo `enviado`/`confirmado`/con eventos o adjuntos.
 2. **Reabrir recibos confirmados (`ReceiptTrackingService::reopen`, `/recibos`):** migración incremental `2026_11_28_000001_extend_receipt_events_for_reopen` amplía `recibos_eventos.rce_estado` con `'reabierto'` preservando triggers `rce_no_update` / `rce_no_delete` en SQLite y MySQL. Permite devolver un recibo `confirmado` a `enviado` con motivo obligatorio e historial inmutable, ajustando la validación cronológica posterior a la última reapertura.
 3. **Reemplazo administrativo sin NC (`InvoiceReplacementService::link`, `/facturas`):** permite vincular un comprobante de reemplazo desde `FC` exigibles sin `notaCredito` ni movimientos contables, además del reemplazo con `NC` total en `anulada_nc`.
 
 Verificación final: migración aplicada a `gestion_fono` (61,83 ms) y regeneración de `BASE_DE_DATOS.md`/`DER.md`/`DER.mmd` (`22` tablas). Pint, `npm run build` (`61` módulos) y `view:cache`/`view:clear` aprobados tras el ajuste final en Blade (`wire:key` en modal de reemplazo tras hallazgo de QA). Suites secuenciales completas: SQLite **247 pruebas / 2.169 aserciones (93,19 s)** y MySQL real `gestion_fono_validation` **247 / 2.169 (01:37,139)**. QA aislado en `8090` (admin y profesional): tres circuitos con bloqueos/validaciones/persistencia tras recarga, `0` desbordes en `1440/768/390/320` y `0` errores JS. QA detenido; principal `8088` y MySQL `3308` activos; historial Git local sin remoto ni PR. Ver `cambios/CHG-0035.md`.
-
-Pendientes vigentes: procedimiento comprobado de respaldo/restauración (diferido por usuario); notificaciones automáticas adicionales; y retirar `CHG-0033` antes de entrega final.
 
 ## Entrega funcional anterior — CHG-0034
 Reporte #1 — **Libro Maestro Consolidado (`.xlsx` multi-hoja con fórmulas)** habilitado en `/reportes/libro-maestro` (menú lateral e Inicio) con descarga en `/reportes/libro-maestro/xlsx`. Genera libro de cinco hojas (`Resumen Ejecutivo`, `Universo Ambulatorio`, `Cobros y Lotes`, `Liquidaciones Clinicas`, `ETP Institucional`) con formato moneda `"$ "#,##0.00`, fórmulas reales `=SUM(...)`, saldos por fila y KPIs vinculados entre hojas, protegiendo todo texto libre contra inyección de fórmulas mediante `DataType::TYPE_STRING`. Filtros opcionales `desde` / `hasta` (`YYYY-MM`) persistentes en URL; solo lectura para administración y profesional con autorización de servidor y cabeceras `private, no-store, nosniff`. Completa los cinco reportes del sistema.

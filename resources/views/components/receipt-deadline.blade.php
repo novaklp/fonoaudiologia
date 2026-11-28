@@ -9,7 +9,7 @@
             <span class="badge {{ $receiptDeadline['state']==='elapsed'?'amber':'green' }}">{{ $receiptDeadline['state']==='elapsed'?'Plazo transcurrido':'Dentro del plazo' }}</span>
         </p>
         <p class="muted">{{ $receiptDeadline['hours'] }} horas corridas desde la acreditación, incluidos fines de semana. Horario del consultorio.</p>
-        <p class="muted mb-0">Esta fecha no confirma envío ni recepción. El registro de entrega de recibos todavía no está habilitado.</p>
+        <p class="muted mb-0">Esta fecha no confirma envío ni recepción. El seguimiento de entrega se registra desde el módulo Recibos.</p>
     @else
         <p class="muted mb-0">No se puede calcular la fecha límite: falta el requisito histórico, un plazo válido o la hora de acreditación. No se sustituyen por la configuración actual ni se supone una hora.</p>
     @endif
