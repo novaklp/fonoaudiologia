@@ -17,6 +17,7 @@
             ['/reportes/cobros', 'Reporte de cobros', 'file-text', 'reportes/cobros*'],
             ['/reportes/comisiones', 'Auditoría comisiones', 'file-text', 'reportes/comisiones*'],
             ['/reportes/balanza', 'Balanza mensual', 'file-text', 'reportes/balanza*'],
+            ['/reportes/libro-maestro', 'Libro maestro Excel', 'file-text', 'reportes/libro-maestro*'],
         ]],
     ];
     if (auth()->user()->can('administrar')) {

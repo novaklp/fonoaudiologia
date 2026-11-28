@@ -202,3 +202,5 @@ CHG-0028: reporte de cobros/comisiones/recibos reutiliza relaciones existentes, 
 CHG-0029: auditoría de comisiones por clínica reutiliza relaciones existentes de clínicas, rendiciones, comisiones, facturas y cobros; sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.
 
 CHG-0030: balanza mensual reutiliza facturas y cobro_imputaciones existentes; sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.
+
+CHG-0034: libro maestro consolidado Excel reutiliza facturas, cobros y liquidaciones existentes; sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.

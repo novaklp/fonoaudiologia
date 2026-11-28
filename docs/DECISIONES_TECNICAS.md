@@ -93,3 +93,5 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 - CHG-0030: balanza mensual (reporte #5) agrupa por `fac_periodo` sobre importes brutos de facturas FC vigentes (excluyendo NC, `anulada_nc` y `reemplazada`), separando Ambulatorio (`fac_es_institucional = false`) de ETP Institucional (`fac_es_institucional = true`), y Cobrado frente a En auditoría / pendiente. Los netos transferidos, retenciones y fondos sin asignar permanecen en `/reportes/cobros`.
 
 - CHG-0032: usuario confirma que IOMA y Particulares son importes manuales opcionales sumados al total entregado de la hoja (`OS + IOMA + Particulares`), y que los anticipos (`> 0`) y ajustes de saldo (`>= 0`) se registran siempre manualmente con motivo explícito sin compensaciones automáticas sobre comisiones normales.
+
+- CHG-0034: libro maestro `.xlsx` (reporte #1) protege todos los campos de texto libre mediante `DataType::TYPE_STRING` para evitar inyección de fórmulas en Excel, conservando fórmulas reales generadas únicamente por el servidor en saldos, totales y `Resumen Ejecutivo`.

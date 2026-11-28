@@ -13,6 +13,7 @@
         'reportes/cobros*' => 'Reportes · Cobros, comisiones y recibos',
         'reportes/comisiones*' => 'Reportes · Auditoría de comisiones',
         'reportes/balanza*' => 'Reportes · Balanza mensual',
+        'reportes/libro-maestro*' => 'Reportes · Libro maestro Excel',
         'gestion/*' => 'Administración del consultorio',
         'auditoria' => 'Auditoría del sistema',
         'configuracion' => 'Configuración',

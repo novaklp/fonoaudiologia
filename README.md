@@ -78,3 +78,6 @@ En Auditoría comisiones se comparan por clínica las rendiciones pagadas y las 
 
 ## Balanza mensual — CHG-0030
 En Balanza mensual se consolida por período prestacional (`AAAA-MM`) lo cobrado frente a lo pendiente o en auditoría de las facturas vigentes, separando facturación ambulatoria y ETP institucional, con filtros y PDF A4 horizontal. Excluye NC, anuladas por NC y reemplazadas. Consulta y PDF disponibles para administración y profesional.
+
+## Libro maestro Excel — CHG-0034
+En Libro maestro Excel se exporta un archivo `.xlsx` consolidado de cinco hojas (`Resumen Ejecutivo`, `Universo Ambulatorio`, `Cobros y Lotes`, `Liquidaciones Clinicas` y `ETP Institucional`) con fórmulas reales de totales, formato moneda `$ #,##0.00` y filtros opcionales por período. Consulta y descarga disponibles para administración y profesional.

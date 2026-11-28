@@ -62,3 +62,6 @@ Sin entidades ni FK nuevas. Agrega por `fac_periodo` las facturas `FC` vigentes 
 
 ## CHG-0032 — IOMA/Particulares, anticipos y ajustes manuales
 Sin cambios de esquema. `LiquidacionClinica` utiliza `liq_ioma_incluido` y `liq_particulares_incluido` sumados al `liq_monto_entregado`, y `liq_contexto` conserva tipo y motivo cuando aplica. `ComisionDetalle` utiliza `com_tipo` (`anticipada`, `ajuste_saldo`) con `com_contexto.reason` y sin compensar automáticamente la unicidad normal.
+
+## CHG-0034 — proyección de libro maestro Excel
+Sin entidades ni FK nuevas. Proyecta cinco hojas consolidadas a partir de `Factura` (vigentes ambulatorias y ETP), `CobroBancario`/`CobroImputacion` y `LiquidacionClinica`/`ComisionDetalle`.

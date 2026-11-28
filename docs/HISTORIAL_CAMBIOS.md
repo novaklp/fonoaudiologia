@@ -55,7 +55,9 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0032 | 28/11/2026 | Comisiones: agregados manuales IOMA/Particulares sumados al total entregado y circuito manual de anticipos y ajustes de saldo con motivo obligatorio | SQLite (50,13 s) y MySQL real (51,025 s): 240 / 2.018 por motor; Pint, build (61 módulos) y vistas; QA normal+IOMA/Particulares, anticipo con motivo, `/reportes/comisiones`, rol profesional y `1440/390/320` sin desbordes. Ver cambios/CHG-0032.md | Commit local 77070d6; sin remoto ni PR |
 
-| CHG-0033 | 28/11/2026 | Precarga temporal de usuario y contraseña de desarrollo local en `/ingresar` (fuera de Git; retirar antes de entrega final) | Pint, vistas y `PhaseOneTest` (21/330 en SQLite y MySQL); login directo verificado en `8088/ingresar` con 0 errores JS. Ver cambios/CHG-0033.md | Commit local identificado por CHG-0033; sin remoto ni PR |
+| CHG-0033 | 28/11/2026 | Precarga temporal de usuario y contraseña de desarrollo local en `/ingresar` (fuera de Git; retirar antes de entrega final) | Pint, vistas y `PhaseOneTest` (21/330 en SQLite y MySQL); login directo verificado en `8088/ingresar` con 0 errores JS. Ver cambios/CHG-0033.md | Commit local 2d9228b; sin remoto ni PR |
+
+| CHG-0034 | 28/11/2026 | Reporte #1 Libro Maestro Consolidado (`.xlsx` en 5 hojas con fórmulas reales, formato moneda y protección anti-inyección) | SQLite (95,25 s) y MySQL real (95,799 s): 243 / 2.073 por motor; Pint, build (61 módulos) y vistas; `IOFactory` verificando fórmulas/tipos; QA admin/profesional, descarga `.xlsx` y `1440/768/390/320` sin desbordes. Ver cambios/CHG-0034.md | Commit local identificado por CHG-0034; sin remoto ni PR |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 

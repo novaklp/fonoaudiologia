@@ -38,3 +38,6 @@ Reutiliza page-heading, toolbar de filtros (`month` y selectores), financial-sum
 
 ## CHG-0031 — pulido integral UX/UI y dashboard ejecutivo
 Menú lateral y móvil agrupado en cuatro áreas (*Clínica*, *Facturación y cobros*, *Reportes* y *Administración* según permiso), topbar contextual por ruta y Dashboard en `/inicio` con cuatro KPIs reales clickeables y *Gestión diaria* agrupada. Se corrige `::picker-icon` y altura `38px` en `.form-select` (eliminando doble flecha en Chromium), contraste blanco de `.btn-outline-secondary`, variantes `.notice.error`/`.notice.info` alineadas al contenido, `.badge` semánticos redondeados, `tabular-nums` en cifras, `.financial-summary` en `auto-fit`, `.agenda-controls` horizontal y `.stat-grid` en una columna bajo `575.98px`. Mantiene Tabler 1.7.5, Lucide local, `scrollbar-gutter:stable` y ausencia de recursos remotos.
+
+## CHG-0034 — libro maestro consolidado Excel
+Reutiliza `page-heading`, filtros `month` en toolbar, `financial-summary` y tabla/tarjetas móviles describiendo las cinco hojas exportadas sin CSS nuevo.
