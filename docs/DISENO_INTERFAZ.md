@@ -26,3 +26,6 @@ Mismo layout, tokens, filtros, tabla/tarjetas móviles y botones Tabler. Resumen
 
 ## CHG-0021 — prioridades de recibos
 Bandeja en Inicio reutiliza card/panel, task-row, task-icon y badge, con texto y número además de color. Pendientes de desarrollo permanecen debajo del panel operativo. Filtros de Recibos conservan layout común; nota/Limpiar filtros también en resultados válidos, error identificado por filtro, sin duplicar controles en vacío. Sin nuevas clases CSS ni cambio de framework.
+
+## CHG-0028 — reporte de seguimiento
+Reutiliza page-heading, filtros rotulados, financial-summary, paneles de acreditación, detail-grid y tablas/tarjetas adaptables. Sin nuevos tokens o estética aislada. PDF conserva formato documental horizontal con cuatro columnas y cabecera de cada acreditación, importes bancarios una vez por grupo y notas sobre alcance de los totales. Verificar escritorio/celular y exportación con datos ficticios en pestaña existente.

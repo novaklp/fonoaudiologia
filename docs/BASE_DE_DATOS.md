@@ -679,3 +679,6 @@ recibos_eventos agrega FK restrict a recibos_cobro y usuarios (ambas relaciones 
 
 ## CHG-0027 — contexto de comisiones normales
 Siete columnas nullable nuevas: liquidaciones_clinicas.liq_carga_id UUID único, liq_usu_id FK restrict a usuarios, liq_contexto JSON; comisiones_detalle.com_imp_id FK restrict a cobro_imputaciones, com_base_neta DECIMAL(12,2), com_porcentaje DECIMAL(5,2), com_contexto JSON. 22 tablas; unicidades normales existentes intactas. Sin completar valores anteriores. Rollback bloqueado si cualquiera de las columnas contiene contexto nuevo. Aplicación en principal verificada por igualdad de atributos anteriores/conteos, sin fixtures.
+
+## CHG-0028 — reporte derivado
+Sin cambios de tablas, índices, columnas ni claves. Lectura de cobros/imputaciones/FC, comisiones/rendiciones y recibos existentes; deduplicación de com_id en totales. Diccionario estructural de CHG-0027 continúa vigente.

@@ -35,11 +35,17 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0021 | 20/11/2026 | Bandeja de recibos en Inicio, criterio temporal compartido y filtros URL; confirmación base neta/importe manual para futuras comisiones | 192 pruebas / 1.454 aserciones en SQLite (26,97 s) y MySQL (50,832 s), secuenciales; Pint, build y vistas correctos; QA funcional/roles/responsive; ver cambios/CHG-0021.md | No creado; sin remoto |
 
+| CHG-0022 | 21/11/2026 | Configuración workspace de agentes Gemini Argon, implementador liviano y revisor técnico; instrucciones, prompt y skill de trabajo | Archivos `.github` creados y frontmatter válido; API key de Gemini conservada en SecretStorage; prueba de respuesta y selección de modelos pendiente desde el selector de VS Code | No creado; sin remoto |
+
+| CHG-0023 | 21/11/2026 | Reparación de modelos Gemini en agentes VS Code: eliminado `gemini-4-argon`, modelos reales confirmados y clave sincronizada fuera de Git | API Gemini validada por llamada mínima; el modelo estable `gemini-2.5-flash` responde. Frontmatter y SecretStorage conservados; recarga final del selector pendiente | No creado; sin remoto |
+
 | CHG-0025 | 21/11/2026 | Seguimiento de envío/recepción/control de FC, informes privados y 0 % inicial en clínicas | SQLite y MySQL secuenciales: 197 / 1.534 por motor; build/vistas/Pint modificado; reversión protegida, QA roles/recarga/descarga y 320..1440. Ver cambios/CHG-0025.md | Commit local identificado por CHG-0025; sin remoto ni PR |
 
 | CHG-0026 | 21/11/2026 | Entrega/confirmación manual de recibos, historial inmutable y constancia opcional | SQLite/MySQL 206 / 1.618 por motor; concurrencia tres escenarios; build/vistas/Pint modificado; QA roles, filtros/bandeja/recarga y 320..1440. Ver cambios/CHG-0026.md | Commit local identificado por CHG-0026; sin remoto ni PR |
 
 | CHG-0027 | 21/11/2026 | Comisiones normales y rendiciones completas por selección; neto manual por FC sin prorrateo, final manual incluso 0 %, historia y comprobantes privados | SQLite/MySQL 222 / 1.770 por motor; cuatro casos concurrentes MySQL; migración conservadora, build/vistas/Pint; QA de pago/pendiente/roles/adjuntos/hash/enlaces/320..1440. Ver cambios/CHG-0027.md | Historial local CHG-0027 (checkpoint 6deeb02 y entrega normal); sin remoto ni PR |
+
+| CHG-0028 | 28/11/2026 | Reporte #2 de cobros, comisiones y recibos con filtros URL, totales exactos sin doble conteo, enlaces cruzados y PDF A4 horizontal | SQLite (46,05 s) y MySQL real (50,861 s): 228 / 1.835 por motor; Pint, build (61 módulos) y vistas; QA admin/profesional, filtros/recarga/PDF y 320..1440 sin desbordes. Ver cambios/CHG-0028.md | Commit local identificado por CHG-0028; sin remoto ni PR |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
@@ -48,3 +54,5 @@ Commit de entrega: e50d087 (CHG-0001 y CHG-0002). Una revisión final normalizó
 CHG-0003 está conservado en el commit a2ac960. CHG-0004 se identifica por el mensaje del commit local, consultable con git log.
 
 CHG-0011 — Recuperación de acceso local expresamente autorizada, hash/auditoría y login persistente verificados; sin código ni PR. No se registran secretos.
+
+| CHG-0024 | 21/11/2026 | Diagnóstico general y prioridades, sin cambios funcionales | SQLite final secuencial 192 / 1.454; build y auditorías sin avisos; Pint falla formato en 11 archivos. Servicios 8088/3308 sin respuesta; MySQL/navegador pendientes de nueva verificación. Ver cambios/CHG-0024.md | No creado; informe local sin commit propio |

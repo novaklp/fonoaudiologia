@@ -122,3 +122,6 @@ Reporte original #4 de cartera pendiente por paciente implementado: consulta con
 Bandeja de recibos en Inicio con tres categorías y acceso directo filtrado; plazos históricos, estados terminales excluidos, filtros URL validados/persistentes y limpieza disponible. No envía recibos ni implementa registro de entrega/confirmación. Conteos/etiquetas/filtros comparten reloj a segundos.
 
 Usuario confirma base de comisión en neto transferido y entrada manual del importe final acordado. Ejemplo FC100.000/neto90.000/retenciones10.000/comisión25% => base90.000,referencia22.500. Sustituye la duda sobre bruto/neto y redondeo automático. Atribución por FC en lote, anticipos, ajustes/saldos siguen por definir; comisiones no habilitadas por esta entrega.
+
+## Actualizaciones CHG-0025 a CHG-0028
+Seguimiento manual de presentación Enviada/Recibida e informes privados, entrega/confirmación de recibos y rendiciones normales completos según respuestas del usuario. Neto por FC manual sin prorrateo; final de comisión manual incluso con 0 %, selección de ítems completos. Reporte #2 de cobros/comisiones/recibos habilitado sin calcular pasivo desconocido. Anticipos/ajustes/agregados IOMA-particulares y demás reportes/Excel/balance continúan pendientes. CONTEXTO_ACTUAL.md conserva evidencia vigente y límites; las secciones anteriores son antecedentes.

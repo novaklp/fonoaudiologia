@@ -196,3 +196,5 @@ CHG-0020: la cartera reutiliza pacientes 1:N facturas, obras_sociales 1:N factur
 CHG-0021: bandeja de recibos reutiliza recibos_cobro con sus referencias a FC/acreditación; no nuevas cardinalidades ni FK. DER.mmd conserva vigencia. NotificacionSistema no recibe registros de esta consulta.
 
 CHG-0027: usuarios 1:N liquidaciones_clinicas (liq_usu_id opcional en historia) y cobro_imputaciones 1:N comisiones_detalle (com_imp_id opcional en historia), ambas FK restrict. Otras relaciones/unicidades conservadas. Media mantiene relación polimórfica validada en aplicación. DER y diccionario regenerados desde MySQL principal; 22 tablas.
+
+CHG-0028: reporte de cobros/comisiones/recibos reutiliza relaciones existentes, sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.
