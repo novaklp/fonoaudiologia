@@ -16,6 +16,18 @@ class Login extends Component
 
     public bool $remember = false;
 
+    public function mount(): void
+    {
+        if (app()->isLocal() && ! app()->runningUnitTests()) {
+            $email = (string) config('consultorio.dev_login_email', '');
+            $password = (string) config('consultorio.dev_login_password', '');
+            if ($email !== '' && $password !== '') {
+                $this->email = $email;
+                $this->password = $password;
+            }
+        }
+    }
+
     public function login()
     {
         $this->validate(['email' => 'required|email', 'password' => 'required|string']);

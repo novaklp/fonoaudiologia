@@ -1,5 +1,8 @@
 # Contexto actual — 28/11/2026
 
+## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
+Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Verificado con Pint, `PhaseOneTest` en SQLite/MySQL (21 / 330 por motor) y acceso directo en `http://127.0.0.1:8088/ingresar` (`0` errores JS). Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
+
 ## Última entrega funcional — CHG-0032
 Comisiones ampliadas según las definiciones confirmadas por el usuario: (1) agregados manuales opcionales de **IOMA** y **Particulares** en rendiciones, sumados exactamente al total entregado (`OS + IOMA + Particulares`); y (2) circuito explícito **`+ Anticipo / ajuste`** en `/comisiones` con motivo obligatorio (`min:5`), vinculado a una factura `FC` vigente de la clínica (`anticipada > 0`, `ajuste_saldo >= 0`), control de versión, `cobros_mutex`, idempotencia por UUID/actor/entrada y auditoría atómica, sin compensaciones automáticas ni migraciones.
 

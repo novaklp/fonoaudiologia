@@ -53,7 +53,9 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0031 | 28/11/2026 | Pulido integral UX/UI sobre Tabler: menú agrupado, topbar contextual, Dashboard ejecutivo con KPIs reales y corrección visual de selects, botones, avisos, agenda y móvil | `npm run build` (61 módulos) y vistas; SQLite/MySQL 237 / 1.962; QA multi-módulo en `1440/768/390/320` + re-verificación de capturas tras último CSS (`scrollDeltaX=0`, 0 errores JS). Ver cambios/CHG-0031.md | Commit local 128a67a; sin remoto ni PR |
 
-| CHG-0032 | 28/11/2026 | Comisiones: agregados manuales IOMA/Particulares sumados al total entregado y circuito manual de anticipos y ajustes de saldo con motivo obligatorio | SQLite (50,13 s) y MySQL real (51,025 s): 240 / 2.018 por motor; Pint, build (61 módulos) y vistas; QA normal+IOMA/Particulares, anticipo con motivo, `/reportes/comisiones`, rol profesional y `1440/390/320` sin desbordes. Ver cambios/CHG-0032.md | Commit local identificado por CHG-0032; sin remoto ni PR |
+| CHG-0032 | 28/11/2026 | Comisiones: agregados manuales IOMA/Particulares sumados al total entregado y circuito manual de anticipos y ajustes de saldo con motivo obligatorio | SQLite (50,13 s) y MySQL real (51,025 s): 240 / 2.018 por motor; Pint, build (61 módulos) y vistas; QA normal+IOMA/Particulares, anticipo con motivo, `/reportes/comisiones`, rol profesional y `1440/390/320` sin desbordes. Ver cambios/CHG-0032.md | Commit local 77070d6; sin remoto ni PR |
+
+| CHG-0033 | 28/11/2026 | Precarga temporal de usuario y contraseña de desarrollo local en `/ingresar` (fuera de Git; retirar antes de entrega final) | Pint, vistas y `PhaseOneTest` (21/330 en SQLite y MySQL); login directo verificado en `8088/ingresar` con 0 errores JS. Ver cambios/CHG-0033.md | Commit local identificado por CHG-0033; sin remoto ni PR |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 
