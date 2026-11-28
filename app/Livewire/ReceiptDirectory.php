@@ -46,13 +46,23 @@ class ReceiptDirectory extends Component
 
     public bool $showTracking = false;
 
+    public bool $showReopen = false;
+
     public array $tracking = [];
+
+    public array $reopenForm = ['reason' => '', 'confirmed' => false];
 
     #[Locked]
     public ?string $trackingToken = null;
 
     #[Locked]
     public ?string $trackingVersion = null;
+
+    #[Locked]
+    public ?string $reopenToken = null;
+
+    #[Locked]
+    public ?string $reopenVersion = null;
 
     public function track(): void
     {
@@ -66,7 +76,50 @@ class ReceiptDirectory extends Component
         $this->trackingToken = (string) Str::uuid();
         $this->resetValidation();
         $this->showDetails = false;
+        $this->showReopen = false;
         $this->showTracking = true;
+    }
+
+    public function openReopen(): void
+    {
+        $receipt = ReciboCobro::with(['fac', 'cob'])->findOrFail($this->selected ?? 0);
+        Gate::authorize('track', $receipt);
+        $this->reopenForm = ['reason' => '', 'confirmed' => false];
+        $this->reopenVersion = ReceiptTrackingService::version($receipt);
+        $this->reopenToken = (string) Str::uuid();
+        $this->resetValidation();
+        $this->showDetails = false;
+        $this->showTracking = false;
+        $this->showReopen = true;
+    }
+
+    public function reopenReceipt(): void
+    {
+        Gate::authorize('administrar');
+        try {
+            app(ReceiptTrackingService::class)->reopen(
+                $this->selected ?? 0,
+                $this->reopenForm['reason'] ?? '',
+                $this->reopenForm['confirmed'] ?? false,
+                $this->reopenVersion ?? '',
+                $this->reopenToken ?? ''
+            );
+        } catch (ValidationException $error) {
+            foreach ($error->errors() as $field => $messages) {
+                foreach ($messages as $message) {
+                    $this->addError('reopenForm.'.$field, $message);
+                }
+            }
+
+            return;
+        } catch (\Throwable $error) {
+            report($error);
+            $this->addError('reopenForm.record', 'No se pudo reabrir la confirmación. Revisá el detalle antes de reintentar.');
+
+            return;
+        }
+        $this->show($this->selected);
+        session()->flash('status', 'Confirmación reabierta. Podés registrar una nueva entrega o confirmación corregida.');
     }
 
     public function saveTracking(): void
@@ -119,6 +172,7 @@ class ReceiptDirectory extends Component
         $this->selected = $id;
         $this->showDetails = true;
         $this->showTracking = false;
+        $this->showReopen = false;
     }
 
     public function attach(): void
@@ -168,7 +222,7 @@ class ReceiptDirectory extends Component
             $q->where(fn ($q) => $q->whereHas('fac', fn ($q) => $q->where('fac_numero', 'like', $term)->orWhere('fac_contexto->paciente', 'like', $term)->orWhere('fac_contexto->obra_social', 'like', $term))->orWhereHas('cob', fn ($q) => $q->where('cob_op_numero', 'like', $term)));
         })->when($this->collection !== '', fn ($q) => $q->where('rec_cob_id', $this->collection))
             ->when(array_key_exists($this->status, ReceiptTaskService::STATES), fn ($q) => $q->where('rec_estado', $this->status));
-        $current = ($this->showDetails || $this->showTracking) && $this->selected ? ReciboCobro::with(['fac', 'cob', 'media'])->findOrFail($this->selected) : null;
+        $current = ($this->showDetails || $this->showTracking || $this->showReopen) && $this->selected ? ReciboCobro::with(['fac', 'cob', 'media'])->findOrFail($this->selected) : null;
         if ($current) {
             Gate::authorize('view', $current);
         }

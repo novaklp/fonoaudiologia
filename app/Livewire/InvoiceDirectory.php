@@ -154,7 +154,7 @@ class InvoiceDirectory extends Component
         $this->resetValidation();
         $this->showReplacement = false;
         $this->show($row->fac_id);
-        session()->flash('status', 'Reemplazo vinculado. Se conservaron ambos comprobantes y su NC.');
+        session()->flash('status', $row->notaCredito()->exists() ? 'Reemplazo vinculado. Se conservaron ambos comprobantes y su NC.' : 'Reemplazo administrativo vinculado sin NC. La factura anterior salió de cartera exigible.');
     }
 
     public function mount(): void

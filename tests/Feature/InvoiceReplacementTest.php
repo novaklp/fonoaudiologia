@@ -12,6 +12,7 @@ use App\Models\ObraSocial;
 use App\Models\Paciente;
 use App\Models\Usuario;
 use App\Services\AuditService;
+use App\Services\CollectionService;
 use App\Services\InvoiceAttachmentService;
 use App\Services\InvoiceReplacementService;
 use App\Services\InvoiceService;
@@ -100,12 +101,49 @@ class InvoiceReplacementTest extends TestCase
     {
         [$first,$second,$credit,$patient] = $this->fixture();
         $third = $this->invoice($patient, 3);
+        $second->update(['fac_estado' => 'cobrada']);
         $this->rejected(fn () => $this->link($second, $third), 'record');
         $this->rejected(fn () => $this->link($first, $first), 'target_id');
         $this->rejected(fn () => $this->link($credit, $second), 'target_id');
         $this->rejected(fn () => $this->link($first, $credit), 'target_id');
         $credit->update(['fac_importe_bruto' => '1.00']);
         $this->rejected(fn () => $this->link($first, $second), 'record');
+        $credit->delete();
+        $this->rejected(fn () => $this->link($first, $second), 'record');
+    }
+
+    public function test_administrative_replacement_without_nc_works_for_clean_exigible_invoice_and_blocks_movements(): void
+    {
+        [$first,$second,,$patient] = $this->fixture();
+        $clean = $this->invoice($patient, 3, ['amount' => '9500.00']);
+        $replacement = $this->invoice($patient, 4, ['amount' => '9500.00']);
+        app(InvoiceService::class)->present($clean->fac_id, ['date' => '2026-01-22T10:00', 'channel' => 'portal', 'destination' => 'Portal QA', 'status' => 'enviada'], InvoiceService::version($clean));
+
+        // Administrative replacement without NC via Livewire UI.
+        $component = Livewire::test(InvoiceDirectory::class)->call('show', $clean->fac_id)->assertSee('Vincular factura de reemplazo')
+            ->call('replaceInvoice', $clean->fac_id)->assertSee('Reemplazo administrativo sin Nota de Crédito');
+        $component->set('replacementTarget', (string) $replacement->fac_id)->call('reviewReplacement')
+            ->set('replacementForm.reason', 'Error administrativo en destinatario sin emisión de NC')->set('replacementForm.confirmed', true)
+            ->call('saveReplacement')->assertHasNoErrors()->assertSee('Reemplazada por');
+
+        $clean->refresh();
+        $this->assertSame('reemplazada', $clean->fac_estado);
+        $this->assertNull($clean->notaCredito);
+        $this->assertSame($replacement->fac_id, $clean->fac_reemplazada_por_id);
+        $this->assertNotContains($clean->fac_id, Factura::exigibles()->pluck('fac_id')->all());
+        $this->assertContains($replacement->fac_id, Factura::exigibles()->pluck('fac_id')->all());
+        $this->assertSame('Reemplazo administrativo sin NC', AuditoriaLog::where('aud_entidad', 'facturas')->where('aud_entidad_id', $clean->fac_id)->where('aud_accion', 'reemplazo_comprobante')->firstOrFail()->aud_valores_nuevos['_contexto']['modalidad']);
+
+        // Cannot link an exigible invoice if it already has collection allocations or commissions.
+        $bank = app(CollectionService::class)->register(['coverage_id' => $clean->fac_os_id, 'bank' => 'Banco QA', 'accredited_at' => '2026-01-25T10:00', 'op' => 'OP-REP-1', 'gross' => '9500', 'withheld' => '0', 'net' => '9500'], (string) Str::uuid());
+        app(CollectionService::class)->allocate($bank->cob_id, [['invoice_id' => $replacement->fac_id]], (string) Str::uuid());
+        $otherTarget = $this->invoice($patient, 5, ['amount' => '9500.00']);
+        $this->rejected(fn () => $this->link($replacement->fresh(), $otherTarget), 'record');
+        app(CollectionService::class)->deallocate($bank->cob_id, $bank->imputaciones()->firstOrFail()->imp_id, 'Desimputación para prueba de reemplazo', true, CollectionService::allocationVersion($bank->fresh(), $bank->imputaciones()->firstOrFail(), $replacement->fresh(), null));
+        $linkedFromSecond = $this->link($replacement->fresh(), $otherTarget, 'Reemplazo luego de desimputar cobro');
+        $this->assertSame('reemplazada', $linkedFromSecond->fac_estado);
+        $this->assertSame($otherTarget->fac_id, $linkedFromSecond->fac_reemplazada_por_id);
+        $this->assertSame([$otherTarget->fac_id], Factura::exigibles()->whereKey([$clean->fac_id, $replacement->fac_id, $otherTarget->fac_id])->pluck('fac_id')->all());
     }
 
     public function test_reason_confirmation_and_preview_are_required(): void

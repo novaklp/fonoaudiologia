@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\CobroBancario;
 use App\Models\CobroImputacion;
+use App\Models\ComisionDetalle;
 use App\Models\Factura;
 use App\Models\ObraSocial;
+use App\Models\ReciboCobro;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -166,6 +168,81 @@ class CollectionService
             app(AuditService::class)->record($bank, 'distribucion_cobro', $bank->getAttributes(), ['despues' => ['importe_distribuido' => self::decimal($sum), 'saldo_sin_imputar' => self::decimal($available - $sum)]]);
 
             return $bank;
+        }, 3);
+    }
+
+    public static function allocationVersion(CobroBancario $bank, CobroImputacion $allocation, Factura $invoice, ?ReciboCobro $receipt): string
+    {
+        return hash('sha256', json_encode([
+            (string) $bank->cob_id, (string) $bank->cob_updated_at?->toIso8601String(),
+            (string) $allocation->imp_id, (string) $allocation->imp_monto_asignado,
+            InvoiceService::version($invoice),
+            $receipt ? ReceiptTrackingService::version($receipt) : 'sin-recibo',
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    public function deallocate(int $collectionId, int $allocationId, mixed $reason, mixed $confirmed, string $version): CobroBancario
+    {
+        Gate::authorize('create', CobroBancario::class);
+        $data = Validator::make([
+            'allocation_id' => $allocationId,
+            'reason' => is_string($reason) ? trim($reason) : $reason,
+            'confirmed' => $confirmed,
+            'version' => $version,
+        ], [
+            'allocation_id' => 'required|integer|min:1',
+            'reason' => 'required|string|min:5|max:3000',
+            'confirmed' => 'accepted',
+            'version' => 'required|string|size:64',
+        ], ['confirmed.accepted' => 'Revisá la imputación y confirmá la desimputación.'], ['reason' => 'motivo', 'allocation_id' => 'imputación'])->validate();
+
+        return DB::transaction(function () use ($collectionId, $data) {
+            $this->lock();
+            $bank = CobroBancario::lockForUpdate()->findOrFail($collectionId);
+            $allocation = CobroImputacion::where('imp_cob_id', $collectionId)->lockForUpdate()->find($data['allocation_id']);
+            if (! $allocation) {
+                throw ValidationException::withMessages(['record' => 'La imputación ya no está disponible o fue revertida.']);
+            }
+            $invoice = Factura::lockForUpdate()->findOrFail($allocation->imp_fac_id);
+            $receipt = ReciboCobro::where('rec_cob_id', $bank->cob_id)->where('rec_fac_id', $invoice->fac_id)->lockForUpdate()->first();
+            if (! hash_equals(self::allocationVersion($bank, $allocation, $invoice, $receipt), $data['version'])) {
+                throw ValidationException::withMessages(['record' => 'La imputación o su recibo cambiaron antes de confirmar. Volvé a abrir el detalle del cobro.']);
+            }
+            if (ComisionDetalle::where('com_imp_id', $allocation->imp_id)->exists() || ComisionDetalle::where('com_fac_id', $invoice->fac_id)->exists()) {
+                throw ValidationException::withMessages(['record' => 'La factura ya tiene comisiones registradas. Requiere revisión previa antes de desimputar el cobro.']);
+            }
+            if ($receipt && (in_array($receipt->rec_estado, ['enviado', 'confirmado'], true) || $receipt->eventos()->exists() || $receipt->media()->exists())) {
+                throw ValidationException::withMessages(['record' => 'El recibo asociado ya tiene envío, confirmación o archivos adjuntos. Requiere revisión previa antes de desimputar el cobro.']);
+            }
+            $allocatedMinor = ExactDecimal::minor($allocation->imp_monto_asignado);
+            $previousPaid = ExactDecimal::minor((string) $invoice->imputaciones()->sum('imp_monto_asignado'));
+            $remainingPaid = $previousPaid - $allocatedMinor;
+            $bankAvailableBefore = ExactDecimal::minor($bank->cob_importe_bruto_liquidado) - ExactDecimal::minor((string) $bank->imputaciones()->sum('imp_monto_asignado'));
+            $invoiceBefore = $invoice->getAttributes();
+            $bankBefore = $bank->getAttributes();
+            if ($receipt) {
+                $receiptBefore = $receipt->getAttributes();
+                app(AuditService::class)->record($receipt, 'tarea_recibo_anulada', $receiptBefore, ['despues' => ['motivo' => $data['reason'], 'comprobante' => $invoice->identificacion, 'op' => $bank->cob_op_numero]]);
+                $receipt->delete();
+            }
+            $allocation->delete();
+            if ($invoice->fac_estado === 'cobrada' && $remainingPaid < ExactDecimal::minor($invoice->fac_importe_bruto)) {
+                $lastPresentation = $invoice->presentaciones()->orderByDesc('pre_fecha')->orderByDesc('pre_id')->first();
+                $invoice->fac_estado = $lastPresentation
+                    ? ['enviada' => 'presentada', 'recibida' => 'presentada', 'en_auditoria' => 'presentada', 'observada' => 'observada', 'aprobada' => 'aprobada'][$lastPresentation->pre_estado_portal]
+                    : 'emitida';
+                $invoice->save();
+            }
+            $invoiceGross = ExactDecimal::minor($invoice->fac_importe_bruto);
+            app(AuditService::class)->record($invoice, 'desimputacion_cobro', $invoiceBefore, [
+                'antes' => ['cobrado' => self::decimal($previousPaid), 'saldo' => self::decimal($invoiceGross - $previousPaid), 'op' => $bank->cob_op_numero],
+                'despues' => ['comprobante' => $invoice->identificacion, 'op' => $bank->cob_op_numero, 'cobrado' => self::decimal($remainingPaid), 'saldo' => self::decimal($invoiceGross - $remainingPaid), 'motivo' => $data['reason']],
+            ]);
+            app(AuditService::class)->record($bank, 'anulacion_imputacion', $bankBefore, [
+                'despues' => ['comprobante' => $invoice->identificacion, 'importe_desimputado' => self::decimal($allocatedMinor), 'saldo_sin_imputar' => self::decimal($bankAvailableBefore + $allocatedMinor), 'motivo' => $data['reason']],
+            ]);
+
+            return $bank->fresh();
         }, 3);
     }
 }

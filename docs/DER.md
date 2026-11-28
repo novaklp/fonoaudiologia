@@ -1,7 +1,5 @@
 # DER — relaciones físicas
 
-CHG-0027: esquema vigente regenerado desde MySQL; incluye nuevas FK de actor e imputación y recibos_eventos de CHG-0026.
-
 Generado desde el esquema real. Incluye PK, FK y atributos clave; BASE_DE_DATOS.md detalla todas las columnas e índices. Una relación no implica un módulo implementado.
 
 ```mermaid
@@ -182,25 +180,3 @@ erDiagram
 ```
 
 Usuarios, pacientes y cobros con relaciones opcionales se representan con cardinalidad cero o uno donde la FK admite NULL. Las referencias genéricas de auditoría/notificaciones y model_type/model_id de media no se dibujan como FK físicas.
-
-CHG-0016: la alerta de salto cronológico deriva de pacientes 1:N facturas y facturas 1:N cobro_imputaciones existentes. No agrega entidades, FK ni relaciones físicas al DER.
-
-CHG-0017: las relaciones físicas de recibos con factura/cobro se mantienen. Una tarea por par cobro/factura, protegida por índice único; no otra entidad.
-
-CHG-0018: condiciones de entrega son atributos de ObraSocial, conservados en JSON histórico de CobroBancario; sin nuevas cardinalidades.
-
-CHG-0019: ReciboCobro tiene originales mediante media.model_type/model_id, relación polimórfica validada por la aplicación. No se agrega una FK física al DER ni cambia el esquema.
-
-CHG-0020: la cartera reutiliza pacientes 1:N facturas, obras_sociales 1:N facturas y facturas 1:N cobro_imputaciones. Es una proyección de lectura, no agrega FK/entidad/cardinalidad; DER.mmd permanece vigente.
-
-CHG-0021: bandeja de recibos reutiliza recibos_cobro con sus referencias a FC/acreditación; no nuevas cardinalidades ni FK. DER.mmd conserva vigencia. NotificacionSistema no recibe registros de esta consulta.
-
-CHG-0027: usuarios 1:N liquidaciones_clinicas (liq_usu_id opcional en historia) y cobro_imputaciones 1:N comisiones_detalle (com_imp_id opcional en historia), ambas FK restrict. Otras relaciones/unicidades conservadas. Media mantiene relación polimórfica validada en aplicación. DER y diccionario regenerados desde MySQL principal; 22 tablas.
-
-CHG-0028: reporte de cobros/comisiones/recibos reutiliza relaciones existentes, sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.
-
-CHG-0029: auditoría de comisiones por clínica reutiliza relaciones existentes de clínicas, rendiciones, comisiones, facturas y cobros; sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.
-
-CHG-0030: balanza mensual reutiliza facturas y cobro_imputaciones existentes; sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.
-
-CHG-0034: libro maestro consolidado Excel reutiliza facturas, cobros y liquidaciones existentes; sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.

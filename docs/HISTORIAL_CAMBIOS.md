@@ -57,7 +57,9 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0033 | 28/11/2026 | Precarga temporal de usuario y contraseña de desarrollo local en `/ingresar` (fuera de Git; retirar antes de entrega final) | Pint, vistas y `PhaseOneTest` (21/330 en SQLite y MySQL); login directo verificado en `8088/ingresar` con 0 errores JS. Ver cambios/CHG-0033.md | Commit local 2d9228b; sin remoto ni PR |
 
-| CHG-0034 | 28/11/2026 | Reporte #1 Libro Maestro Consolidado (`.xlsx` en 5 hojas con fórmulas reales, formato moneda y protección anti-inyección) | SQLite (95,25 s) y MySQL real (95,799 s): 243 / 2.073 por motor; Pint, build (61 módulos) y vistas; `IOFactory` verificando fórmulas/tipos; QA admin/profesional, descarga `.xlsx` y `1440/768/390/320` sin desbordes. Ver cambios/CHG-0034.md | Commit local identificado por CHG-0034; sin remoto ni PR |
+| CHG-0034 | 28/11/2026 | Reporte #1 Libro Maestro Consolidado (`.xlsx` en 5 hojas con fórmulas reales, formato moneda y protección anti-inyección) | SQLite (95,25 s) y MySQL real (95,799 s): 243 / 2.073 por motor; Pint, build (61 módulos) y vistas; `IOFactory` verificando fórmulas/tipos; QA admin/profesional, descarga `.xlsx` y `1440/768/390/320` sin desbordes. Ver cambios/CHG-0034.md | Commit local 618a3d4; sin remoto ni PR |
+
+| CHG-0035 | 28/11/2026 | Correcciones contables: desimputación de cobros con bloqueo ante comisiones/recibos, reapertura inmutable de recibos confirmados y reemplazo administrativo sin NC | Migración `2026_11_28_000001_extend_receipt_events_for_reopen` en MySQL/SQLite + `BASE_DE_DATOS.md`/`DER.md`; Pint, build (`61` módulos), vistas; SQLite (93,19 s) y MySQL real (01:37,139): 247 / 2.169 por motor; QA admin/profesional y `1440/768/390/320` sin desbordes ni errores JS. Ver cambios/CHG-0035.md | Commit local CHG-0035; sin remoto ni PR |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 

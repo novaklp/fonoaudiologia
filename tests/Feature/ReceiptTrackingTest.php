@@ -203,4 +203,70 @@ class ReceiptTrackingTest extends TestCase
         $this->rejected(fn () => $this->record($otherReceipt), 'record');
         $this->assertSame('sin_solicitud', $otherReceipt->fresh()->rec_estado);
     }
+
+    public function test_confirmed_receipt_can_be_reopened_preserving_immutable_history_and_guards(): void
+    {
+        [$receipt, $admin] = $this->fixture();
+        $this->record($receipt);
+        $this->record($receipt, ['state' => 'confirmado', 'date' => '2026-01-25T12:00', 'notes' => 'Confirmación equivocada']);
+
+        // Cannot reopen with short reason or unchecked confirmation.
+        $version = ReceiptTrackingService::version($receipt->fresh());
+        $this->rejected(fn () => app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'abc', true, $version, (string) Str::uuid()), 'reason');
+        $this->rejected(fn () => app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'Motivo válido QA', false, $version, (string) Str::uuid()), 'confirmed');
+
+        // Reopen via Livewire UI and verify validation + transition back to enviado.
+        $component = Livewire::test(ReceiptDirectory::class)->call('show', $receipt->rec_id)->assertSee('Reabrir confirmación')
+            ->call('openReopen')->call('reopenReceipt')->assertHasErrors(['reopenForm.reason', 'reopenForm.confirmed']);
+        $component->set('reopenForm.reason', 'Confirmación cargada por error; fecha real pendiente')->set('reopenForm.confirmed', true)
+            ->call('reopenReceipt')->assertHasNoErrors()->assertSee('Confirmación reabierta')->assertSee('Registrar entrega / confirmación');
+
+        $receipt->refresh();
+        $this->assertSame('enviado', $receipt->rec_estado);
+        $this->assertSame('2026-01-24 13:30:00', $receipt->rec_fecha_envio->format('Y-m-d H:i:s'));
+        $reopenEvent = $receipt->eventos()->latest('rce_id')->first();
+        $this->assertSame('reabierto', $reopenEvent->rce_estado);
+        $this->assertSame(3, $receipt->eventos()->count());
+        $this->assertSame(1, AuditoriaLog::where('aud_accion', 'reapertura_recibo')->count());
+
+        // Triggers remain immutable even on reopened rows (SQLite & MySQL).
+        try {
+            DB::transaction(fn () => DB::table('recibos_eventos')->where('rce_id', $reopenEvent->rce_id)->delete());
+            $this->fail('El evento reabierto debe ser inmutable');
+        } catch (QueryException) {
+            $this->assertSame('reabierto', $reopenEvent->fresh()->rce_estado);
+        }
+
+        // Cannot record confirmation prior to send date, but can record corrected confirmation after send date.
+        $this->rejected(fn () => $this->record($receipt, ['state' => 'confirmado', 'date' => '2026-01-24T09:00']), 'date');
+        $this->record($receipt, ['state' => 'confirmado', 'date' => '2026-01-24T15:00', 'notes' => 'Confirmación corregida']);
+        $this->assertSame('confirmado', $receipt->fresh()->rec_estado);
+        $this->assertSame(4, $receipt->eventos()->count());
+
+        // Reopen idempotency + token misuse + rollback + professional restriction.
+        $token = (string) Str::uuid();
+        $v2 = ReceiptTrackingService::version($receipt->fresh());
+        $r2 = app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'Segunda revisión autorizada', true, $v2, $token);
+        $audits = AuditoriaLog::count();
+        $this->assertSame($r2->rce_id, app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'Segunda revisión autorizada', true, $v2, $token)->rce_id);
+        $this->assertSame($audits, AuditoriaLog::count());
+        $this->rejected(fn () => app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'Otro motivo distinto', true, $v2, $token), 'record');
+        $this->rejected(fn () => app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'Ya está en enviado', true, ReceiptTrackingService::version($receipt->fresh()), (string) Str::uuid()), 'record');
+
+        $this->record($receipt->fresh(), ['state' => 'confirmado', 'date' => '2026-01-24T16:00']);
+        $this->mock(AuditService::class)->shouldReceive('record')->andThrow(new \RuntimeException('Fallo QA reapertura'));
+        try {
+            app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'No debe persistir sin auditoría', true, ReceiptTrackingService::version($receipt->fresh()), (string) Str::uuid());
+            $this->fail('Debe revertir');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Fallo QA reapertura', $error->getMessage());
+        }
+        $this->assertSame('confirmado', $receipt->fresh()->rec_estado);
+
+        $admin->update(['usu_rol' => 'profesional']);
+        Livewire::test(ReceiptDirectory::class)->call('show', $receipt->rec_id)->assertDontSee('Reabrir confirmación')->call('openReopen')->assertForbidden();
+        Livewire::test(ReceiptDirectory::class)->call('reopenReceipt')->assertForbidden();
+        $this->expectException(AuthorizationException::class);
+        app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'Profesional bloqueado', true, ReceiptTrackingService::version($receipt->fresh()), (string) Str::uuid());
+    }
 }

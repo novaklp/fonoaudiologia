@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 21/11/2026 20:30 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 28/11/2026 16:36 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -336,7 +336,7 @@ Relaciones físicas:
 | rce_rec_id | bigint unsigned | No | — | No |
 | rce_usu_id | bigint unsigned | No | — | No |
 | rce_carga_id | char(36) | No | — | No |
-| rce_estado | enum('enviado','confirmado') | No | — | No |
+| rce_estado | enum('enviado','confirmado','reabierto') | No | — | No |
 | rce_fecha | datetime | No | — | No |
 | rce_canal | enum('portal','email') | No | — | No |
 | rce_destino | varchar(255) | No | — | No |
@@ -648,46 +648,3 @@ La tabla media corresponde a infraestructura de MediaLibrary y conserva sus nomb
 ## Integridad adicional
 
 Auditoría: triggers aud_no_update y aud_no_delete bloquean UPDATE/DELETE. comisiones_detalle usa columnas generadas para restringir únicamente comisiones normales. Las referencias genéricas de auditoría y notificaciones no son FK a todas las tablas: su consistencia requiere los servicios de dominio.
-
-## CHG-0016 — consulta derivada sin migración
-No cambian tablas, columnas, claves ni cardinalidades. Se reutilizan índice paciente/período de facturas y FK de cobro_imputaciones a factura. Los alias fac_alerta_posterior_id y fac_alerta_pagado_centavos pertenecen solo al resultado SELECT; no son columnas persistidas. Se compara dinero en centavos enteros derivados de DECIMAL(2), evitando residuos de SUM en SQLite. MySQL conserva aritmética decimal.
-
-
-## CHG-0017 — tareas de recibos
-Unicidad rec_cobro_factura_unique sobre (rec_cob_id,rec_fac_id) e índice rec_estado_limite_index sobre estado/plazo. No nuevas columnas ni FK. La generación de tareas usa exclusivamente nuevas imputaciones completas con requisito histórico explícito; no backfill.
-
-
-## CHG-0018 — condiciones de entrega
-Tres columnas nullable de obras_sociales: os_recibo_canal (portal/email), os_recibo_destino y os_recibo_instrucciones. No nuevas FK ni entidades. Copia conservada en cob_contexto de nuevas acreditaciones; antecedentes no modificados.
-
-## CHG-0019 — originales de recibos
-Sin cambios de esquema. media.model_type/model_id admite también ReciboCobro mediante validación de servicio y controlador. Datos de archivo se guardan en columnas oficiales de media y custom_properties (nombre_original, sha256, usuario_id, carga_id). Sigue siendo relación polimórfica, sin FK física a recibos_cobro.
-
-## CHG-0020 — cartera derivada
-Sin cambios de esquema, índices o cardinalidades; diccionario vigente. Consulta facturas exigibles y suma de cobro_imputaciones por fac_id para deuda en centavos; agregación de resultados BigInteger en aplicación. No tabla de saldos duplicada ni mutaciones desde el reporte. Paciente/cobertura/sede históricos en fac_contexto; contactos actuales desde obras_sociales.
-
-## CHG-0021 — bandeja de recibos
-Sin cambios de esquema/índices/FK; diccionario actual permanece vigente. Agregación por rec_estado y rec_fecha_limite usa atributos e índice de tarea existentes. Se cuenta cada tarea una vez y no se agregan tablas de contadores ni se escriben estados/auditorías al consultar. Instante de corte UTC a segundos, igual a timestamps persistidos.
-
-
-## CHG-0025 — estados de presentación e informes
-Migración incremental amplía presentaciones.pre_estado_portal con enviada/recibida y documentos_periodo.doc_tipo con informe. No cambia IDs, FK, índices ni cardinalidades. Reversión rechaza registros que usan valores nuevos; no convierte ni elimina historia. Metadatos regenerados desde principal tras aplicar migración y conservar conteos.
-
-
-## CHG-0026 — historial de entrega
-recibos_eventos agrega FK restrict a recibos_cobro y usuarios (ambas relaciones 1:N), UUID global único e índice de historia por recibo/fecha/ID. rce_no_update y rce_no_delete bloquean alteración o borrado de eventos en MySQL/SQLite. No nuevas columnas en recibos_cobro; estado y fecha de envío existentes actúan como resumen. Reversión impide eliminar tabla con eventos. Se mantienen prefijos de dominio y excepción media exclusiva.
-
-## CHG-0027 — contexto de comisiones normales
-Siete columnas nullable nuevas: liquidaciones_clinicas.liq_carga_id UUID único, liq_usu_id FK restrict a usuarios, liq_contexto JSON; comisiones_detalle.com_imp_id FK restrict a cobro_imputaciones, com_base_neta DECIMAL(12,2), com_porcentaje DECIMAL(5,2), com_contexto JSON. 22 tablas; unicidades normales existentes intactas. Sin completar valores anteriores. Rollback bloqueado si cualquiera de las columnas contiene contexto nuevo. Aplicación en principal verificada por igualdad de atributos anteriores/conteos, sin fixtures.
-
-## CHG-0028 — reporte derivado
-Sin cambios de tablas, índices, columnas ni claves. Lectura de cobros/imputaciones/FC, comisiones/rendiciones y recibos existentes; deduplicación de com_id en totales. Diccionario estructural de CHG-0027 continúa vigente.
-
-## CHG-0029 — auditoría derivada por clínica
-Sin cambios de tablas, índices, columnas ni claves. Lectura agrupada por `clinicas` de `liquidaciones_clinicas`/`comisiones_detalle` y `facturas`/`cobro_imputaciones`/`cobros_bancarios`. Diccionario estructural de CHG-0027 continúa vigente.
-
-## CHG-0030 — balanza mensual derivada
-Sin cambios de tablas, índices, columnas ni claves. Lectura agrupada por `fac_periodo` sobre `facturas` vigentes y `cobro_imputaciones`. Diccionario estructural de CHG-0027 continúa vigente.
-
-## CHG-0034 — libro maestro Excel derivado
-Sin cambios de tablas, índices, columnas ni claves. Lectura consolidada de `facturas`, `cobro_imputaciones`, `cobros_bancarios`, `liquidaciones_clinicas` y `comisiones_detalle`. Diccionario estructural de CHG-0027 continúa vigente.

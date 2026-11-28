@@ -4,8 +4,10 @@ namespace App\Livewire;
 
 use App\Models\AuditoriaLog;
 use App\Models\CobroBancario;
+use App\Models\CobroImputacion;
 use App\Models\Factura;
 use App\Models\ObraSocial;
+use App\Models\ReciboCobro;
 use App\Services\CollectionAttachmentService;
 use App\Services\CollectionService;
 use App\Services\ExactDecimal;
@@ -46,11 +48,21 @@ class CollectionDirectory extends Component
     #[Locked]
     public ?string $attachmentToken = null;
 
+    #[Locked]
+    public ?int $deallocationId = null;
+
+    #[Locked]
+    public ?string $deallocationVersion = null;
+
     public bool $showForm = false;
 
     public bool $showDetails = false;
 
+    public bool $showDeallocation = false;
+
     public array $form = [];
+
+    public array $deallocationForm = ['reason' => '', 'confirmed' => false];
 
     public array $selectedInvoices = [];
 
@@ -85,6 +97,7 @@ class CollectionDirectory extends Component
         $this->token = (string) Str::uuid();
         $this->form = ['coverage_id' => '', 'bank' => '', 'accredited_at' => '', 'op' => '', 'reference' => '', 'gross' => '', 'withheld' => '', 'net' => '', 'notes' => ''];
         $this->showDetails = false;
+        $this->showDeallocation = false;
         $this->showForm = true;
     }
 
@@ -124,9 +137,52 @@ class CollectionDirectory extends Component
         $this->selectedInvoices = [];
         $this->allocationToken = (string) Str::uuid();
         $this->attachmentToken = (string) Str::uuid();
+        $this->deallocationId = null;
+        $this->deallocationVersion = null;
+        $this->deallocationForm = ['reason' => '', 'confirmed' => false];
         $this->showForm = false;
+        $this->showDeallocation = false;
         $this->showDetails = true;
         $this->resetPage('historyPage');
+    }
+
+    public function startDeallocation(int $allocationId): void
+    {
+        Gate::authorize('create', CobroBancario::class);
+        $bank = CobroBancario::findOrFail($this->selected ?? 0);
+        $allocation = CobroImputacion::where('imp_cob_id', $bank->cob_id)->findOrFail($allocationId);
+        $invoice = Factura::findOrFail($allocation->imp_fac_id);
+        $receipt = ReciboCobro::where('rec_cob_id', $bank->cob_id)->where('rec_fac_id', $invoice->fac_id)->first();
+        $this->deallocationId = $allocation->imp_id;
+        $this->deallocationVersion = CollectionService::allocationVersion($bank, $allocation, $invoice, $receipt);
+        $this->deallocationForm = ['reason' => '', 'confirmed' => false];
+        $this->resetValidation();
+        $this->showForm = false;
+        $this->showDetails = false;
+        $this->showDeallocation = true;
+    }
+
+    public function deallocate(): void
+    {
+        Gate::authorize('create', CobroBancario::class);
+        try {
+            app(CollectionService::class)->deallocate(
+                $this->selected ?? 0,
+                $this->deallocationId ?? 0,
+                $this->deallocationForm['reason'] ?? '',
+                $this->deallocationForm['confirmed'] ?? false,
+                $this->deallocationVersion ?? ''
+            );
+        } catch (ValidationException $e) {
+            $this->errors($e, 'deallocationForm');
+        } catch (\Throwable $e) {
+            report($e);
+            $this->addError('deallocationForm.record', 'No se pudo desimputar el cobro. Recargá el detalle antes de reintentar.');
+
+            return;
+        }
+        $this->show($this->selected);
+        session()->flash('status', 'Imputación anulada. El saldo regresó a la acreditación y la factura volvió a cartera exigible.');
     }
 
     public function allocate(): void
@@ -173,7 +229,8 @@ class CollectionDirectory extends Component
             ->when($this->coverage !== '', fn ($q) => $q->where('cob_os_id', $this->coverage))
             ->when(preg_match('/^\d{4}-\d{2}$/D', $this->period), fn ($q) => $q->where('cob_fecha_acreditacion', 'like', $this->period.'%'))
             ->when($this->invoiceFilter !== '', fn ($q) => $q->whereHas('imputaciones', fn ($q) => $q->where('imp_fac_id', $this->invoiceFilter)));
-        $current = $this->showDetails && $this->selected ? CobroBancario::with(['os', 'autor', 'media', 'imputaciones.fac'])->findOrFail($this->selected) : null;
+        $current = ($this->showDetails || $this->showDeallocation) && $this->selected ? CobroBancario::with(['os', 'autor', 'media', 'imputaciones.fac'])->findOrFail($this->selected) : null;
+        $deallocationTarget = $this->showDeallocation && $current && $this->deallocationId ? $current->imputaciones->firstWhere('imp_id', $this->deallocationId) : null;
         $choices = collect();
         if ($current) {
             Gate::authorize('view', $current);
@@ -189,6 +246,6 @@ class CollectionDirectory extends Component
         }
         $history = AuditoriaLog::where('aud_entidad', 'cobros_bancarios')->where('aud_entidad_id', $this->selected ?? 0)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage');
 
-        return view('livewire.collection-directory', ['rows' => $query->orderByDesc('cob_fecha_acreditacion')->orderByDesc('cob_id')->paginate(15), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'current' => $current, 'choices' => $choices, 'selectionTotal' => $selectionTotal, 'history' => $history, 'presenter' => app(HistoryPresenter::class)])->layout('components.layouts.app');
+        return view('livewire.collection-directory', ['rows' => $query->orderByDesc('cob_fecha_acreditacion')->orderByDesc('cob_id')->paginate(15), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'current' => $current, 'deallocationTarget' => $deallocationTarget, 'choices' => $choices, 'selectionTotal' => $selectionTotal, 'history' => $history, 'presenter' => app(HistoryPresenter::class)])->layout('components.layouts.app');
     }
 }

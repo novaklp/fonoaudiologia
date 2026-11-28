@@ -10,12 +10,15 @@ use App\Models\CobroImputacion;
 use App\Models\Factura;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
+use App\Models\ReciboCobro;
 use App\Models\Usuario;
 use App\Services\AuditService;
 use App\Services\CollectionAttachmentService;
 use App\Services\CollectionService;
-use App\Services\ExactDecimal;
+use App\Services\CommissionService;
 use App\Services\InvoiceService;
+use App\Services\ReceiptAttachmentService;
+use App\Services\ReceiptTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +88,8 @@ class CollectionTest extends TestCase
         Livewire::test(CollectionDirectory::class)->call('show', $b->cob_id)->assertSee('OP-QA-001')->call('create')->assertForbidden();
         Livewire::test(CollectionDirectory::class)->call('save')->assertForbidden();
         Livewire::test(CollectionDirectory::class)->call('allocate')->assertForbidden();
+        Livewire::test(CollectionDirectory::class)->call('startDeallocation', 1)->assertForbidden();
+        Livewire::test(CollectionDirectory::class)->call('deallocate')->assertForbidden();
         Livewire::test(CollectionDirectory::class)->call('attach')->assertForbidden();
         $this->assertSame('emitida', $f->fresh()->fac_estado);
     }
@@ -302,7 +307,7 @@ class CollectionTest extends TestCase
         $bank = $this->bank($os);
         $before = $bank->fresh()->getAttributes();
         $logs = AuditoriaLog::count();
-        $receipts = \App\Models\ReciboCobro::count();
+        $receipts = ReciboCobro::count();
         $os->update(['os_plazo_recibo_horas' => 72, 'os_requiere_recibo' => false]);
         $professional = Usuario::create(['usu_nombre' => 'Consulta plazo QA', 'usu_email' => 'plazo@example.test', 'usu_password' => 'SoloPlazoQA123!', 'usu_rol' => 'profesional', 'usu_activo' => true]);
         $this->actingAs($professional);
@@ -311,8 +316,9 @@ class CollectionTest extends TestCase
             ->assertSee('no confirma envío ni recepción')->assertDontSee('Registrar cobro');
         $this->assertSame($before, $bank->fresh()->getAttributes());
         $this->assertSame($logs, AuditoriaLog::count());
-        $this->assertSame($receipts, \App\Models\ReciboCobro::count());
+        $this->assertSame($receipts, ReciboCobro::count());
     }
+
     public function test_multiple_complete_invoices_exceeding_bank_funds_leave_everything_unchanged(): void
     {
         [$p,$os] = $this->fixture();
@@ -332,6 +338,7 @@ class CollectionTest extends TestCase
             ->set('selectedInvoices', [['bad' => 'id']])->call('allocate')->assertHasErrors(['allocation.items.0.invoice_id'])->assertSee('factura seleccionada');
         $this->assertSame(0, CobroImputacion::count());
     }
+
     public function test_legacy_partial_is_preserved_but_cannot_receive_new_allocations(): void
     {
         [$p,$os] = $this->fixture();
@@ -345,5 +352,114 @@ class CollectionTest extends TestCase
         $this->assertSame($before, $legacy->fresh()->getAttributes());
         $this->assertSame(1, CobroImputacion::count());
         $this->assertSame('emitida', $f->fresh()->fac_estado);
+    }
+
+    public function test_deallocation_restores_invoice_state_and_bank_balance_cancels_pending_receipt_and_rolls_back(): void
+    {
+        [$p, $os] = $this->fixture();
+        $fPresented = $this->invoice($p, '1', '40000.00');
+        $fPlain = $this->invoice($p, '2', '60000.00');
+        app(InvoiceService::class)->present($fPresented->fac_id, ['date' => '2026-01-21T10:00', 'channel' => 'portal', 'destination' => 'Portal QA', 'status' => 'aprobada'], InvoiceService::version($fPresented));
+        $bank = $this->bank($os);
+        app(CollectionService::class)->allocate($bank->cob_id, [['invoice_id' => $fPresented->fac_id], ['invoice_id' => $fPlain->fac_id]], (string) Str::uuid());
+
+        $this->assertSame('cobrada', $fPresented->fresh()->fac_estado);
+        $this->assertSame('cobrada', $fPlain->fresh()->fac_estado);
+        $this->assertSame('0.00', $bank->fresh()->disponible);
+        $this->assertSame(2, ReciboCobro::count());
+
+        $impPresented = CobroImputacion::where('imp_fac_id', $fPresented->fac_id)->firstOrFail();
+        $receiptPresented = ReciboCobro::where('rec_fac_id', $fPresented->fac_id)->firstOrFail();
+        $version = CollectionService::allocationVersion($bank->fresh(), $impPresented, $fPresented->fresh(), $receiptPresented);
+
+        // Validation: short reason, unchecked confirmation, stale version.
+        $this->rejected(fn () => app(CollectionService::class)->deallocate($bank->cob_id, $impPresented->imp_id, 'err', true, $version));
+        $this->rejected(fn () => app(CollectionService::class)->deallocate($bank->cob_id, $impPresented->imp_id, 'Imputación incorrecta', false, $version));
+        $this->rejected(fn () => app(CollectionService::class)->deallocate($bank->cob_id, $impPresented->imp_id, 'Imputación incorrecta', true, str_repeat('a', 64)));
+
+        // Deallocation rollback on audit failure.
+        $count = AuditoriaLog::count();
+        $this->mock(AuditService::class)->shouldReceive('record')->andThrow(new \RuntimeException('Fallo QA desimputación'));
+        try {
+            app(CollectionService::class)->deallocate($bank->cob_id, $impPresented->imp_id, 'No debe persistir sin auditoría', true, $version);
+            $this->fail('Debe revertir');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Fallo QA desimputación', $e->getMessage());
+        }
+        app()->forgetInstance(AuditService::class);
+        $this->assertSame($count, AuditoriaLog::count());
+        $this->assertSame('cobrada', $fPresented->fresh()->fac_estado);
+        $this->assertSame(2, CobroImputacion::count());
+
+        // Livewire locked property guard + successful deallocation restoring aprobada & cancelling unacted receipt task.
+        try {
+            Livewire::test(CollectionDirectory::class)->call('show', $bank->cob_id)->call('startDeallocation', $impPresented->imp_id)->set('deallocationId', 999999);
+            $this->fail('El identificador de imputación debe estar bloqueado');
+        } catch (CannotUpdateLockedPropertyException) {
+            $this->assertSame(2, CobroImputacion::count());
+        }
+
+        Livewire::test(CollectionDirectory::class)->call('show', $bank->cob_id)->call('startDeallocation', $impPresented->imp_id)
+            ->call('deallocate')->assertHasErrors(['deallocationForm.reason', 'deallocationForm.confirmed'])
+            ->set('deallocationForm.reason', 'Factura cargada al lote equivocado')->set('deallocationForm.confirmed', true)
+            ->call('deallocate')->assertHasNoErrors()->assertSee('Imputación anulada');
+
+        $this->assertSame('aprobada', $fPresented->fresh()->fac_estado);
+        $this->assertSame('40000.00', $bank->fresh()->disponible);
+        $this->assertNull(CobroImputacion::find($impPresented->imp_id));
+        $this->assertNull(ReciboCobro::find($receiptPresented->rec_id));
+        $this->assertSame(1, AuditoriaLog::where('aud_accion', 'tarea_recibo_anulada')->count());
+        $this->assertSame(1, AuditoriaLog::where('aud_accion', 'desimputacion_cobro')->count());
+        $this->assertSame(1, AuditoriaLog::where('aud_accion', 'anulacion_imputacion')->count());
+
+        // Second invoice without presentations returns to emitida, and freed funds can be reallocated.
+        $impPlain = CobroImputacion::where('imp_fac_id', $fPlain->fac_id)->firstOrFail();
+        $receiptPlain = ReciboCobro::where('rec_fac_id', $fPlain->fac_id)->firstOrFail();
+        app(CollectionService::class)->deallocate($bank->cob_id, $impPlain->imp_id, 'Corrección de segunda factura sin presentación', true, CollectionService::allocationVersion($bank->fresh(), $impPlain, $fPlain->fresh(), $receiptPlain));
+        $this->assertSame('emitida', $fPlain->fresh()->fac_estado);
+        $this->assertSame('100000.00', $bank->fresh()->disponible);
+        $this->assertSame(0, ReciboCobro::count());
+
+        $this->allocate($bank->fresh(), $fPresented->fresh(), '40000.00');
+        $this->assertSame('cobrada', $fPresented->fresh()->fac_estado);
+    }
+
+    public function test_deallocation_blocks_when_commission_exists_or_receipt_has_events_or_media(): void
+    {
+        Storage::fake('documents');
+        Storage::fake('document_uploads');
+        [$p, $os] = $this->fixture();
+
+        // Case 1: Receipt has enviado/confirmado tracking -> blocked.
+        $fSent = $this->invoice($p, '10', '30000.00');
+        $fAttachment = $this->invoice($p, '11', '30000.00');
+        $bank = $this->bank($os);
+        app(CollectionService::class)->allocate($bank->cob_id, [['invoice_id' => $fSent->fac_id], ['invoice_id' => $fAttachment->fac_id]], (string) Str::uuid());
+
+        $recSent = ReciboCobro::where('rec_fac_id', $fSent->fac_id)->firstOrFail();
+        app(ReceiptTrackingService::class)->record($recSent->rec_id, ['state' => 'enviado', 'date' => '2026-01-24T10:00', 'channel' => 'email', 'destination' => 'recibos@example.test', 'notes' => 'Enviado QA'], ReceiptTrackingService::version($recSent), (string) Str::uuid());
+        $impSent = CobroImputacion::where('imp_fac_id', $fSent->fac_id)->firstOrFail();
+        $this->rejected(fn () => app(CollectionService::class)->deallocate($bank->cob_id, $impSent->imp_id, 'Intento con recibo enviado', true, CollectionService::allocationVersion($bank->fresh(), $impSent, $fSent->fresh(), $recSent->fresh())));
+
+        // Case 2: Receipt sin_solicitud has attached media -> blocked.
+        $recAtt = ReciboCobro::where('rec_fac_id', $fAttachment->fac_id)->firstOrFail();
+        app(ReceiptAttachmentService::class)->attach($recAtt->rec_id, UploadedFile::fake()->image('Recibo QA.png', 10, 10), (string) Str::uuid());
+        $impAtt = CobroImputacion::where('imp_fac_id', $fAttachment->fac_id)->firstOrFail();
+        $this->rejected(fn () => app(CollectionService::class)->deallocate($bank->cob_id, $impAtt->imp_id, 'Intento con archivo en recibo', true, CollectionService::allocationVersion($bank->fresh(), $impAtt, $fAttachment->fresh(), $recAtt->fresh())));
+
+        // Case 3: Invoice has settled commission -> blocked.
+        $osNoReceipt = ObraSocial::create(['os_nombre' => 'Cobertura sin recibo QA', 'os_requiere_recibo' => false, 'os_porcentaje_facturacion' => '100']);
+        $clinic = Clinica::findOrFail($p->pac_cli_id);
+        $p2 = Paciente::create(['pac_codigo' => 'COM-BLK', 'pac_nombre_completo' => 'Paciente con comisión', 'pac_dni' => '93000099', 'pac_cli_id' => $clinic->cli_id, 'pac_os_id' => $osNoReceipt->os_id, 'pac_estado' => 'activo']);
+        $fCom = $this->invoice($p2, '12', '100.00');
+        $bankCom = $this->bank($osNoReceipt, ['op' => 'OP-COM-BLK', 'gross' => '100.00', 'withheld' => '0.00', 'net' => '100.00']);
+        $this->allocate($bankCom, $fCom, '100.00');
+        $commissionInput = ['clinic_id' => $clinic->cli_id, 'date' => '2026-01-25', 'reference' => 'Hoja bloqueada', 'notes' => '', 'ioma_total' => '0', 'private_total' => '0', 'items' => [['invoice_id' => $fCom->fac_id, 'net_base' => '100.00', 'amount' => '25.00']]];
+        $preview = app(CommissionService::class)->preview($commissionInput);
+        app(CommissionService::class)->register($commissionInput, $preview['version'], (string) Str::uuid(), true);
+
+        $impCom = CobroImputacion::where('imp_fac_id', $fCom->fac_id)->firstOrFail();
+        $this->rejected(fn () => app(CollectionService::class)->deallocate($bankCom->cob_id, $impCom->imp_id, 'Intento con comisión ya rendida', true, CollectionService::allocationVersion($bankCom->fresh(), $impCom, $fCom->fresh(), null)));
+        $this->assertSame('cobrada', $fCom->fresh()->fac_estado);
     }
 }
