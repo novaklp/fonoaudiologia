@@ -35,3 +35,6 @@ Reutiliza page-heading, toolbar de filtros, financial-summary, paneles por clín
 
 ## CHG-0030 — balanza mensual
 Reutiliza page-heading, toolbar de filtros (`month` y selectores), financial-summary, panel único de tabla/tarjetas móviles y enlace a Cartera sin CSS nuevo. PDF horizontal presenta ocho columnas fijas por período con fila de totales generales al pie y `Página X de Y`.
+
+## CHG-0031 — pulido integral UX/UI y dashboard ejecutivo
+Menú lateral y móvil agrupado en cuatro áreas (*Clínica*, *Facturación y cobros*, *Reportes* y *Administración* según permiso), topbar contextual por ruta y Dashboard en `/inicio` con cuatro KPIs reales clickeables y *Gestión diaria* agrupada. Se corrige `::picker-icon` y altura `38px` en `.form-select` (eliminando doble flecha en Chromium), contraste blanco de `.btn-outline-secondary`, variantes `.notice.error`/`.notice.info` alineadas al contenido, `.badge` semánticos redondeados, `tabular-nums` en cifras, `.financial-summary` en `auto-fit`, `.agenda-controls` horizontal y `.stat-grid` en una columna bajo `575.98px`. Mantiene Tabler 1.7.5, Lucide local, `scrollbar-gutter:stable` y ausencia de recursos remotos.

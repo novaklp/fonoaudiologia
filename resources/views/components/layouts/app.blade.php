@@ -1,3 +1,28 @@
+@php
+    $sectionTitle = 'Gestión del consultorio';
+    foreach ([
+        'inicio' => 'Inicio · Tablero operativo',
+        'pacientes*' => 'Pacientes y seguimiento',
+        'agenda' => 'Agenda semanal',
+        'facturas' => 'Facturas y presentaciones',
+        'cobros' => 'Cobros y acreditaciones',
+        'recibos' => 'Recibos de cobro',
+        'comisiones*' => 'Comisiones y rendiciones',
+        'cartera*' => 'Cartera pendiente',
+        'alertas' => 'Alertas de cobro',
+        'reportes/cobros*' => 'Reportes · Cobros, comisiones y recibos',
+        'reportes/comisiones*' => 'Reportes · Auditoría de comisiones',
+        'reportes/balanza*' => 'Reportes · Balanza mensual',
+        'gestion/*' => 'Administración del consultorio',
+        'auditoria' => 'Auditoría del sistema',
+        'configuracion' => 'Configuración',
+    ] as $pattern => $label) {
+        if (request()->is($pattern)) {
+            $sectionTitle = $label;
+            break;
+        }
+    }
+@endphp
 <!doctype html>
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><meta name="theme-color" content="#2563eb"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><title>Gestión Fono · Consultorio</title>@vite(['resources/css/app.css','resources/js/app.js'])@livewireStyles</head>
 <body><a class="skip-link" href="#main-content">Ir al contenido</a>
@@ -5,11 +30,11 @@
     <aside class="sidebar" aria-label="Menú del consultorio">
         <a href="/inicio" class="brand"><img src="/icons/icon.svg" width="32" height="32" alt=""><span>Gestión<span class="brand-light"> Fono</span></span></a>
         <div class="workspace"><span class="avatar">FG</span><span class="nav-label"><strong>Consultorio</strong><small>María Florencia Guzmán</small></span></div>
-        <p class="nav-caption nav-label">Gestión</p><nav class="main-nav" aria-label="Principal"><x-navigation/></nav>
+        <nav class="main-nav" aria-label="Principal"><x-navigation/></nav>
         <div class="sidebar-bottom"><button class="collapse-button" @click="collapsed=!collapsed" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Ampliar menú' : 'Contraer menú'" title="Contraer o ampliar menú"><x-icon name="panel-left-close"/><span class="nav-label">Contraer menú</span></button></div>
     </aside>
     <div class="workspace-main">
-        <header class="topbar"><span class="topbar-title">Gestión del consultorio</span><div class="user-menu"><span class="user-info"><strong>{{ auth()->user()->usu_nombre }}</strong><small>{{ auth()->user()->usu_rol === 'admin' ? 'Administración' : 'Profesional' }}</small></span><span class="avatar small">{{ mb_strtoupper(mb_substr(auth()->user()->usu_nombre,0,1)) }}</span><form method="post" action="/salir">@csrf<button class="logout" title="Cerrar sesión">Salir <x-icon name="log-out"/></button></form></div></header>
+        <header class="topbar"><span class="topbar-title">{{ $sectionTitle }}</span><div class="user-menu"><span class="user-info"><strong>{{ auth()->user()->usu_nombre }}</strong><small>{{ auth()->user()->usu_rol === 'admin' ? 'Administración' : 'Profesional' }}</small></span><span class="avatar small">{{ mb_strtoupper(mb_substr(auth()->user()->usu_nombre,0,1)) }}</span><form method="post" action="/salir">@csrf<button class="logout" title="Cerrar sesión">Salir <x-icon name="log-out"/></button></form></div></header>
         <main class="workspace-content" id="main-content" tabindex="-1">{{ $slot }}</main>
         <footer class="page-footer">Gestión Fono <span>Consultorio · Gestión profesional</span></footer>
     </div>
