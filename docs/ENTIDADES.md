@@ -53,3 +53,6 @@ MediaLibrary conserva originales privados opcionales de LiquidacionClinica con a
 
 ## CHG-0028 — proyección de seguimiento
 El reporte no agrega entidad ni FK. Agrupa CobroBancario 1:N CobroImputacion → Factura, ComisionDetalle → LiquidacionClinica y ReciboCobro por par cobro/FC. Cada comisión normal se totaliza una sola vez por ID entre las FC vinculadas. Se distingue vínculo exacto com_imp_id de registro histórico por factura sin atribución a esa imputación. Ausencia de comisión no equivale a pasivo conocido; requisito de recibo ausente/false/true se interpreta desde snapshot y no catálogo actual. Historia de movimientos permanece visible aunque FC luego tenga otro estado; no es cartera exigible ni balance.
+
+## CHG-0029 — proyección de auditoría por clínica
+Sin entidades ni FK nuevas. Agrupa por Clinica las rendiciones reales (`LiquidacionClinica` con `ComisionDetalle`) y las FC cobradas completas elegibles/en revisión sin comisión normal (`Factura` + `CobroImputacion` + `CobroBancario`). Distingue catálogo actual de porcentaje histórico conservado en `fac_contexto` y no estima importe adeudado donde el acuerdo final es manual.

@@ -45,7 +45,9 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0027 | 21/11/2026 | Comisiones normales y rendiciones completas por selección; neto manual por FC sin prorrateo, final manual incluso 0 %, historia y comprobantes privados | SQLite/MySQL 222 / 1.770 por motor; cuatro casos concurrentes MySQL; migración conservadora, build/vistas/Pint; QA de pago/pendiente/roles/adjuntos/hash/enlaces/320..1440. Ver cambios/CHG-0027.md | Historial local CHG-0027 (checkpoint 6deeb02 y entrega normal); sin remoto ni PR |
 
-| CHG-0028 | 28/11/2026 | Reporte #2 de cobros, comisiones y recibos con filtros URL, totales exactos sin doble conteo, enlaces cruzados y PDF A4 horizontal | SQLite (46,05 s) y MySQL real (50,861 s): 228 / 1.835 por motor; Pint, build (61 módulos) y vistas; QA admin/profesional, filtros/recarga/PDF y 320..1440 sin desbordes. Ver cambios/CHG-0028.md | Commit local identificado por CHG-0028; sin remoto ni PR |
+| CHG-0028 | 28/11/2026 | Reporte #2 de cobros, comisiones y recibos con filtros URL, totales exactos sin doble conteo, enlaces cruzados y PDF A4 horizontal | SQLite (46,05 s) y MySQL real (50,861 s): 228 / 1.835 por motor; Pint, build (61 módulos) y vistas; QA admin/profesional, filtros/recarga/PDF y 320..1440 sin desbordes. Ver cambios/CHG-0028.md | Commit local fc7762d; sin remoto ni PR |
+
+| CHG-0029 | 28/11/2026 | Reporte #3 de auditoría de comisiones por clínica (Pagado vs. Pendiente) con filtros URL, enlaces cruzados y PDF A4 horizontal | SQLite (66,97 s) y MySQL real (78,693 s): 233 / 1.900 por motor; Pint, build (61 módulos) y vistas; QA admin/profesional, filtros/recarga/PDF y 320..1440 sin desbordes. Ver cambios/CHG-0029.md | Commit local identificado por CHG-0029; sin remoto ni PR |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 

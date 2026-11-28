@@ -198,3 +198,5 @@ CHG-0021: bandeja de recibos reutiliza recibos_cobro con sus referencias a FC/ac
 CHG-0027: usuarios 1:N liquidaciones_clinicas (liq_usu_id opcional en historia) y cobro_imputaciones 1:N comisiones_detalle (com_imp_id opcional en historia), ambas FK restrict. Otras relaciones/unicidades conservadas. Media mantiene relación polimórfica validada en aplicación. DER y diccionario regenerados desde MySQL principal; 22 tablas.
 
 CHG-0028: reporte de cobros/comisiones/recibos reutiliza relaciones existentes, sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.
+
+CHG-0029: auditoría de comisiones por clínica reutiliza relaciones existentes de clínicas, rendiciones, comisiones, facturas y cobros; sin nuevas entidades ni cardinalidades. DER.mmd mantiene vigencia.

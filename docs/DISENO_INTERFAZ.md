@@ -29,3 +29,6 @@ Bandeja en Inicio reutiliza card/panel, task-row, task-icon y badge, con texto y
 
 ## CHG-0028 — reporte de seguimiento
 Reutiliza page-heading, filtros rotulados, financial-summary, paneles de acreditación, detail-grid y tablas/tarjetas adaptables. Sin nuevos tokens o estética aislada. PDF conserva formato documental horizontal con cuatro columnas y cabecera de cada acreditación, importes bancarios una vez por grupo y notas sobre alcance de los totales. Verificar escritorio/celular y exportación con datos ficticios en pestaña existente.
+
+## CHG-0029 — auditoría de comisiones por clínica
+Reutiliza page-heading, toolbar de filtros, financial-summary, paneles por clínica, detail-grid y tablas/tarjetas adaptables sin nuevas clases CSS ni estética aislada. PDF horizontal agrupa por clínica con secciones separadas para rendiciones pagadas y FC cobradas pendientes, notas de alcance y pie `Página X de Y`.

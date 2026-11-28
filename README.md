@@ -72,3 +72,6 @@ En Comisiones → Registrar rendición, administración selecciona la clínica y
 
 ## Reporte de cobros, comisiones y recibos
 En Reporte de cobros se reúnen acreditaciones, facturas imputadas, comisiones registradas y situación de recibos. Filtros por fecha de acreditación y cobertura, totales de todas las coincidencias y PDF A4 horizontal. El neto/retenciones se muestran por lote; no se distribuyen por FC ni se estima deuda de comisiones. Consulta disponible para administración/profesional, con enlaces a los módulos fuente.
+
+## Auditoría de comisiones por clínica — CHG-0029
+En Auditoría comisiones se comparan por clínica las rendiciones pagadas y las facturas cobradas pendientes de comisión normal, con filtros por sede y fechas de rendición, subtotales exactos y PDF A4 horizontal. No prorratea retenciones ni estima pasivos sin acuerdo manual. Consulta y PDF disponibles para administración y profesional.
