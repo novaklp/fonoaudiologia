@@ -685,3 +685,6 @@ Sin cambios de tablas, índices, columnas ni claves. Lectura de cobros/imputacio
 
 ## CHG-0029 — auditoría derivada por clínica
 Sin cambios de tablas, índices, columnas ni claves. Lectura agrupada por `clinicas` de `liquidaciones_clinicas`/`comisiones_detalle` y `facturas`/`cobro_imputaciones`/`cobros_bancarios`. Diccionario estructural de CHG-0027 continúa vigente.
+
+## CHG-0030 — balanza mensual derivada
+Sin cambios de tablas, índices, columnas ni claves. Lectura agrupada por `fac_periodo` sobre `facturas` vigentes y `cobro_imputaciones`. Diccionario estructural de CHG-0027 continúa vigente.

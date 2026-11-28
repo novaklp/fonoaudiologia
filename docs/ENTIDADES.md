@@ -56,3 +56,6 @@ El reporte no agrega entidad ni FK. Agrupa CobroBancario 1:N CobroImputacion →
 
 ## CHG-0029 — proyección de auditoría por clínica
 Sin entidades ni FK nuevas. Agrupa por Clinica las rendiciones reales (`LiquidacionClinica` con `ComisionDetalle`) y las FC cobradas completas elegibles/en revisión sin comisión normal (`Factura` + `CobroImputacion` + `CobroBancario`). Distingue catálogo actual de porcentaje histórico conservado en `fac_contexto` y no estima importe adeudado donde el acuerdo final es manual.
+
+## CHG-0030 — proyección de balanza mensual
+Sin entidades ni FK nuevas. Agrega por `fac_periodo` las facturas `FC` vigentes (`Factura` + `CobroImputacion`) separadas por `fac_es_institucional`, cuantificando cobrado efectivo y saldo pendiente en auditoría en centavos exactos, excluyendo NC/anuladas/reemplazadas.

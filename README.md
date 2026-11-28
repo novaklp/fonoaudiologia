@@ -75,3 +75,6 @@ En Reporte de cobros se reúnen acreditaciones, facturas imputadas, comisiones r
 
 ## Auditoría de comisiones por clínica — CHG-0029
 En Auditoría comisiones se comparan por clínica las rendiciones pagadas y las facturas cobradas pendientes de comisión normal, con filtros por sede y fechas de rendición, subtotales exactos y PDF A4 horizontal. No prorratea retenciones ni estima pasivos sin acuerdo manual. Consulta y PDF disponibles para administración y profesional.
+
+## Balanza mensual — CHG-0030
+En Balanza mensual se consolida por período prestacional (`AAAA-MM`) lo cobrado frente a lo pendiente o en auditoría de las facturas vigentes, separando facturación ambulatoria y ETP institucional, con filtros y PDF A4 horizontal. Excluye NC, anuladas por NC y reemplazadas. Consulta y PDF disponibles para administración y profesional.

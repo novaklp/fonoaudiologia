@@ -89,3 +89,5 @@ Se propone usar el esquema oficial de infraestructura de MediaLibrary en su tabl
 - CHG-0028: respetar pedido de reutilizar pestaña existente de localhost; no crear nuevas pestañas/sesiones de navegador para verificación. QA sigue aislado de principal y pruebas MySQL destructivas se ejecutan con QA detenido.
 
 - CHG-0029: reporte #3 de auditoría por clínica (Pagado vs. Pendiente) expone lo realmente pagado y el bruto/contexto histórico de FC cobradas sin comisión normal, sin prorratear retenciones ni inventar pasivo adeudado ni completar porcentajes faltantes con el catálogo actual. El rango de fechas filtra exclusivamente rendiciones pagadas mientras pendientes reflejan el estado actual de la clínica incluida.
+
+- CHG-0030: balanza mensual (reporte #5) agrupa por `fac_periodo` sobre importes brutos de facturas FC vigentes (excluyendo NC, `anulada_nc` y `reemplazada`), separando Ambulatorio (`fac_es_institucional = false`) de ETP Institucional (`fac_es_institucional = true`), y Cobrado frente a En auditoría / pendiente. Los netos transferidos, retenciones y fondos sin asignar permanecen en `/reportes/cobros`.

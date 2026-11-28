@@ -32,3 +32,6 @@ Reutiliza page-heading, filtros rotulados, financial-summary, paneles de acredit
 
 ## CHG-0029 — auditoría de comisiones por clínica
 Reutiliza page-heading, toolbar de filtros, financial-summary, paneles por clínica, detail-grid y tablas/tarjetas adaptables sin nuevas clases CSS ni estética aislada. PDF horizontal agrupa por clínica con secciones separadas para rendiciones pagadas y FC cobradas pendientes, notas de alcance y pie `Página X de Y`.
+
+## CHG-0030 — balanza mensual
+Reutiliza page-heading, toolbar de filtros (`month` y selectores), financial-summary, panel único de tabla/tarjetas móviles y enlace a Cartera sin CSS nuevo. PDF horizontal presenta ocho columnas fijas por período con fila de totales generales al pie y `Página X de Y`.

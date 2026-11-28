@@ -6,6 +6,7 @@ use App\Http\Controllers\CommissionFileController;
 use App\Http\Controllers\CommissionReportPdfController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\InvoiceFileController;
+use App\Http\Controllers\MonthlyBalancePdfController;
 use App\Http\Controllers\PortfolioPdfController;
 use App\Http\Controllers\ReceiptFileController;
 use App\Http\Middleware\EnsureActive;
@@ -34,6 +35,8 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::get('/reportes/cobros', Livewire\CollectionReport::class)->name('collection-report');
     Route::get('/reportes/comisiones/pdf', CommissionReportPdfController::class)->name('commission-report.pdf');
     Route::get('/reportes/comisiones', Livewire\CommissionReport::class)->name('commission-report');
+    Route::get('/reportes/balanza/pdf', MonthlyBalancePdfController::class)->name('balance-report.pdf');
+    Route::get('/reportes/balanza', Livewire\MonthlyBalanceReport::class)->name('balance-report');
     Route::get('/cobros/{collectionId}/archivos/{mediaId}', CollectionFileController::class)->whereNumber(['collectionId', 'mediaId'])->name('collections.file');
     Route::get('/recibos/{receiptId}/archivos/{mediaId}', ReceiptFileController::class)->whereNumber(['receiptId', 'mediaId'])->name('receipts.file');
     Route::get('/recibos', Livewire\ReceiptDirectory::class)->name('receipts');
