@@ -313,4 +313,147 @@ class CommissionTest extends TestCase
         $this->assertSame('0.00', $detail->com_porcentaje);
         $this->assertSame('10.00', $detail->com_monto_pagado);
     }
+
+    public function test_normal_settlement_sums_optional_ioma_and_private_amounts_and_rejects_invalid_values(): void
+    {
+        [$clinic, $coverage] = $this->fixture();
+        $invoice = $this->invoice($clinic, $coverage);
+        $this->pay($coverage, [$invoice]);
+
+        $this->rejected(fn () => $this->record($this->input($clinic, [$invoice], ['ioma' => '-5'])), 'ioma');
+        $this->rejected(fn () => $this->record($this->input($clinic, [$invoice], ['private' => '1.234'])), 'private');
+
+        $input = $this->input($clinic, [$invoice], ['ioma' => '100.50', 'private' => '25,25']);
+        $settlement = $this->record($input);
+        $this->assertSame('100.50', $settlement->liq_ioma_incluido);
+        $this->assertSame('25.25', $settlement->liq_particulares_incluido);
+        $this->assertSame('148.25', $settlement->liq_monto_entregado);
+
+        Livewire::test(CommissionDirectory::class)
+            ->call('show', $settlement->liq_id)
+            ->assertSee('100,50')
+            ->assertSee('25,25')
+            ->assertSee('148,25');
+    }
+
+    public function test_manual_advance_and_balance_adjustment_require_reason_prevent_auto_compensation_and_preserve_atomicity(): void
+    {
+        [$clinic, $coverage, $user] = $this->fixture();
+        $invoice = $this->invoice($clinic, $coverage);
+        $otherClinic = Clinica::create(['cli_nombre' => 'Otra clínica especial', 'cli_porcentaje_comision' => '30', 'cli_es_propio' => false]);
+        $voided = $this->invoice($clinic, $coverage);
+        app(InvoiceService::class)->credit($voided->fac_id, ['point' => '1', 'number' => '9901', 'issued_on' => '2026-01-25', 'description' => 'NC especial'], (string) Str::uuid());
+
+        $service = app(CommissionService::class);
+        $baseInput = [
+            'clinic_id' => $clinic->cli_id,
+            'invoice_id' => $invoice->fac_id,
+            'type' => 'anticipada',
+            'date' => '2026-01-25',
+            'amount' => '15.00',
+            'ioma' => '10.00',
+            'private' => '5.00',
+            'reference' => 'HOJA-ANT-1',
+            'reason' => 'Adelanto acordado por demora de obra social',
+            'notes' => 'Observación especial',
+        ];
+
+        $this->rejected(fn () => $service->previewSpecial(array_replace($baseInput, ['reason' => 'abc'])), 'reason');
+        $this->rejected(fn () => $service->previewSpecial(array_replace($baseInput, ['amount' => '0'])), 'amount');
+        $this->rejected(fn () => $service->previewSpecial(array_replace($baseInput, ['clinic_id' => $otherClinic->cli_id])), 'invoice_id');
+        $this->rejected(fn () => $service->previewSpecial(array_replace($baseInput, ['invoice_id' => $voided->fac_id])), 'invoice_id');
+        $this->rejected(fn () => $service->previewSpecial(array_replace($baseInput, ['date' => '2026-01-19'])), 'date');
+        $this->rejected(fn () => $service->previewSpecial(array_replace($baseInput, ['date' => '2099-01-01'])), 'date');
+
+        $token = (string) Str::uuid();
+        $preview = $service->previewSpecial($baseInput);
+        $this->assertSame('30.00', $preview['total']);
+        $this->rejected(fn () => $service->registerSpecial($baseInput, $preview['version'], $token, false), 'confirmed');
+
+        $settlement = $service->registerSpecial($baseInput, $preview['version'], $token, true);
+        $this->assertSame('30.00', $settlement->liq_monto_entregado);
+        $this->assertSame('10.00', $settlement->liq_ioma_incluido);
+        $this->assertSame('5.00', $settlement->liq_particulares_incluido);
+        $detail = $settlement->detalles()->firstOrFail();
+        $this->assertSame('anticipada', $detail->com_tipo);
+        $this->assertNull($detail->com_base_neta);
+        $this->assertSame('Adelanto acordado por demora de obra social', $detail->com_contexto['reason']);
+
+        // Idempotencia con mismo token y actor; rechaza otro actor u otra entrada.
+        $audits = AuditoriaLog::count();
+        $this->assertSame($settlement->liq_id, $service->registerSpecial($baseInput, $preview['version'], $token, true)->liq_id);
+        $this->assertSame($audits, AuditoriaLog::count());
+        $this->rejected(fn () => $service->registerSpecial(array_replace($baseInput, ['notes' => 'Otra nota']), $preview['version'], $token, true), 'record');
+
+        // Ajuste de saldo con importe 0.00 (absorción de saldo previo) es válido con motivo.
+        $adjInput = array_replace($baseInput, [
+            'type' => 'ajuste_saldo',
+            'amount' => '0.00',
+            'ioma' => '0.00',
+            'private' => '0.00',
+            'reason' => 'Absorción manual de saldo a favor de período anterior',
+        ]);
+        $adjPreview = $service->previewSpecial($adjInput);
+        $adjSettlement = $service->registerSpecial($adjInput, $adjPreview['version'], (string) Str::uuid(), true);
+        $this->assertSame('ajuste_saldo', $adjSettlement->detalles()->firstOrFail()->com_tipo);
+        $this->assertSame('0.00', $adjSettlement->liq_monto_entregado);
+
+        // No compensa automáticamente: si luego se cobra la FC, sigue exigiendo revisión humana antes de liquidar normal.
+        $this->pay($coverage, [$invoice]);
+        $this->rejected(fn () => $this->record($this->input($clinic, [$invoice])), 'record');
+
+        // Rollback ante fallo de auditoría en registro especial.
+        $beforeCount = LiquidacionClinica::count();
+        $this->mock(AuditService::class)->shouldReceive('record')->andThrow(new \RuntimeException('Fallo QA especial'));
+        try {
+            $p2 = $service->previewSpecial($baseInput);
+            $service->registerSpecial($baseInput, $p2['version'], (string) Str::uuid(), true);
+            $this->fail('Debe revertir transacción especial');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Fallo QA especial', $error->getMessage());
+        }
+        $this->assertSame($beforeCount, LiquidacionClinica::count());
+    }
+
+    public function test_livewire_special_movement_flow_locks_properties_and_blocks_professional(): void
+    {
+        [$clinic, $coverage, $user] = $this->fixture();
+        $invoice = $this->invoice($clinic, $coverage);
+
+        $component = Livewire::test(CommissionDirectory::class)
+            ->call('createSpecial')
+            ->set('special.clinic_id', (string) $clinic->cli_id)
+            ->set('special.type', 'anticipada')
+            ->set('special.invoice_id', (string) $invoice->fac_id)
+            ->set('special.date', '2026-01-25')
+            ->set('special.amount', '18.50')
+            ->set('special.ioma', '1.50')
+            ->set('special.reason', 'Anticipo acordado con la clínica')
+            ->call('reviewSpecial')
+            ->assertHasNoErrors()
+            ->assertSet('specialReview.total', '20.00')
+            ->call('saveSpecial')
+            ->assertHasErrors('special.confirmed')
+            ->set('specialConfirmed', true)
+            ->call('saveSpecial')
+            ->assertHasNoErrors()
+            ->assertSee('Anticipo acordado con la clínica')
+            ->assertSee('Anticipada');
+
+        $this->assertSame(1, LiquidacionClinica::count());
+
+        foreach (['specialToken' => (string) Str::uuid(), 'specialReview' => ['version' => 'falso']] as $property => $value) {
+            try {
+                Livewire::test(CommissionDirectory::class)->call('createSpecial')->set($property, $value);
+                $this->fail('Debe bloquear '.$property);
+            } catch (CannotUpdateLockedPropertyException) {
+                $this->assertSame(1, LiquidacionClinica::count());
+            }
+        }
+
+        $user->update(['usu_rol' => 'profesional']);
+        Livewire::test(CommissionDirectory::class)->assertDontSee('Anticipo / ajuste')->call('createSpecial')->assertForbidden();
+        Livewire::test(CommissionDirectory::class)->call('reviewSpecial')->assertForbidden();
+        Livewire::test(CommissionDirectory::class)->call('saveSpecial')->assertForbidden();
+    }
 }

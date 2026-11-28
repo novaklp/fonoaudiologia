@@ -42,7 +42,11 @@ class CommissionDirectory extends Component
 
     public bool $showForm = false;
 
+    public bool $showSpecialForm = false;
+
     public array $draft = [];
+
+    public array $special = [];
 
     public array $entries = [];
 
@@ -53,14 +57,22 @@ class CommissionDirectory extends Component
     public ?array $review = null;
 
     #[Locked]
+    public ?array $specialReview = null;
+
+    #[Locked]
     public ?string $operationToken = null;
 
+    #[Locked]
+    public ?string $specialToken = null;
+
     public bool $confirmed = false;
+
+    public bool $specialConfirmed = false;
 
     public function create(): void
     {
         Gate::authorize('create', LiquidacionClinica::class);
-        $this->draft = ['clinic_id' => ctype_digit($this->clinic) ? $this->clinic : '', 'date' => '', 'reference' => '', 'notes' => ''];
+        $this->draft = ['clinic_id' => ctype_digit($this->clinic) ? $this->clinic : '', 'date' => '', 'reference' => '', 'notes' => '', 'ioma' => '', 'private' => ''];
         $this->invoiceIds = $this->entries = [];
         $this->review = null;
         $this->confirmed = false;
@@ -68,7 +80,21 @@ class CommissionDirectory extends Component
         $this->resetValidation();
         $this->resetPage('pendingPage');
         $this->showDetails = false;
+        $this->showSpecialForm = false;
         $this->showForm = true;
+    }
+
+    public function createSpecial(): void
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        $this->special = ['clinic_id' => ctype_digit($this->clinic) ? $this->clinic : '', 'invoice_id' => '', 'type' => 'anticipada', 'date' => '', 'amount' => '', 'ioma' => '', 'private' => '', 'reference' => '', 'reason' => '', 'notes' => ''];
+        $this->specialReview = null;
+        $this->specialConfirmed = false;
+        $this->specialToken = (string) Str::uuid();
+        $this->resetValidation();
+        $this->showDetails = false;
+        $this->showForm = false;
+        $this->showSpecialForm = true;
     }
 
     public function addInvoice(int $id): void
@@ -106,7 +132,12 @@ class CommissionDirectory extends Component
 
     private function entry(): array
     {
-        return array_merge(array_intersect_key($this->draft, array_flip(['clinic_id', 'date', 'reference', 'notes'])), ['items' => array_map(fn ($id) => ['invoice_id' => $id, 'net_base' => $this->entries[$id]['net_base'] ?? '', 'amount' => $this->entries[$id]['amount'] ?? ''], $this->invoiceIds)]);
+        return array_merge(array_intersect_key($this->draft, array_flip(['clinic_id', 'date', 'reference', 'notes', 'ioma', 'private'])), ['items' => array_map(fn ($id) => ['invoice_id' => $id, 'net_base' => $this->entries[$id]['net_base'] ?? '', 'amount' => $this->entries[$id]['amount'] ?? ''], $this->invoiceIds)]);
+    }
+
+    private function specialEntry(): array
+    {
+        return array_intersect_key($this->special, array_flip(['clinic_id', 'invoice_id', 'type', 'date', 'amount', 'ioma', 'private', 'reference', 'reason', 'notes']));
     }
 
     private function draftErrors(ValidationException $error): void
@@ -114,6 +145,15 @@ class CommissionDirectory extends Component
         foreach ($error->errors() as $field => $messages) {
             foreach ($messages as $message) {
                 $this->addError('draft.'.$field, $message);
+            }
+        }
+    }
+
+    private function specialErrors(ValidationException $error): void
+    {
+        foreach ($error->errors() as $field => $messages) {
+            foreach ($messages as $message) {
+                $this->addError('special.'.$field, $message);
             }
         }
     }
@@ -156,6 +196,44 @@ class CommissionDirectory extends Component
         session()->flash('status', 'Rendición registrada. Las comisiones seleccionadas se conservaron completas.');
     }
 
+    public function reviewSpecial(): void
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        $this->resetValidation();
+        $this->specialReview = null;
+        $this->specialConfirmed = false;
+        try {
+            $this->specialReview = app(CommissionService::class)->previewSpecial($this->specialEntry());
+        } catch (ValidationException $error) {
+            $this->specialErrors($error);
+        }
+    }
+
+    public function saveSpecial(): void
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        $this->resetValidation();
+        if (! $this->specialReview) {
+            $this->addError('special.record', 'Primero revisá los datos del anticipo o ajuste.');
+
+            return;
+        }
+        try {
+            $settlement = app(CommissionService::class)->registerSpecial($this->specialEntry(), $this->specialReview['version'], $this->specialToken ?? '', $this->specialConfirmed);
+        } catch (ValidationException $error) {
+            $this->specialErrors($error);
+
+            return;
+        } catch (\Throwable $error) {
+            report($error);
+            $this->addError('special.record', 'No se pudo conservar el movimiento. Revisá el listado antes de reintentar.');
+
+            return;
+        }
+        $this->show($settlement->liq_id);
+        session()->flash('status', 'Movimiento manual de comisión registrado con su motivo.');
+    }
+
     public function mount(): void
     {
         Gate::authorize('viewAny', LiquidacionClinica::class);
@@ -173,6 +251,13 @@ class CommissionDirectory extends Component
             if ($property === 'draft.clinic_id') {
                 $this->invoiceIds = $this->entries = [];
                 $this->resetPage('pendingPage');
+            }
+        }
+        if (str_starts_with($property, 'special.')) {
+            $this->specialReview = null;
+            $this->specialConfirmed = false;
+            if ($property === 'special.clinic_id') {
+                $this->special['invoice_id'] = '';
             }
         }
         if (in_array($property, ['clinic', 'period'], true)) {
@@ -198,6 +283,7 @@ class CommissionDirectory extends Component
         $this->attachmentToken = (string) Str::uuid();
         $this->showDetails = true;
         $this->showForm = false;
+        $this->showSpecialForm = false;
     }
 
     public function attach(): void
@@ -260,10 +346,19 @@ class CommissionDirectory extends Component
             $draftRows = Factura::with('imputaciones.cob')->whereIn('fac_id', $this->invoiceIds)->orderBy('fac_id')->get()->map(fn ($invoice) => $service->candidate($invoice));
         }
 
+        $specialInvoices = collect();
+        if ($this->showSpecialForm) {
+            Gate::authorize('create', LiquidacionClinica::class);
+            $specialClinic = $this->special['clinic_id'] ?? '';
+            if (is_scalar($specialClinic) && ctype_digit((string) $specialClinic)) {
+                $specialInvoices = app(CommissionService::class)->specialInvoicesQuery((int) $specialClinic)->orderByDesc('fac_periodo')->orderByDesc('fac_id')->limit(100)->get();
+            }
+        }
+
         return view('livewire.commission-directory', [
             'rows' => $query->orderByDesc('liq_fecha_rendicion')->orderByDesc('liq_id')->paginate(12),
             'clinics' => Clinica::orderBy('cli_nombre')->get(['cli_id', 'cli_nombre']), 'current' => $current,
-            'pending' => $pending, 'draftRows' => $draftRows,
+            'pending' => $pending, 'draftRows' => $draftRows, 'specialInvoices' => $specialInvoices,
             'history' => $current ? AuditoriaLog::with('usu')->where('aud_entidad', 'liquidaciones_clinicas')->where('aud_entidad_id', $current->liq_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null,
             'presenter' => app(HistoryPresenter::class),
         ])->layout('components.layouts.app');

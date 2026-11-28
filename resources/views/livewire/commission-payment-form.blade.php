@@ -7,6 +7,8 @@
                 @foreach($errors->getMessages() as $field=>$messages)@if(str_starts_with($field,'draft.'))@foreach($messages as $message)<p class="error wide" role="alert">{{ $message }}</p>@endforeach @endif @endforeach
                 <x-form-field label="Clínica de la rendición" model="draft.clinic_id" type="select" :live="true"><option value="">Seleccioná una clínica</option>@foreach($clinics as $item)<option value="{{ $item->cli_id }}">{{ $item->cli_nombre }}</option>@endforeach</x-form-field>
                 <x-form-field label="Fecha del pago realizado" model="draft.date" type="date"/>
+                <x-form-field label="IOMA incluido ($ · opcional)" model="draft.ioma" inputmode="decimal" hint="Se suma al total entregado de la hoja."/>
+                <x-form-field label="Particulares incluidos ($ · opcional)" model="draft.private" inputmode="decimal" hint="Se suma al total entregado de la hoja."/>
                 <x-form-field label="Referencia de hoja o pago (opcional)" model="draft.reference" :wide="true"/>
                 <x-form-field label="Observaciones de la rendición (opcional)" model="draft.notes" type="textarea" :wide="true"/>
                 <div class="notice wide"><p>Seleccioná facturas cobradas de esta clínica y registrá su base neta identificada, sin repartir retenciones del lote. Cada comisión se paga completa; podés rendir solo parte del conjunto de facturas.</p><p>El importe final se ingresa según lo acordado, también con porcentaje histórico de 0 %. La referencia porcentual se muestra exacta, sin redondeo. Cambiar de clínica vacía la selección.</p></div>
@@ -35,11 +37,11 @@
                 @if($review)
                     <section class="notice wide" aria-label="Revisión de rendición"><h3>Revisión · {{ $review['clinic'] }}</h3>
                         @foreach($review['rows'] as $item)<p><strong>{{ $item['invoice'] }}</strong> · {{ $item['patient'] }} · {{ $item['period'] }}<br>Base $ {{ App\Services\ExactDecimal::display($item['net_base']) }} · {{ $item['percentage'] }} % · referencia exacta $ {{ str_replace('.',',',$item['reference']) }}<br>Comisión completa a registrar: <strong>$ {{ App\Services\ExactDecimal::display($item['amount']) }}</strong></p>@endforeach
-                        <p><strong>Total entregado: $ {{ App\Services\ExactDecimal::display($review['total']) }}</strong></p>
+                        <p>Subtotal comisiones OS: $ {{ App\Services\ExactDecimal::display($review['items_total']) }} · IOMA: $ {{ App\Services\ExactDecimal::display($review['ioma']) }} · Particulares: $ {{ App\Services\ExactDecimal::display($review['private']) }}<br><strong>Total entregado: $ {{ App\Services\ExactDecimal::display($review['total']) }}</strong></p>
                         <label class="check"><input class="form-check-input" type="checkbox" wire:model="confirmed">Confirmo el pago realizado de estos ítems completos y sus importes finales.</label>
                     </section>
                 @endif
-                <p class="muted wide">Ingresá importes reales con hasta dos decimales y sin separadores de miles. Se registra un pago externo; guardar no transfiere dinero. Anticipos, ajustes e importes agregados de IOMA/particulares quedan fuera de esta rendición normal.</p>
+                <p class="muted wide">Ingresá importes reales con hasta dos decimales y sin separadores de miles. Se registra un pago externo; guardar no transfiere dinero. Para anticipos o ajustes manuales de saldo usá el botón «Anticipo / ajuste».</p>
             </div>
             <div class="modal-footer form-actions"><button type="button" class="btn btn-outline-secondary" wire:click="$set('showForm',false)">Cancelar</button><button class="btn btn-outline-secondary" wire:loading.attr="disabled" wire:target="reviewPayment,save">Revisar rendición</button>@if($review)<button type="button" class="btn btn-primary" wire:click="save" wire:loading.attr="disabled" wire:target="save,reviewPayment">Registrar pago completo</button>@endif</div>
         </form>

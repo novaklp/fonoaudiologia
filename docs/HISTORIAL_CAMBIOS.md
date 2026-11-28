@@ -51,7 +51,9 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0030 | 28/11/2026 | Reporte #5 de balanza mensual (Cobrado vs. En Auditoría + ETP Institucional) con filtros URL, enlace a cartera y PDF A4 horizontal | SQLite (67,82 s) y MySQL real (84,056 s): 237 / 1.962 por motor; Pint, build (61 módulos) y vistas; QA admin/profesional, filtros/recarga/PDF y 320..1440 sin desbordes. Ver cambios/CHG-0030.md | Commit local 8f81fd0; sin remoto ni PR |
 
-| CHG-0031 | 28/11/2026 | Pulido integral UX/UI sobre Tabler: menú agrupado, topbar contextual, Dashboard ejecutivo con KPIs reales y corrección visual de selects, botones, avisos, agenda y móvil | `npm run build` (61 módulos) y vistas; SQLite/MySQL 237 / 1.962; QA multi-módulo en `1440/768/390/320` + re-verificación de capturas tras último CSS (`scrollDeltaX=0`, 0 errores JS). Ver cambios/CHG-0031.md | Commit local identificado por CHG-0031; sin remoto ni PR |
+| CHG-0031 | 28/11/2026 | Pulido integral UX/UI sobre Tabler: menú agrupado, topbar contextual, Dashboard ejecutivo con KPIs reales y corrección visual de selects, botones, avisos, agenda y móvil | `npm run build` (61 módulos) y vistas; SQLite/MySQL 237 / 1.962; QA multi-módulo en `1440/768/390/320` + re-verificación de capturas tras último CSS (`scrollDeltaX=0`, 0 errores JS). Ver cambios/CHG-0031.md | Commit local 128a67a; sin remoto ni PR |
+
+| CHG-0032 | 28/11/2026 | Comisiones: agregados manuales IOMA/Particulares sumados al total entregado y circuito manual de anticipos y ajustes de saldo con motivo obligatorio | SQLite (50,13 s) y MySQL real (51,025 s): 240 / 2.018 por motor; Pint, build (61 módulos) y vistas; QA normal+IOMA/Particulares, anticipo con motivo, `/reportes/comisiones`, rol profesional y `1440/390/320` sin desbordes. Ver cambios/CHG-0032.md | Commit local identificado por CHG-0032; sin remoto ni PR |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 

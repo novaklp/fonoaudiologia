@@ -98,14 +98,28 @@ class CommissionService
 
     private function input(array $input): array
     {
-        $data = Validator::make(array_intersect_key($input, array_flip(['clinic_id', 'date', 'reference', 'notes', 'items'])), [
+        $raw = array_replace(['ioma' => '0.00', 'private' => '0.00'], array_intersect_key($input, array_flip(['clinic_id', 'date', 'reference', 'notes', 'ioma', 'private', 'items'])));
+        foreach (['ioma', 'private'] as $optionalMoney) {
+            if ($raw[$optionalMoney] === null || trim((string) $raw[$optionalMoney]) === '') {
+                $raw[$optionalMoney] = '0.00';
+            }
+        }
+        $data = Validator::make($raw, [
             'clinic_id' => 'required|integer|exists:clinicas,cli_id', 'date' => 'required|date_format:Y-m-d',
             'reference' => 'nullable|string|max:255', 'notes' => 'nullable|string|max:5000',
+            'ioma' => 'required|string', 'private' => 'required|string',
             'items' => 'required|array|min:1|max:100', 'items.*' => 'array:invoice_id,net_base,amount',
             'items.*.invoice_id' => 'required|integer|distinct', 'items.*.net_base' => 'required|string', 'items.*.amount' => 'required|string',
-        ], [], ['clinic_id' => 'clínica', 'date' => 'fecha de rendición', 'items' => 'facturas seleccionadas', 'items.*.net_base' => 'base neta identificada', 'items.*.amount' => 'comisión final acordada'])->validate();
+        ], [], ['clinic_id' => 'clínica', 'date' => 'fecha de rendición', 'ioma' => 'IOMA incluido', 'private' => 'particulares incluidos', 'items' => 'facturas seleccionadas', 'items.*.net_base' => 'base neta identificada', 'items.*.amount' => 'comisión final acordada'])->validate();
         if ($data['date'] > now(config('consultorio.timezone'))->toDateString()) {
             throw ValidationException::withMessages(['date' => 'Registrá una rendición real, que no sea futura.']);
+        }
+        foreach (['ioma', 'private'] as $extraField) {
+            $canonical = ExactDecimal::canonical((string) $data[$extraField]);
+            if ($canonical === null) {
+                throw ValidationException::withMessages([$extraField => 'Ingresá un importe válido (hasta dos decimales, sin separadores de miles).']);
+            }
+            $data[$extraField] = $canonical;
         }
         $data['clinic_id'] = (int) $data['clinic_id'];
         $data['reference'] = trim($data['reference'] ?? '');
@@ -180,11 +194,22 @@ class CommissionService
                 throw ValidationException::withMessages(['items' => 'Las bases netas ingresadas y ya rendidas superan el neto de la acreditación '.$bank->cob_op_numero.'. Revisá la identificación por factura; no se prorratea automáticamente.']);
             }
         }
-        if ($total > 999999999999) {
+        $iomaMinor = ExactDecimal::minor($data['ioma']);
+        $privateMinor = ExactDecimal::minor($data['private']);
+        $grandTotal = $total + $iomaMinor + $privateMinor;
+        if ($grandTotal > 999999999999) {
             throw ValidationException::withMessages(['items' => 'El total supera el importe máximo de una rendición. Seleccioná un conjunto menor de comisiones completas.']);
         }
 
-        return ['clinic' => $clinic->cli_nombre, 'rows' => $rows, 'total' => CollectionService::decimal($total), 'version' => self::hash([$data, $clinic->getRawOriginal(), $sources])];
+        return [
+            'clinic' => $clinic->cli_nombre,
+            'rows' => $rows,
+            'items_total' => CollectionService::decimal($total),
+            'ioma' => CollectionService::decimal($iomaMinor),
+            'private' => CollectionService::decimal($privateMinor),
+            'total' => CollectionService::decimal($grandTotal),
+            'version' => self::hash([$data, $clinic->getRawOriginal(), $sources]),
+        ];
     }
 
     public function preview(array $input): array
@@ -219,7 +244,7 @@ class CommissionService
                     throw ValidationException::withMessages(['record' => 'Cambió la selección, los importes o sus antecedentes. Volvé a revisar antes de registrar.']);
                 }
                 $settlement = LiquidacionClinica::create(['liq_cli_id' => $data['clinic_id'], 'liq_fecha_rendicion' => $data['date'], 'liq_referencia_hoja' => $data['reference'] === '' ? null : $data['reference'],
-                    'liq_monto_entregado' => $preview['total'], 'liq_ioma_incluido' => '0.00', 'liq_particulares_incluido' => '0.00', 'liq_observaciones' => $data['notes'] === '' ? null : $data['notes'],
+                    'liq_monto_entregado' => $preview['total'], 'liq_ioma_incluido' => $preview['ioma'], 'liq_particulares_incluido' => $preview['private'], 'liq_observaciones' => $data['notes'] === '' ? null : $data['notes'],
                     'liq_carga_id' => $token, 'liq_usu_id' => Auth::id(), 'liq_contexto' => ['sede' => $preview['clinic'], 'tipo' => 'normal', 'entrada' => $data]]);
                 foreach ($preview['rows'] as $row) {
                     $detail = ComisionDetalle::create(['com_liq_id' => $settlement->liq_id, 'com_fac_id' => $row['id'], 'com_pac_id' => $row['patient_id'], 'com_periodo' => $row['period'],
@@ -227,12 +252,197 @@ class CommissionService
                         'com_base_neta' => $row['net_base'], 'com_porcentaje' => $row['percentage'], 'com_contexto' => $row]);
                     app(AuditService::class)->record($detail, 'comision_normal_pagada', null, ['despues' => $row]);
                 }
-                app(AuditService::class)->record($settlement, 'rendicion_comisiones', null, ['despues' => ['sede' => $preview['clinic'], 'cantidad' => count($preview['rows']), 'total' => $preview['total']]]);
+                app(AuditService::class)->record($settlement, 'rendicion_comisiones', null, ['despues' => ['sede' => $preview['clinic'], 'cantidad' => count($preview['rows']), 'subtotal_comisiones' => $preview['items_total'], 'ioma' => $preview['ioma'], 'particulares' => $preview['private'], 'total' => $preview['total']]]);
 
                 return $settlement->fresh();
             }, 3);
         } catch (UniqueConstraintViolationException $error) {
             throw ValidationException::withMessages(['record' => 'Una factura o paciente/período ya tiene comisión normal registrada. Revisá las rendiciones existentes.']);
         }
+    }
+
+    public function specialInvoicesQuery(int $clinicId): Builder
+    {
+        Gate::authorize('viewAny', LiquidacionClinica::class);
+
+        return Factura::where('fac_cli_id', $clinicId)
+            ->where('fac_tipo', 'FC')
+            ->whereNotIn('fac_estado', ['anulada_nc', 'reemplazada'])
+            ->whereNull('fac_reemplazada_por_id');
+    }
+
+    private function specialInput(array $input): array
+    {
+        $raw = array_replace(
+            ['ioma' => '0.00', 'private' => '0.00'],
+            array_intersect_key($input, array_flip(['clinic_id', 'invoice_id', 'type', 'date', 'amount', 'reason', 'reference', 'notes', 'ioma', 'private']))
+        );
+        foreach (['ioma', 'private'] as $optionalMoney) {
+            if ($raw[$optionalMoney] === null || trim((string) $raw[$optionalMoney]) === '') {
+                $raw[$optionalMoney] = '0.00';
+            }
+        }
+        $data = Validator::make($raw, [
+            'clinic_id' => 'required|integer|exists:clinicas,cli_id',
+            'invoice_id' => 'required|integer|exists:facturas,fac_id',
+            'type' => 'required|in:anticipada,ajuste_saldo',
+            'date' => 'required|date_format:Y-m-d',
+            'amount' => 'required|string',
+            'ioma' => 'required|string',
+            'private' => 'required|string',
+            'reason' => 'required|string|min:5|max:2000',
+            'reference' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:5000',
+        ], [], [
+            'clinic_id' => 'clínica',
+            'invoice_id' => 'factura',
+            'type' => 'tipo de movimiento',
+            'date' => 'fecha del movimiento',
+            'amount' => 'importe',
+            'ioma' => 'IOMA incluido',
+            'private' => 'particulares incluidos',
+            'reason' => 'motivo',
+        ])->validate();
+
+        if ($data['date'] > now(config('consultorio.timezone'))->toDateString()) {
+            throw ValidationException::withMessages(['date' => 'Registrá una fecha real, que no sea futura.']);
+        }
+        foreach (['amount', 'ioma', 'private'] as $moneyField) {
+            $canonical = ExactDecimal::canonical((string) $data[$moneyField]);
+            if ($canonical === null) {
+                throw ValidationException::withMessages([$moneyField => 'Ingresá un importe válido (hasta dos decimales, sin separadores de miles).']);
+            }
+            $data[$moneyField] = $canonical;
+        }
+        if ($data['type'] === 'anticipada' && ExactDecimal::minor($data['amount']) === 0) {
+            throw ValidationException::withMessages(['amount' => 'Un anticipo requiere un importe positivo.']);
+        }
+        $data['clinic_id'] = (int) $data['clinic_id'];
+        $data['invoice_id'] = (int) $data['invoice_id'];
+        $data['reason'] = trim($data['reason']);
+        if (mb_strlen($data['reason']) < 5) {
+            throw ValidationException::withMessages(['reason' => 'Indicá un motivo explícito de al menos 5 caracteres.']);
+        }
+        $data['reference'] = trim($data['reference'] ?? '');
+        $data['notes'] = trim($data['notes'] ?? '');
+
+        return $data;
+    }
+
+    private function calculateSpecial(array $data): array
+    {
+        $clinic = Clinica::lockForUpdate()->findOrFail($data['clinic_id']);
+        $invoice = Factura::lockForUpdate()->findOrFail($data['invoice_id']);
+        if ($invoice->fac_cli_id !== $clinic->cli_id) {
+            throw ValidationException::withMessages(['invoice_id' => 'La factura seleccionada no pertenece a la clínica indicada.']);
+        }
+        if ($invoice->fac_tipo !== 'FC' || in_array($invoice->fac_estado, ['anulada_nc', 'reemplazada'], true) || $invoice->fac_reemplazada_por_id) {
+            throw ValidationException::withMessages(['invoice_id' => 'Seleccioná una factura vigente, sin anulación por NC ni reemplazo.']);
+        }
+        if (! preg_match('/^[0-9]{4}-(0[1-9]|1[0-2])$/D', $invoice->fac_periodo)) {
+            throw ValidationException::withMessages(['invoice_id' => 'El período conservado de la factura requiere revisión.']);
+        }
+        if ($data['date'] < $invoice->fac_fecha_emision->toDateString()) {
+            throw ValidationException::withMessages(['date' => 'La fecha no puede ser anterior a la emisión de la factura seleccionada.']);
+        }
+
+        $amountMinor = ExactDecimal::minor($data['amount']);
+        $iomaMinor = ExactDecimal::minor($data['ioma']);
+        $privateMinor = ExactDecimal::minor($data['private']);
+        $grandTotal = $amountMinor + $iomaMinor + $privateMinor;
+        if ($grandTotal > 999999999999) {
+            throw ValidationException::withMessages(['amount' => 'El total supera el importe máximo permitido.']);
+        }
+
+        $row = [
+            'id' => $invoice->fac_id,
+            'invoice' => $invoice->identificacion,
+            'patient_id' => $invoice->fac_pac_id,
+            'patient' => $invoice->fac_contexto['paciente'] ?? 'Institucional / sin contexto',
+            'period' => $invoice->fac_periodo,
+            'coverage' => $invoice->fac_contexto['obra_social'] ?? 'Sin contexto histórico',
+            'type' => $data['type'],
+            'reason' => $data['reason'],
+            'amount' => $data['amount'],
+        ];
+
+        return [
+            'clinic' => $clinic->cli_nombre,
+            'type' => $data['type'],
+            'row' => $row,
+            'ioma' => CollectionService::decimal($iomaMinor),
+            'private' => CollectionService::decimal($privateMinor),
+            'total' => CollectionService::decimal($grandTotal),
+            'version' => self::hash([$data, $clinic->getRawOriginal(), $invoice->getRawOriginal()]),
+        ];
+    }
+
+    public function previewSpecial(array $input): array
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        $data = $this->specialInput($input);
+
+        return DB::transaction(function () use ($data) {
+            $this->lock();
+
+            return $this->calculateSpecial($data);
+        }, 3);
+    }
+
+    public function registerSpecial(array $input, string $version, string $token, mixed $confirmed): LiquidacionClinica
+    {
+        Gate::authorize('create', LiquidacionClinica::class);
+        Validator::make(['token' => $token, 'confirmed' => $confirmed], ['token' => 'required|uuid', 'confirmed' => 'accepted'], ['confirmed.accepted' => 'Revisá los datos y confirmá el registro manual del anticipo o ajuste.'])->validate();
+        $data = $this->specialInput($input);
+
+        return DB::transaction(function () use ($data, $version, $token) {
+            $this->lock();
+            $existing = LiquidacionClinica::where('liq_carga_id', $token)->first();
+            if ($existing) {
+                if ($existing->liq_usu_id === Auth::id() && self::hash($existing->liq_contexto['entrada'] ?? []) === self::hash($data)) {
+                    return $existing;
+                }
+                throw ValidationException::withMessages(['record' => 'La solicitud ya fue utilizada con otros datos o usuario. Abrí un nuevo formulario.']);
+            }
+            $preview = $this->calculateSpecial($data);
+            if (! hash_equals($preview['version'], $version)) {
+                throw ValidationException::withMessages(['record' => 'Cambiaron los datos o sus antecedentes. Volvé a revisar antes de registrar.']);
+            }
+            $settlement = LiquidacionClinica::create([
+                'liq_cli_id' => $data['clinic_id'],
+                'liq_fecha_rendicion' => $data['date'],
+                'liq_referencia_hoja' => $data['reference'] === '' ? null : $data['reference'],
+                'liq_monto_entregado' => $preview['total'],
+                'liq_ioma_incluido' => $preview['ioma'],
+                'liq_particulares_incluido' => $preview['private'],
+                'liq_observaciones' => $data['notes'] === '' ? null : $data['notes'],
+                'liq_carga_id' => $token,
+                'liq_usu_id' => Auth::id(),
+                'liq_contexto' => [
+                    'sede' => $preview['clinic'],
+                    'tipo' => $data['type'],
+                    'motivo' => $data['reason'],
+                    'entrada' => $data,
+                ],
+            ]);
+            $row = $preview['row'];
+            $detail = ComisionDetalle::create([
+                'com_liq_id' => $settlement->liq_id,
+                'com_fac_id' => $row['id'],
+                'com_pac_id' => $row['patient_id'],
+                'com_periodo' => $row['period'],
+                'com_monto_esperado' => $row['amount'],
+                'com_monto_pagado' => $row['amount'],
+                'com_tipo' => $data['type'],
+                'com_imp_id' => null,
+                'com_base_neta' => null,
+                'com_porcentaje' => null,
+                'com_contexto' => $row,
+            ]);
+            app(AuditService::class)->record($detail, $data['type'] === 'anticipada' ? 'comision_anticipada' : 'comision_ajuste_saldo', null, ['despues' => $row]);
+            app(AuditService::class)->record($settlement, 'rendicion_comisiones_especial', null, ['despues' => ['sede' => $preview['clinic'], 'tipo' => $data['type'], 'motivo' => $data['reason'], 'importe' => $row['amount'], 'ioma' => $preview['ioma'], 'particulares' => $preview['private'], 'total' => $preview['total']]]);
+
+            return $settlement->fresh();
+        }, 3);
     }
 }
