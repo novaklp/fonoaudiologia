@@ -61,7 +61,9 @@ Cada entrega tiene un identificador CHG independiente de GitHub. Los commits loc
 
 | CHG-0035 | 28/11/2026 | Correcciones contables: desimputación de cobros con bloqueo ante comisiones/recibos, reapertura inmutable de recibos confirmados y reemplazo administrativo sin NC | Migración `2026_11_28_000001_extend_receipt_events_for_reopen` en MySQL/SQLite + `BASE_DE_DATOS.md`/`DER.md`; Pint, build (`61` módulos), vistas; SQLite (93,19 s) y MySQL real (01:37,139): 247 / 2.169 por motor; QA admin/profesional y `1440/768/390/320` sin desbordes ni errores JS. Ver cambios/CHG-0035.md | Commit local 5a2ef39; sin remoto ni PR |
 
-| CHG-0036 | 28/11/2026 | Limpieza de bloque `Módulos pendientes` en Inicio, aviso de recibos y archivos de plantilla Breeze/Volt sin uso | `npm run build` (`61` módulos), `view:cache`/`view:clear`, `route:list` (`41` rutas); SQLite (47,15 s) y MySQL real (00:52,868): 247 / 2.169 por motor. Ver cambios/CHG-0036.md | Commit local CHG-0036; sin remoto ni PR |
+| CHG-0036 | 28/11/2026 | Limpieza de bloque `Módulos pendientes` en Inicio, aviso de recibos y archivos de plantilla Breeze/Volt sin uso | `npm run build` (`61` módulos), `view:cache`/`view:clear`, `route:list` (`41` rutas); SQLite (47,15 s) y MySQL real (00:52,868): 247 / 2.169 por motor. Ver cambios/CHG-0036.md | Commit local 2724139; sin remoto ni PR |
+
+| CHG-0037 | 12/12/2026 | Carga guiada con verificación documental híbrida (`smalot/pdfparser` + Gemini API opcional) en Facturas (Factura C + Planilla) y Autorizaciones con conservación de adjuntos | Pint, build (`61` módulos), vistas; SQLite (`53,70 s`) y MySQL real (`01:11,035`): 252 / 2.231 por motor; QA en `8090` (admin/profesional, flujo parcial con faltantes y adjuntos) y `1440/768/390/320` sin desbordes ni errores JS. Ver cambios/CHG-0037.md | Commit local CHG-0037; sin remoto ni PR |
 
 Consultar git log --oneline para los hashes exactos y git show para la revisión de cada entrega. Los CHG finalizados se anotan también en el mensaje de commit.
 

@@ -7,17 +7,22 @@ use App\Models\Autorizacion;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
 use App\Services\AuthorizationService;
+use App\Services\DocumentExtractionService;
+use App\Services\DocumentService;
+use App\Services\DocumentUploadValidator;
 use App\Services\HistoryPresenter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class PatientAuthorizations extends Component
 {
-    use WithPagination;
+    use WithFileUploads, WithPagination;
 
     #[Locked]
     public int $patientId;
@@ -42,6 +47,13 @@ class PatientAuthorizations extends Component
     public bool $showDetails = false;
 
     public array $form = [];
+
+    public $authUpload;
+
+    public ?array $verification = null;
+
+    #[Locked]
+    public ?string $authUploadToken = null;
 
     public string $period = '';
 
@@ -85,9 +97,35 @@ class PatientAuthorizations extends Component
         $patient = Paciente::findOrFail($this->patientId);
         $manual = $row?->aut_datos_cargados ?? $row?->aut_datos_confirmados ?? [];
         $this->form = ['number' => $row && ! $renewal ? ($row->aut_numero ?? '') : '', 'coverage_id' => (string) ($renewal || ! $row ? $patient->pac_os_id : $row->aut_os_id), 'from' => $row && ! $renewal ? ($row->aut_vigente_desde?->format('Y-m-d') ?? '') : '', 'to' => $row && ! $renewal ? ($row->aut_vigente_hasta?->format('Y-m-d') ?? '') : '', 'service' => $manual['prestacion'] ?? '', 'sessions' => $manual['sesiones'] ?? '', 'unit' => $manual['unidad'] ?? '', 'conditions' => $manual['condiciones'] ?? '', 'affiliate' => $renewal || ! $row ? ($patient->pac_numero_afiliado ?? '') : ($manual['numero_afiliado'] ?? ''), 'confirm' => false, 'reason' => ''];
+        $this->reset('authUpload');
+        $this->verification = null;
+        $this->authUploadToken = (string) Str::uuid();
         $this->showDetails = false;
         $this->showForm = true;
         $this->resetValidation();
+    }
+
+    public function verifyUpload(): void
+    {
+        $patient = Paciente::findOrFail($this->patientId);
+        Gate::authorize('view', $patient);
+        Gate::authorize('create', Autorizacion::class);
+        $this->resetValidation();
+        try {
+            $result = app(DocumentExtractionService::class)->extractAuthorization($this->patientId, $this->authUpload);
+        } catch (ValidationException $error) {
+            $errors = [];
+            foreach ($error->errors() as $key => $messages) {
+                $errors['verificationForm.'.$key] = $messages;
+            }
+            throw ValidationException::withMessages($errors);
+        }
+        $this->verification = $result;
+        foreach ($result['fields'] as $key => $value) {
+            if ($value !== '' && $value !== null) {
+                $this->form[$key] = (string) $value;
+            }
+        }
     }
 
     public function create(): void
@@ -126,6 +164,8 @@ class PatientAuthorizations extends Component
     {
         $this->scoped($id);
         $this->selected = $id;
+        $this->reset('authUpload');
+        $this->verification = null;
         $this->showDetails = true;
         $this->showForm = false;
         $this->resetPage('historyPage');
@@ -133,8 +173,19 @@ class PatientAuthorizations extends Component
 
     public function save(): void
     {
+        if ($this->authUpload) {
+            try {
+                app(DocumentUploadValidator::class)->validate($this->authUpload);
+            } catch (ValidationException $error) {
+                $errors = [];
+                foreach ($error->errors() as $key => $messages) {
+                    $errors['authUploadFile.'.$key] = $messages;
+                }
+                throw ValidationException::withMessages($errors);
+            }
+        }
         try {
-            app(AuthorizationService::class)->save($this->patientId, $this->editing, $this->form, $this->version, $this->renewalId);
+            $saved = app(AuthorizationService::class)->save($this->patientId, $this->editing, $this->form, $this->version, $this->renewalId);
         } catch (ValidationException $error) {
             $errors = [];
             foreach ($error->errors() as $key => $messages) {
@@ -142,10 +193,24 @@ class PatientAuthorizations extends Component
             }
             throw ValidationException::withMessages($errors);
         }
+        $attached = false;
+        if ($this->authUpload) {
+            app(DocumentService::class)->upload(
+                $this->patientId,
+                ['type' => 'autorizacion', 'authorization_id' => $saved->aut_id, 'notes' => 'Original adjunto al cargar la autorización'],
+                $this->authUpload,
+                $this->authUploadToken ?? (string) Str::uuid()
+            );
+            $attached = true;
+        }
         $this->resetValidation();
+        $this->reset('authUpload');
+        $this->verification = null;
         $this->showForm = false;
         $this->resetPage();
-        session()->flash('status', 'La autorización se guardó con su historial.');
+        session()->flash('status', $attached
+            ? 'La autorización y su archivo original se guardaron con su historial.'
+            : 'La autorización se guardó con su historial.');
     }
 
     public function render()

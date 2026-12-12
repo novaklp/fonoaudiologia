@@ -1,16 +1,24 @@
-# Contexto actual — 28/11/2026
+# Contexto actual — 12/12/2026
 
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
 
-## Última entrega funcional — CHG-0036
+## Última entrega funcional — CHG-0037
+Carga guiada con verificación documental en **Facturas** (`/facturas`, alta de Factura C + Planilla de asistencia opcional) y **Autorizaciones** (`/pacientes/{id}/autorizaciones`):
+- Lectura híbrida de solo lectura (`DocumentExtractionService`) mediante `smalot/pdfparser` en PHP para PDFs digitales locales y Gemini API opcional (`GEMINI_API_KEY` en `.env`) para imágenes o PDFs escaneados.
+- Cruza automáticamente por DNI/nombre contra `Paciente`, por CUIT/nombre contra `ObraSocial`, toma la sede de la ficha, sugiere `Autorizacion` vigente, valida coincidencia de paciente/cobertura e informa explícitamente datos detectados, advertencias y campos faltantes para completar en el mismo modal antes de confirmar.
+- Al guardar, conserva automáticamente los originales vía `InvoiceAttachmentService` (Factura C en `media` de la factura) y `DocumentService` (Planilla de asistencia en `documentos_periodo` tipo `asistencia` y original de autorización tipo `autorizacion`).
+
+Verificación final: Pint, `npm run build` (`61` módulos) y `view:cache`/`view:clear` aprobados tras el ajuste final del parser (`\h*[:#]\h*`). Suites secuenciales completas: SQLite **252 pruebas / 2.231 aserciones (`53,70 s`)** y MySQL real `gestion_fono_validation` **252 / 2.231 (`01:11,035`)**. QA aislado en `8090` (admin y profesional): carga guiada con PDF de autorización y PDF parcial de factura + planilla, conservación de adjuntos tras recarga, `0` desbordes en `1440/768/390/320` y `0` errores JS. QA detenido; principal `8088` y MySQL `3308` activos; historial Git local sin remoto ni PR. Ver `cambios/CHG-0037.md`.
+
+Pendientes vigentes: retirar precarga temporal `CHG-0033` antes de entrega final; definir si se eliminan las 3 sedes vacías iniciales (`Senderos`, `CITBE`, `Meraki`) y completar los `pendientes_revision` de la importación real cuando estén los DNI; y scripts de respaldo/restauración local al preparar producción en Hostinger.
+
+## Entrega funcional anterior — CHG-0036
 Limpieza de textos/paneles obsoletos y código de plantilla Laravel Breeze/Volt sin uso:
 - Retirado el bloque `Módulos pendientes` de `/inicio` (`resources/views/dashboard.blade.php`) y actualizado el aviso en `resources/views/components/receipt-deadline.blade.php` para reflejar el módulo Recibos ya operativo.
 - Eliminados 27 archivos de plantilla Breeze/Volt sin uso (`routes/auth.php`, `Auth/VerifyEmailController`, `Livewire/Actions/Logout`, `Livewire/Forms/LoginForm`, `App\Models\User`, vistas/layouts/componentes Breeze), conservando intactos `Usuario`, los layouts/componentes Tabler propios, `VoltServiceProvider` y `NotificacionSistema`.
 
 Verificación final: `npm run build` (`61` módulos), `view:cache`/`view:clear` y `route:list` (`41` rutas) aprobados. Suites secuenciales completas: SQLite **247 pruebas / 2.169 aserciones (47,15 s)** y MySQL real `gestion_fono_validation` **247 / 2.169 (00:52,868)**. Principal `8088` y MySQL `3308` activos; historial Git local sin remoto ni PR. Ver `cambios/CHG-0036.md`.
-
-Pendientes vigentes: retirar precarga temporal `CHG-0033` antes de entrega final; y opcionalmente scripts de respaldo/restauración local si el usuario decide incorporarlos.
 
 ## Entrega funcional anterior — CHG-0035
 Correcciones contables y reemplazos administrativos sin NC implementados y auditados en backend transaccional, auditoría atómica y vistas Livewire/Tabler (solo administración; profesional en solo lectura):

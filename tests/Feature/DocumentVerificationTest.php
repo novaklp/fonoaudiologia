@@ -1,0 +1,312 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\InvoiceDirectory;
+use App\Livewire\PatientAuthorizations;
+use App\Models\Autorizacion;
+use App\Models\Clinica;
+use App\Models\DocumentoPeriodo;
+use App\Models\Factura;
+use App\Models\ObraSocial;
+use App\Models\Paciente;
+use App\Models\Usuario;
+use App\Services\AuthorizationService;
+use App\Services\DocumentExtractionService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class DocumentVerificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixture(): array
+    {
+        $admin = Usuario::create([
+            'usu_nombre' => 'Verificación QA',
+            'usu_email' => 'verificacion@example.test',
+            'usu_password' => 'SoloQA123456!',
+            'usu_rol' => 'admin',
+            'usu_activo' => true,
+        ]);
+        $this->actingAs($admin);
+
+        $clinic = Clinica::create(['cli_nombre' => 'Clínica QA Lectura', 'cli_porcentaje_comision' => '25.00', 'cli_es_propio' => false]);
+        $coverage = ObraSocial::create(['os_nombre' => 'Cobertura QA Lectura', 'os_cuit' => '30693494385', 'os_requiere_recibo' => false, 'os_porcentaje_facturacion' => '100.00']);
+        $otherCoverage = ObraSocial::create(['os_nombre' => 'Otra Cobertura QA', 'os_cuit' => '30546662671', 'os_requiere_recibo' => false, 'os_porcentaje_facturacion' => '80.00']);
+        $patient = Paciente::create([
+            'pac_codigo' => 'DOC-001',
+            'pac_nombre_completo' => 'Paciente Prueba Lectura',
+            'pac_dni' => '45112233',
+            'pac_numero_afiliado' => 'AF-9988',
+            'pac_cli_id' => $clinic->cli_id,
+            'pac_os_id' => $coverage->os_id,
+            'pac_estado' => 'activo',
+        ]);
+
+        $auth = app(AuthorizationService::class)->save($patient->pac_id, null, [
+            'number' => 'AUT-2026-01',
+            'coverage_id' => $coverage->os_id,
+            'from' => '2026-11-01',
+            'to' => '2026-12-31',
+            'service' => 'Fonoaudiología ambulatoria',
+            'sessions' => '8',
+            'unit' => 'mes',
+            'affiliate' => 'AF-9988',
+            'confirm' => true,
+        ]);
+
+        return [$admin, $clinic, $coverage, $otherCoverage, $patient, $auth];
+    }
+
+    private function pdfUpload(string $filename, string $html): UploadedFile
+    {
+        $bytes = Pdf::loadHTML('<html><body>'.$html.'</body></html>')->output();
+
+        return UploadedFile::fake()->createWithContent($filename, $bytes);
+    }
+
+    public function test_local_pdf_extraction_matches_patient_coverage_clinic_and_reports_warnings_without_writes(): void
+    {
+        [$admin, $clinic, $coverage, $otherCoverage, $patient, $auth] = $this->fixture();
+
+        $invoicePdf = $this->pdfUpload('factura_arca.pdf', '
+            <p>FACTURA C</p>
+            <p>Punto de Venta: 00002 Comp. Nro: 00000145</p>
+            <p>Fecha de Emisión: 18/11/2026</p>
+            <p>Período Facturado Desde: 01/11/2026</p>
+            <p>CUIT: 30-69349438-5</p>
+            <p>Razón Social: Cobertura QA Lectura</p>
+            <p>Paciente: Paciente Prueba Lectura DNI: 45.112.233</p>
+            <p>Descripción: Sesiones de fonoaudiología noviembre 2026</p>
+            <p>Cantidad: 8</p>
+            <p>Precio Unit.: $ 15.000,00</p>
+            <p>Importe Total: $ 120.000,00</p>
+            <p>CAE N°: 74481234567890</p>
+            <p>Fecha de Vto. de CAE: 28/11/2026</p>
+        ');
+
+        $result = app(DocumentExtractionService::class)->extractInvoice($invoicePdf);
+
+        $this->assertSame('pdf_local', $result['source']);
+        $this->assertTrue($result['ready']);
+        $this->assertSame([], $result['missing']);
+        $this->assertSame((string) $patient->pac_id, $result['fields']['patient_id']);
+        $this->assertSame((string) $clinic->cli_id, $result['fields']['clinic_id']);
+        $this->assertSame((string) $coverage->os_id, $result['fields']['coverage_id']);
+        $this->assertSame((string) $auth->aut_id, $result['fields']['authorization_id']);
+        $this->assertSame('2', $result['fields']['point']);
+        $this->assertSame('145', $result['fields']['number']);
+        $this->assertSame('2026-11-18', $result['fields']['issued_on']);
+        $this->assertSame('2026-11', $result['fields']['period']);
+        $this->assertSame('8', $result['fields']['sessions']);
+        $this->assertSame('15000.00', $result['fields']['unit_value']);
+        $this->assertSame('120000.00', $result['fields']['amount']);
+        $this->assertSame('74481234567890', $result['fields']['cae']);
+        $this->assertSame('2026-11-28', $result['fields']['cae_expires']);
+        $this->assertSame(0, Factura::count());
+        $this->assertSame(0, DocumentoPeriodo::count());
+
+        // Partial PDF with mismatched coverage CUIT reports missing fields and mismatch warning.
+        $mismatchPdf = $this->pdfUpload('factura_parcial.pdf', '
+            <p>CUIT: 30-54666267-1</p>
+            <p>DNI: 45112233</p>
+            <p>Fecha de Emisión: 18/11/2026</p>
+        ');
+        $partial = app(DocumentExtractionService::class)->extractInvoice($mismatchPdf);
+        $this->assertFalse($partial['ready']);
+        $this->assertSame((string) $otherCoverage->os_id, $partial['fields']['coverage_id']);
+        $this->assertContains('amount', array_column($partial['missing'], 'key'));
+        $this->assertNotEmpty(array_filter($partial['warnings'], fn ($w) => str_contains($w, 'difiere de la ficha del paciente')));
+    }
+
+    public function test_image_verification_degrades_cleanly_without_key(): void
+    {
+        $this->fixture();
+        $png = UploadedFile::fake()->image('factura_foto.png', 20, 20);
+
+        config(['services.gemini.api_key' => null]);
+        Http::fake();
+        $noKey = app(DocumentExtractionService::class)->extractInvoice($png);
+        Http::assertNothingSent();
+        $this->assertSame('manual', $noKey['source']);
+        $this->assertFalse($noKey['ready']);
+        $this->assertNotEmpty(array_filter($noKey['warnings'], fn ($w) => str_contains($w, 'GEMINI_API_KEY')));
+    }
+
+    public function test_image_verification_uses_gemini_when_configured(): void
+    {
+        [, $clinic, $coverage, , $patient] = $this->fixture();
+        $png = UploadedFile::fake()->image('factura_foto.png', 20, 20);
+
+        config(['services.gemini.api_key' => 'qa-dummy-gemini-key', 'services.gemini.model' => 'gemini-2.5-flash']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'parts' => [[
+                                'text' => json_encode([
+                                    'point' => '00001',
+                                    'number' => '00000321',
+                                    'cae' => '75112233445566',
+                                    'cae_expires' => '2026-11-30',
+                                    'issued_on' => '2026-11-20',
+                                    'period' => '2026-11',
+                                    'sessions' => 6,
+                                    'unit_value' => '12.500,00',
+                                    'amount' => '75.000,00',
+                                    'description' => 'Fonoaudiología nov 2026',
+                                    'patient_dni' => '45.112.233',
+                                    'coverage_cuit' => '30-69349438-5',
+                                ]),
+                            ]],
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'candidates' => [[
+                        'content' => [
+                            'parts' => [[
+                                'text' => json_encode([
+                                    'number' => 'AUT-IMG-88',
+                                    'from' => '2026-11-01',
+                                    'to' => '2026-12-31',
+                                    'service' => 'Terapia del lenguaje',
+                                    'sessions' => 8,
+                                    'unit' => 'mes',
+                                    'patient_dni' => '99887766',
+                                    'coverage_cuit' => '30-69349438-5',
+                                ]),
+                            ]],
+                        ],
+                    ]],
+                ], 200),
+        ]);
+
+        $withGemini = app(DocumentExtractionService::class)->extractInvoice($png);
+        $this->assertSame('gemini', $withGemini['source']);
+        $this->assertTrue($withGemini['ready']);
+        $this->assertSame((string) $patient->pac_id, $withGemini['fields']['patient_id']);
+        $this->assertSame((string) $clinic->cli_id, $withGemini['fields']['clinic_id']);
+        $this->assertSame((string) $coverage->os_id, $withGemini['fields']['coverage_id']);
+        $this->assertSame('75000.00', $withGemini['fields']['amount']);
+        $this->assertSame('12500.00', $withGemini['fields']['unit_value']);
+
+        // Authorization image with mismatched DNI flags an explicit warning against the patient.
+        $authPng = UploadedFile::fake()->image('autorizacion.png', 20, 20);
+        $authResult = app(DocumentExtractionService::class)->extractAuthorization($patient->pac_id, $authPng);
+        $this->assertSame('gemini', $authResult['source']);
+        $this->assertFalse($authResult['matched']['dni_matches']);
+        $this->assertNotEmpty(array_filter($authResult['warnings'], fn ($w) => str_contains($w, '99887766') && str_contains($w, 'no coincide')));
+    }
+
+    public function test_livewire_guided_invoice_and_authorization_save_both_records_and_attachments(): void
+    {
+        Storage::fake('documents');
+        Storage::fake('document_uploads');
+        [, , , , $patient] = $this->fixture();
+
+        $invoicePdf = $this->pdfUpload('fc_0001_00000210.pdf', '
+            <p>Punto de Venta: 00001 Comp. Nro: 00000210</p>
+            <p>Fecha de Emisión: 19/11/2026</p>
+            <p>Período: 2026-11</p>
+            <p>CUIT: 30-69349438-5</p>
+            <p>DNI: 45112233</p>
+            <p>Descripción: Sesiones fonoaudiológicas mes 11</p>
+            <p>Precio Unit.: 10000,00</p>
+            <p>Importe Total: 80000,00</p>
+        ');
+        $attendancePdf = $this->pdfUpload('planilla_noviembre.pdf', '
+            <p>Planilla de asistencia mensual</p>
+            <p>DNI: 45112233</p>
+            <p>Período: 2026-11</p>
+            <p>Sesiones asistidas: 8</p>
+        ');
+
+        $invoiceComponent = Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->set('invoiceUpload', $invoicePdf)
+            ->set('attendanceUpload', $attendancePdf)
+            ->call('verifyUpload')
+            ->assertSee('Verificación completa')
+            ->assertSet('form.number', '210')
+            ->assertSet('form.sessions', '8')
+            ->assertSet('form.amount', '80000.00');
+
+        $invoiceComponent->call('save')->assertHasNoErrors()->assertSee('adjuntos');
+
+        $invoice = Factura::where('fac_numero', '00000210')->firstOrFail();
+        $this->assertSame(1, $invoice->getMedia('original')->count());
+        $attendanceDoc = DocumentoPeriodo::where('doc_pac_id', $patient->pac_id)->where('doc_tipo', 'asistencia')->where('doc_periodo', '2026-11')->first();
+        $this->assertNotNull($attendanceDoc);
+        $this->assertSame('planilla_noviembre.pdf', $attendanceDoc->doc_nombre_original);
+
+        // Authorization guided upload + save attaches original in Documentos del paciente.
+        $authPdf = $this->pdfUpload('autorizacion_2027.pdf', '
+            <h2>Autorización de Prestación</h2>
+            <p>Autorización N°: AUT-2027-99</p>
+            <p>DNI: 45112233</p>
+            <p>CUIT: 30-69349438-5</p>
+            <p>Vigencia desde: 01/01/2027</p>
+            <p>Vigencia hasta: 30/06/2027</p>
+            <p>Prestación: Rehabilitación fonoaudiológica</p>
+            <p>12 sesiones por mes</p>
+        ');
+
+        Livewire::test(PatientAuthorizations::class, ['patientId' => $patient->pac_id])
+            ->call('create')
+            ->set('authUpload', $authPdf)
+            ->call('verifyUpload')
+            ->assertSet('form.number', 'AUT-2027-99')
+            ->assertSet('form.service', 'Rehabilitación fonoaudiológica')
+            ->assertSet('form.from', '2027-01-01')
+            ->assertSet('form.to', '2027-06-30')
+            ->assertSet('form.sessions', '12')
+            ->assertSet('form.unit', 'mes')
+            ->set('form.confirm', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $savedAuth = Autorizacion::where('aut_numero', 'AUT-2027-99')->firstOrFail();
+        $this->assertSame('validada', $savedAuth->aut_estado);
+        $authDoc = DocumentoPeriodo::where('doc_aut_id', $savedAuth->aut_id)->where('doc_tipo', 'autorizacion')->first();
+        $this->assertNotNull($authDoc);
+        $this->assertSame('autorizacion_2027.pdf', $authDoc->doc_nombre_original);
+    }
+
+    public function test_invalid_file_does_not_create_invoice_and_professional_is_forbidden(): void
+    {
+        [$admin, , , , $patient] = $this->fixture();
+        $badFile = UploadedFile::fake()->create('script.txt', 5, 'text/plain');
+
+        try {
+            app(DocumentExtractionService::class)->extractInvoice($badFile);
+            $this->fail('Debió rechazar archivo no permitido');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('file', $e->errors());
+        }
+
+        Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->set('invoiceUpload', $badFile)
+            ->call('verifyUpload')
+            ->assertHasErrors('verificationForm.file');
+
+        $admin->update(['usu_rol' => 'profesional']);
+        $this->actingAs($admin->fresh());
+
+        Livewire::test(InvoiceDirectory::class)->call('verifyUpload')->assertForbidden();
+        Livewire::test(PatientAuthorizations::class, ['patientId' => $patient->pac_id])->call('verifyUpload')->assertForbidden();
+
+        $this->expectException(AuthorizationException::class);
+        app(DocumentExtractionService::class)->extractInvoice($this->pdfUpload('ok.pdf', '<p>Test</p>'));
+    }
+}

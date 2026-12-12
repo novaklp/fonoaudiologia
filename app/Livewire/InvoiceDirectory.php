@@ -11,6 +11,9 @@ use App\Models\Factura;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
 use App\Models\ResolucionArancelaria;
+use App\Services\DocumentExtractionService;
+use App\Services\DocumentService;
+use App\Services\DocumentUploadValidator;
 use App\Services\HistoryPresenter;
 use App\Services\InvoiceAttachmentService;
 use App\Services\InvoiceReplacementService;
@@ -32,8 +35,20 @@ class InvoiceDirectory extends Component
 
     public $attachment;
 
+    public $invoiceUpload;
+
+    public $attendanceUpload;
+
+    public ?array $verification = null;
+
     #[Locked]
     public ?string $attachmentToken = null;
+
+    #[Locked]
+    public ?string $invoiceUploadToken = null;
+
+    #[Locked]
+    public ?string $attendanceUploadToken = null;
 
     public function attach(): void
     {
@@ -192,14 +207,38 @@ class InvoiceDirectory extends Component
     {
         Gate::authorize('create', Factura::class);
         $this->resetValidation();
+        $this->reset('invoiceUpload', 'attendanceUpload');
+        $this->verification = null;
         $this->creditSource = null;
         $this->token = (string) Str::uuid();
+        $this->invoiceUploadToken = (string) Str::uuid();
+        $this->attendanceUploadToken = (string) Str::uuid();
         $this->form = ['institutional' => false, 'patient_id' => Paciente::whereKey($this->patient)->exists() ? $this->patient : '', 'clinic_id' => '', 'coverage_id' => '', 'authorization_id' => '', 'document_id' => '', 'resolution_id' => '',
             'point' => Configuracion::where('cfg_clave', 'punto_venta')->value('cfg_valor') ?? '', 'number' => '', 'cae' => '', 'cae_expires' => '', 'issued_on' => '', 'period' => '', 'sessions' => '', 'unit_value' => '', 'amount' => '', 'percentage' => '', 'description' => '', 'notes' => ''];
         $this->showReplacement = false;
         $this->showDetails = false;
         $this->showPresentation = false;
         $this->showForm = true;
+    }
+
+    public function verifyUpload(): void
+    {
+        Gate::authorize('create', Factura::class);
+        abort_if($this->creditSource !== null, 422);
+        $this->resetValidation();
+        try {
+            $result = app(DocumentExtractionService::class)->extractInvoice($this->invoiceUpload, $this->attendanceUpload);
+        } catch (ValidationException $e) {
+            $this->errors($e, 'verificationForm');
+        }
+        $this->verification = $result;
+        foreach ($result['fields'] as $key => $value) {
+            if ($key === 'institutional') {
+                $this->form['institutional'] = (bool) $value;
+            } elseif ($value !== '' && $value !== null) {
+                $this->form[$key] = (string) $value;
+            }
+        }
     }
 
     public function credit(int $id): void
@@ -209,6 +248,8 @@ class InvoiceDirectory extends Component
         Gate::authorize('view', $invoice);
         abort_unless($invoice->fac_tipo === 'FC', 422);
         $this->resetValidation();
+        $this->reset('invoiceUpload', 'attendanceUpload');
+        $this->verification = null;
         $this->creditSource = $id;
         $this->selected = $id;
         $this->token = (string) Str::uuid();
@@ -223,7 +264,8 @@ class InvoiceDirectory extends Component
         $invoice = Factura::findOrFail($id);
         Gate::authorize('view', $invoice);
         $this->selected = $id;
-        $this->reset('attachment');
+        $this->reset('attachment', 'invoiceUpload', 'attendanceUpload');
+        $this->verification = null;
         $this->resetValidation();
         $this->attachmentToken = (string) Str::uuid();
         $this->showReplacement = false;
@@ -244,15 +286,46 @@ class InvoiceDirectory extends Component
     public function save(): void
     {
         Gate::authorize('create', Factura::class);
+        if (! $this->creditSource) {
+            if (($this->form['institutional'] ?? false) && $this->attendanceUpload) {
+                throw ValidationException::withMessages(['attendanceUpload' => 'La planilla de asistencia individual solo se adjunta en facturas ambulatorias con paciente.']);
+            }
+            $validator = app(DocumentUploadValidator::class);
+            foreach (['invoiceUpload' => $this->invoiceUpload, 'attendanceUpload' => $this->attendanceUpload] as $field => $uploaded) {
+                if ($uploaded) {
+                    try {
+                        $validator->validate($uploaded);
+                    } catch (ValidationException $e) {
+                        $this->errors($e, $field === 'invoiceUpload' ? 'invoiceUploadFile' : 'attendanceUploadFile');
+                    }
+                }
+            }
+        }
         try {
             $row = $this->creditSource ? app(InvoiceService::class)->credit($this->creditSource, $this->form, $this->token ?? '') : app(InvoiceService::class)->register($this->form, $this->token ?? '');
         } catch (ValidationException $e) {
             $this->errors($e, 'form');
         }
+        $attachedNotes = [];
+        if (! $this->creditSource && $this->invoiceUpload) {
+            app(InvoiceAttachmentService::class)->attach($row->fac_id, $this->invoiceUpload, $this->invoiceUploadToken ?? (string) Str::uuid());
+            $attachedNotes[] = 'original de Factura C';
+        }
+        if (! $this->creditSource && $this->attendanceUpload && ! $row->fac_es_institucional && $row->fac_pac_id) {
+            app(DocumentService::class)->upload(
+                $row->fac_pac_id,
+                ['type' => 'asistencia', 'period' => $row->fac_periodo, 'authorization_id' => $row->fac_aut_id, 'notes' => 'Planilla adjunta al registrar '.$row->identificacion],
+                $this->attendanceUpload,
+                $this->attendanceUploadToken ?? (string) Str::uuid()
+            );
+            $attachedNotes[] = 'planilla de asistencia en documentos del paciente';
+        }
         $this->resetValidation();
         $this->show($row->fac_id);
         $this->resetPage();
-        session()->flash('status', 'Comprobante registrado con su contexto histórico.');
+        session()->flash('status', $attachedNotes
+            ? 'Comprobante registrado con su contexto histórico y adjuntos ('.implode(' y ', $attachedNotes).').'
+            : 'Comprobante registrado con su contexto histórico.');
     }
 
     public function present(int $id): void
