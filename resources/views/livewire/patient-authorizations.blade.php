@@ -3,12 +3,40 @@
 @if(session('status'))<div class="alert alert-success app-status" role="status">✓ {{ session('status') }}</div>@endif
 <section class="card panel"><div class="card-header table-toolbar patient-toolbar authorization-toolbar"><div><strong class="toolbar-title">Historial de autorizaciones</strong><p class="muted">Cada renovación conserva el registro anterior.</p></div><label class="filter-label"><span class="filter-caption">Período cubierto</span><input class="form-control" type="month" wire:model.live="period" aria-label="Filtrar por período"></label><label class="filter-label"><span class="filter-caption">Estado de validación</span><select class="form-select" wire:model.live="state" aria-label="Filtrar por validación"><option value="">Todos los estados</option><option value="pendiente_validacion">Pendientes</option><option value="validada">Validadas</option></select></label></div>
 <div class="table-responsive table-wrap" tabindex="0" role="region" aria-label="Tabla de registros; podés desplazarla horizontalmente si es necesario"><table class="table table-vcenter"><thead><tr><th>Autorización</th><th>Obra social</th><th>Vigencia</th><th>Validación</th><th>Acciones</th></tr></thead><tbody>@forelse($rows as $row)<tr wire:key="authorization-{{ $row->aut_id }}"><td data-label="Autorización"><span class="cell-stack"><strong>{{ $row->aut_numero ?: 'Sin número informado' }}</strong><small>{{ $row->aut_datos_cargados['prestacion'] ?? $row->aut_datos_confirmados['prestacion'] ?? 'Prestación pendiente' }}</small>@if($row->aut_renueva_id)<small>Renueva #{{ $row->aut_renueva_id }}</small>@endif @if($row->renovaciones_count)<small>{{ $row->renovaciones_count }} renovación/es vinculadas</small>@endif</span></td><td data-label="Obra social">{{ $row->aut_datos_confirmados['obra_social']['nombre'] ?? $row->os->os_nombre }}</td><td data-label="Vigencia"><span class="cell-stack"><span>{{ $row->aut_vigente_desde?->format('d/m/Y') ?? 'Inicio pendiente' }}</span><small>hasta {{ $row->aut_vigente_hasta?->format('d/m/Y') ?? 'fin pendiente' }}</small></span></td><td data-label="Validación"><span class="badge {{ $row->aut_estado==='validada'?'green':'amber' }}">{{ $row->aut_estado==='validada'?'Validada':'Pendiente' }}</span></td><td data-label="Acciones"><div class="row-actions"><button class="btn btn-link text-button" wire:click="show({{ $row->aut_id }})" aria-label="Ver autorización {{ $row->aut_numero ?: $row->aut_id }}">Ver</button>@can('update',$row)<button class="btn btn-link text-button" wire:click="edit({{ $row->aut_id }})" aria-label="Editar autorización {{ $row->aut_numero ?: $row->aut_id }}">Editar</button><button class="btn btn-link text-button" wire:click="renew({{ $row->aut_id }})" aria-label="Renovar autorización {{ $row->aut_numero ?: $row->aut_id }}">Renovar ↗</button>@endcan</div></td></tr>@empty<tr><td colspan="5"><div class="empty-state"><span class="empty-icon"><x-icon name="file-text"/></span><h3>{{ $period||$state?'No hay autorizaciones con estos filtros':'Cada período conserva su respaldo' }}</h3><p>{{ $period||$state?'Las autorizaciones con vigencia incompleta no aparecen en el filtro por período.':'Cargá la primera autorización y guardá su vigencia y cobertura.' }}</p>@if($period||$state)<button class="btn btn-outline-secondary" wire:click="clearFilters">Limpiar filtros</button>@else @can('create',App\Models\Autorizacion::class)<button class="btn btn-primary" wire:click="create">Agregar autorización</button>@endcan @endif</div></td></tr>@endforelse</tbody></table></div><div class="app-pagination">{{ $rows->links() }}</div></section>
-@if($showForm)<div class="app-backdrop" wire:key="authorization-form-modal" x-data x-on:keydown.escape.window="$wire.set('showForm',false)"><section class="modal-content app-dialog" role="dialog" aria-modal="true" aria-labelledby="authorization-form-title" x-trap.inert.noscroll="true"><div class="modal-header modal-heading"><div><span class="section-kicker">{{ $renewalId&&!$editing?'NUEVA RENOVACIÓN':'DATOS DE LA AUTORIZACIÓN' }}</span><h2 id="authorization-form-title">{{ $editing?'Editar autorización':($renewalId?'Renovar autorización':'Agregar autorización') }}</h2></div><button class="btn btn-icon btn-ghost-secondary icon-button" wire:click="$set('showForm',false)" aria-label="Cerrar formulario"><x-icon name="x"/></button></div><form wire:submit="save" wire:key="authorization-save-form"><div class="form-grid">
+@if($showForm)
+@php
+$fieldState = function (string $key) use ($verification, $form): ?string {
+    if (! $verification) {
+        return null;
+    }
+    $val = trim((string) ($form[$key] ?? ''));
+    if ($val === '' && in_array($key, $verification['missing_keys'] ?? [], true)) {
+        return 'missing';
+    }
+    if (in_array($key, $verification['extracted_keys'] ?? [], true)) {
+        return 'extracted';
+    }
+    if (in_array($key, $verification['profile_keys'] ?? [], true)) {
+        return 'profile';
+    }
+
+    return null;
+};
+$remainingMissing = [];
+if ($verification) {
+    foreach ($verification['missing'] ?? [] as $item) {
+        if (trim((string) ($form[$item['key']] ?? '')) === '') {
+            $remainingMissing[] = $item['label'];
+        }
+    }
+}
+@endphp
+<div class="app-backdrop" wire:key="authorization-form-modal" x-data x-on:keydown.escape.window="$wire.set('showForm',false)"><section class="modal-content app-dialog" role="dialog" aria-modal="true" aria-labelledby="authorization-form-title" x-trap.inert.noscroll="true"><div class="modal-header modal-heading"><div><span class="section-kicker">{{ $renewalId&&!$editing?'NUEVA RENOVACIÓN':'DATOS DE LA AUTORIZACIÓN' }}</span><h2 id="authorization-form-title">{{ $editing?'Editar autorización':($renewalId?'Renovar autorización':'Agregar autorización') }}</h2></div><button class="btn btn-icon btn-ghost-secondary icon-button" wire:click="$set('showForm',false)" aria-label="Cerrar formulario"><x-icon name="x"/></button></div><form wire:submit="save" wire:key="authorization-save-form"><div class="form-grid">
 @error('form.record')<p class="error wide" role="alert">{{ $message }}</p>@enderror
 @if($renewalId&&!$editing)<p class="muted wide">Se creará otra autorización vinculada a #{{ $renewalId }}. Confirmá la cobertura y las nuevas fechas; el registro anterior se conserva.</p>@endif
 <div class="detail-context wide" wire:key="authorization-guided-upload">
-<h3>Adjuntar y verificar autorización</h3>
-<p class="muted">Subí la autorización (PDF, JPG o PNG) y presioná Verificar autorización para leer los datos disponibles y validar coincidencia con {{ $patient->pac_nombre_completo }} (DNI {{ $patient->pac_dni }}).</p>
+<h3>1. Adjuntar y verificar autorización</h3>
+<p class="muted">Subí la autorización (PDF, JPG o PNG) y presioná Verificar autorización para completar lo que el archivo informe y marcar abajo qué campos tenés que completar.</p>
 <label><span>Original de autorización (opcional · PDF, JPG o PNG · hasta 10 MiB)</span><input class="form-control" type="file" wire:model="authUpload" wire:key="authorization-upload-input" accept="application/pdf,image/jpeg,image/png">@error('authUpload')<span class="error" role="alert">{{ $message }}</span>@enderror @error('authUploadFile.file')<span class="error" role="alert">{{ $message }}</span>@enderror @error('verificationForm.file')<span class="error" role="alert">{{ $message }}</span>@enderror</label>
 <div class="row-actions">
 <button type="button" class="btn btn-outline-secondary" wire:click="verifyUpload" wire:loading.attr="disabled" wire:target="verifyUpload,authUpload">Verificar autorización</button>
@@ -16,22 +44,30 @@
 </div>
 @if($verification)
 @php($sourceLabel = ['pdf_local' => 'Lectura PDF local', 'gemini' => 'Lectura Gemini API', 'hibrido' => 'Lectura híbrida (PDF + Gemini)', 'manual' => 'Carga manual requerida'][$verification['source']] ?? 'Verificación')
-<div class="notice {{ $verification['ready'] && empty($verification['warnings']) ? '' : 'error' }}" wire:key="authorization-verification-result" role="status">
-<strong>{{ $verification['ready'] ? 'Verificación completa · revisá los datos contra el paciente' : 'Faltan datos por completar manualmente' }}</strong> <span class="badge">{{ $sourceLabel }}</span>
-@if(!empty($verification['detected']))<p><strong>Detectado:</strong> @foreach($verification['detected'] as $item){{ $item['label'] }}: {{ $item['value'] }}@if(!$loop->last) · @endif @endforeach</p>@endif
-@if(!empty($verification['missing']))<p><strong>Completar manualmente:</strong> {{ implode(', ', array_column($verification['missing'], 'label')) }}.</p>@endif
+<div class="notice {{ $remainingMissing === [] && empty($verification['warnings']) ? '' : 'error' }}" wire:key="authorization-verification-result" role="status">
+<strong>{{ $remainingMissing === [] ? 'Datos obligatorios completos · revisá contra el archivo antes de guardar' : 'Faltan datos obligatorios de la autorización por completar' }}</strong> <span class="badge">{{ $sourceLabel }}</span>
+<div class="verification-summary-grid">
+@if(!empty($verification['detected']))<p><strong>Leído del archivo:</strong> @foreach($verification['detected'] as $item){{ $item['label'] }}: {{ $item['value'] }}@if(!$loop->last) · @endif @endforeach</p>@else<p><strong>Leído del archivo:</strong> No se encontraron datos legibles automáticamente en el archivo.</p>@endif
+@if(!empty($verification['profile_summary']))<p><strong>Tomado de la ficha:</strong> @foreach($verification['profile_summary'] as $item){{ $item['label'] }}: {{ $item['value'] }}@if(!$loop->last) · @endif @endforeach</p>@endif
+@if($remainingMissing !== [])<p><strong>Completar manualmente abajo:</strong> {{ implode(', ', $remainingMissing) }}.</p>@endif
+</div>
 @if(!empty($verification['warnings']))<ul>@foreach($verification['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul>@endif
+<div class="verification-legend"><span class="muted">Guía en los campos:</span><span class="field-pill field-pill-extracted">✓ Leído del archivo</span><span class="field-pill field-pill-missing">Falta completar</span><span class="field-pill field-pill-profile">De la ficha</span></div>
 </div>
 @endif
 </div>
-<x-form-field label="Número de autorización (opcional)" model="form.number"/>
-<x-form-field label="Obra social de esta autorización" model="form.coverage_id" type="select"><option value="">Seleccionar obra social</option>@foreach($coverages as $coverage)<option value="{{ $coverage->os_id }}">{{ $coverage->os_nombre }}</option>@endforeach</x-form-field>
-<x-form-field label="Vigencia desde" model="form.from" type="date"/><x-form-field label="Vigencia hasta" model="form.to" type="date"/>
-<x-form-field label="Prestación autorizada" model="form.service" :wide="true"/>
-<x-form-field label="Cantidad de sesiones (opcional)" model="form.sessions" type="number" step="1"/>
-<x-form-field label="Unidad de las sesiones" model="form.unit" type="select"><option value="">Sin especificar</option><option value="total">Total de la autorización</option><option value="mes">Por mes</option><option value="semana">Por semana</option></x-form-field>
-<x-form-field label="Número de afiliado en la autorización" model="form.affiliate"/>
-<x-form-field label="Condiciones y observaciones" model="form.conditions" type="textarea" :wide="true"/>
+<h3 class="form-section-title wide">2. Datos propios de la autorización (del comprobante)</h3>
+<p class="form-subsection-note wide">Datos obligatorios del documento: vigencia desde/hasta y prestación autorizada (más sesiones y unidad cuando corresponda).</p>
+<x-form-field label="Vigencia desde" model="form.from" type="date" :state="$fieldState('from')"/><x-form-field label="Vigencia hasta" model="form.to" type="date" :state="$fieldState('to')"/>
+<x-form-field label="Prestación autorizada" model="form.service" :wide="true" :state="$fieldState('service')"/>
+<x-form-field label="Cantidad de sesiones (opcional)" model="form.sessions" type="number" step="1" :state="$fieldState('sessions')"/>
+<x-form-field label="Unidad de las sesiones" model="form.unit" type="select" :state="$fieldState('unit')"><option value="">Sin especificar</option><option value="total">Total de la autorización</option><option value="mes">Por mes</option><option value="semana">Por semana</option></x-form-field>
+<x-form-field label="Número de autorización (opcional)" model="form.number" :state="$fieldState('number')"/>
+<x-form-field label="Condiciones y observaciones" model="form.conditions" type="textarea" :wide="true" :state="$fieldState('conditions')"/>
+<h3 class="form-section-title wide">3. Datos del paciente (de la ficha · editar solo si difiere)</h3>
+<p class="form-subsection-note wide">Se completan con los datos registrados en la ficha de {{ $patient->pac_nombre_completo }} (DNI {{ $patient->pac_dni }}); modificálos solo si el documento indica otra obra social o afiliado.</p>
+<x-form-field label="Obra social de esta autorización" model="form.coverage_id" type="select" :state="$fieldState('coverage_id')"><option value="">Seleccionar obra social</option>@foreach($coverages as $coverage)<option value="{{ $coverage->os_id }}">{{ $coverage->os_nombre }}</option>@endforeach</x-form-field>
+<x-form-field label="Número de afiliado en la autorización" model="form.affiliate" :state="$fieldState('affiliate')"/>
 @if($requireReason)<x-form-field label="Motivo de corrección" model="form.reason" type="textarea" :wide="true"/>@endif
 <label class="check wide"><input class="form-check-input" type="checkbox" wire:model="form.confirm">Revisé los datos contra la autorización y los confirmo.</label>@error('form.confirm')<p class="error wide">{{ $message }}</p>@enderror
 <p class="muted wide">Si falta información, guardá sin confirmar: quedará pendiente de validación. Si subiste el archivo original, se conservará en Documentos del paciente vinculado a esta autorización.</p>

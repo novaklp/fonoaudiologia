@@ -14,6 +14,7 @@ use App\Models\Usuario;
 use App\Services\AuthorizationService;
 use App\Services\DocumentExtractionService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Composer\CaBundle\CaBundle;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -111,6 +112,14 @@ class DocumentVerificationTest extends TestCase
         $this->assertSame('120000.00', $result['fields']['amount']);
         $this->assertSame('74481234567890', $result['fields']['cae']);
         $this->assertSame('2026-11-28', $result['fields']['cae_expires']);
+        $this->assertContains('patient_id', $result['extracted_keys']);
+        $this->assertContains('coverage_id', $result['extracted_keys']);
+        $this->assertContains('amount', $result['extracted_keys']);
+        $this->assertContains('clinic_id', $result['profile_keys']);
+        $this->assertContains('authorization_id', $result['profile_keys']);
+        $this->assertContains('percentage', $result['profile_keys']);
+        $this->assertNotContains('Sede (desde ficha)', array_column($result['detected'], 'label'));
+        $this->assertContains('Sede de ficha', array_column($result['profile_summary'], 'label'));
         $this->assertSame(0, Factura::count());
         $this->assertSame(0, DocumentoPeriodo::count());
 
@@ -308,5 +317,70 @@ class DocumentVerificationTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         app(DocumentExtractionService::class)->extractInvoice($this->pdfUpload('ok.pdf', '<p>Test</p>'));
+    }
+
+    public function test_ca_bundle_and_gemini_error_diagnostics_and_visual_field_states(): void
+    {
+        Storage::fake('documents');
+        Storage::fake('document_uploads');
+        [, , , , $patient] = $this->fixture();
+
+        $caBundle = CaBundle::getSystemCaRootBundlePath();
+        $this->assertTrue(is_string($caBundle) && $caBundle !== '' && file_exists($caBundle));
+
+        config(['services.gemini.api_key' => 'qa-secret-never-leak', 'services.gemini.model' => 'gemini-2.5-flash']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push(['error' => ['message' => 'API key not valid']], 401)
+                ->push(['error' => ['message' => 'Resource exhausted']], 429),
+        ]);
+
+        $png = UploadedFile::fake()->image('escaneo_auth.png', 20, 20);
+        $unauthorized = app(DocumentExtractionService::class)->extractAuthorization($patient->pac_id, $png);
+        $this->assertNotEmpty(array_filter($unauthorized['warnings'], fn ($w) => str_contains($w, 'HTTP 401') && str_contains($w, 'GEMINI_API_KEY')));
+        $this->assertStringNotContainsString('qa-secret-never-leak', implode(' ', $unauthorized['warnings']));
+
+        $rateLimited = app(DocumentExtractionService::class)->extractAuthorization($patient->pac_id, $png);
+        $this->assertNotEmpty(array_filter($rateLimited['warnings'], fn ($w) => str_contains($w, 'HTTP 429') && str_contains($w, 'cuota')));
+
+        // Partial authorization PDF marks missing doc fields vs prefilled patient ficha fields and clears missing state when completed.
+        config(['services.gemini.api_key' => null]);
+        $partialAuthPdf = $this->pdfUpload('autorizacion_incompleta.pdf', '
+            <p>Autorización N°: AUT-PARCIAL-1</p>
+            <p>DNI: 45112233</p>
+        ');
+
+        Livewire::test(PatientAuthorizations::class, ['patientId' => $patient->pac_id])
+            ->call('create')
+            ->set('authUpload', $partialAuthPdf)
+            ->call('verifyUpload')
+            ->assertSee('2. Datos propios de la autorización')
+            ->assertSee('3. Datos del paciente')
+            ->assertSee('✓ Leído del archivo')
+            ->assertSee('Falta completar')
+            ->assertSee('De la ficha')
+            ->assertSee('Faltan datos obligatorios de la autorización por completar')
+            ->set('form.from', '2026-11-01')
+            ->set('form.to', '2026-12-31')
+            ->set('form.service', 'Fonoaudiología infantil')
+            ->assertSee('Datos obligatorios completos')
+            ->assertDontSee('Falta completar manualmente abajo')
+            ->set('form.confirm', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $partialInvoicePdf = $this->pdfUpload('factura_incompleta.pdf', '
+            <p>Fecha de Emisión: 20/11/2026</p>
+            <p>DNI: 45112233</p>
+        ');
+
+        Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->set('invoiceUpload', $partialInvoicePdf)
+            ->call('verifyUpload')
+            ->assertSee('Faltan datos por completar manualmente')
+            ->assertSee('✓ Leído del archivo')
+            ->assertSee('Falta completar')
+            ->assertSee('De la ficha');
     }
 }

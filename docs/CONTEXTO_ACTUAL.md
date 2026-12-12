@@ -3,7 +3,17 @@
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
 
-## Última entrega funcional — CHG-0037
+## Última entrega funcional — CHG-0038
+Mejora UX de verificación documental y soporte CA TLS para Gemini API en **Facturas** y **Autorizaciones**:
+- **Soporte CA TLS para Gemini API (`composer/ca-bundle` v1.6.2)**: `DocumentExtractionService::callGemini()` utiliza `CaBundle::getSystemCaRootBundlePath()` en Guzzle/HTTP y diferencia errores HTTP `401/403`, `429`, `400/404` y `ConnectionException` en avisos claros en español sin exponer `GEMINI_API_KEY`.
+- **Separación explícita Ficha vs. Archivo (`DocumentExtractionService`)**: `extractInvoice()` y `extractAuthorization()` devuelven `extracted_keys`, `profile_keys`, `missing_keys` y `profile_summary` independientes de `detected`.
+- **Marcado visual por campo y modal en 3 pasos**: `<x-form-field :state>` y estilos en `resources/css/app.css` muestran junto a cada label `✓ Leído del archivo`, `Falta completar` (se limpia reactivamente al completar y salir del campo o seleccionar opción) o `De la ficha`. El modal de **Autorizaciones** se organiza en `1. Adjuntar y verificar autorización`, `2. Datos propios de la autorización (del comprobante)` y `3. Datos del paciente (de la ficha · editar solo si difiere)`.
+
+Verificación final: Pint (`DocumentExtractionService.php`, `DocumentVerificationTest.php`), `npm run build` (`61` módulos) y `view:cache`/`view:clear` aprobados. Suites secuenciales completas: SQLite **253 pruebas / 2.256 aserciones (`66,22 s`)** y MySQL real `gestion_fono_validation` **253 / 2.256 (`01:06,560`)**. QA aislado en `8090`: verificación con PDFs parciales de Autorización y Factura C, separación archivo/ficha, limpieza reactiva de `Falta completar`, persistencia tras recarga y `0` desbordes en `1440/390/320` con `0` errores JS. QA detenido; principal `8088` reiniciado y MySQL `3308` activos; historial Git local sin remoto ni PR. Ver `cambios/CHG-0038.md`.
+
+Pendientes vigentes: retirar precarga temporal `CHG-0033` antes de entrega final; definir si se eliminan las 3 sedes vacías iniciales (`Senderos`, `CITBE`, `Meraki`) y completar los `pendientes_revision` de la importación real cuando estén los DNI; verificar `GEMINI_API_KEY` en `.env` si se requiere lectura automática de escaneos/imágenes; y scripts de respaldo/restauración local al preparar producción en Hostinger.
+
+## Entrega funcional anterior — CHG-0037
 Carga guiada con verificación documental en **Facturas** (`/facturas`, alta de Factura C + Planilla de asistencia opcional) y **Autorizaciones** (`/pacientes/{id}/autorizaciones`):
 - Lectura híbrida de solo lectura (`DocumentExtractionService`) mediante `smalot/pdfparser` en PHP para PDFs digitales locales y Gemini API opcional (`GEMINI_API_KEY` en `.env`) para imágenes o PDFs escaneados.
 - Cruza automáticamente por DNI/nombre contra `Paciente`, por CUIT/nombre contra `ObraSocial`, toma la sede de la ficha, sugiere `Autorizacion` vigente, valida coincidencia de paciente/cobertura e informa explícitamente datos detectados, advertencias y campos faltantes para completar en el mismo modal antes de confirmar.

@@ -7,6 +7,8 @@ use App\Models\Factura;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
 use Carbon\CarbonImmutable;
+use Composer\CaBundle\CaBundle;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
@@ -107,11 +109,14 @@ class DocumentExtractionService
         }
 
         $period = $raw['period'] ?? null;
+        $periodFromFile = ! empty($raw['period']);
         if (! $period && ! empty($raw['issued_on']) && preg_match('/^(\d{4}-\d{2})-\d{2}$/', $raw['issued_on'], $m)) {
             $period = $m[1];
+            $periodFromFile = true;
         }
 
         $authorization = $this->matchAuthorization($patient, $coverage, $period);
+        $percentageFromFile = ! empty($raw['percentage']);
         $percentage = $raw['percentage'] ?? ($coverage ? ExactDecimal::canonical((string) $coverage->os_porcentaje_facturacion) : null);
 
         $fields = [
@@ -132,6 +137,39 @@ class DocumentExtractionService
             'percentage' => $percentage ?? '',
             'description' => $raw['description'] ?? '',
         ];
+
+        $extractedKeys = [];
+        if ($patient) {
+            $extractedKeys[] = 'patient_id';
+        }
+        if ($detectedCoverage) {
+            $extractedKeys[] = 'coverage_id';
+        }
+        if ($periodFromFile && $fields['period'] !== '') {
+            $extractedKeys[] = 'period';
+        }
+        if ($percentageFromFile && $fields['percentage'] !== '') {
+            $extractedKeys[] = 'percentage';
+        }
+        foreach (['point', 'number', 'cae', 'cae_expires', 'issued_on', 'sessions', 'unit_value', 'amount', 'description'] as $key) {
+            if ($fields[$key] !== '') {
+                $extractedKeys[] = $key;
+            }
+        }
+
+        $profileKeys = [];
+        if ($clinic) {
+            $profileKeys[] = 'clinic_id';
+        }
+        if (! $detectedCoverage && $coverage) {
+            $profileKeys[] = 'coverage_id';
+        }
+        if ($authorization) {
+            $profileKeys[] = 'authorization_id';
+        }
+        if (! $percentageFromFile && $fields['percentage'] !== '') {
+            $profileKeys[] = 'percentage';
+        }
 
         $requiredLabels = [
             'patient_id' => 'Paciente',
@@ -158,27 +196,37 @@ class DocumentExtractionService
         }
 
         $detected = $this->buildDetectedList([
-            'Paciente identificado' => $patient ? $patient->pac_nombre_completo.' (DNI '.$patient->pac_dni.')' : null,
-            'Sede (desde ficha)' => $clinic?->cli_nombre,
-            'Obra social' => $coverage?->os_nombre,
-            'Autorización sugerida' => $authorization ? ($authorization->aut_numero ?: '#'.$authorization->aut_id) : null,
+            'Paciente en archivo' => $patient ? $patient->pac_nombre_completo.' (DNI '.$patient->pac_dni.')' : ($raw['patient_name'] ?? $raw['patient_dni'] ?? null),
+            'Obra social en archivo' => $detectedCoverage?->os_nombre ?? ($raw['coverage_name'] ?? (! empty($raw['coverage_cuit']) ? 'CUIT '.$raw['coverage_cuit'] : null)),
             'Comprobante' => ($fields['point'] !== '' && $fields['number'] !== '') ? str_pad($fields['point'], 5, '0', STR_PAD_LEFT).'-'.str_pad($fields['number'], 8, '0', STR_PAD_LEFT) : ($fields['number'] ?: null),
             'CAE' => $fields['cae'] ?: null,
             'Vencimiento CAE' => $fields['cae_expires'] ?: null,
             'Fecha de emisión' => $fields['issued_on'] ?: null,
-            'Período prestacional' => $fields['period'] ?: null,
+            'Período prestacional' => $periodFromFile && $fields['period'] !== '' ? $fields['period'] : null,
             'Sesiones' => $fields['sessions'] ?: null,
             'Valor unitario' => $fields['unit_value'] !== '' ? '$ '.$fields['unit_value'] : null,
             'Importe real' => $fields['amount'] !== '' ? '$ '.$fields['amount'] : null,
-            'Porcentaje aplicado' => $fields['percentage'] !== '' ? $fields['percentage'].' %' : null,
+            'Porcentaje en archivo' => $percentageFromFile && $fields['percentage'] !== '' ? $fields['percentage'].' %' : null,
             'Descripción' => $fields['description'] ?: null,
+        ]);
+
+        $profileSummary = $this->buildDetectedList([
+            'Paciente en ficha' => $patient ? $patient->pac_nombre_completo.' (DNI '.$patient->pac_dni.')' : null,
+            'Sede de ficha' => $clinic?->cli_nombre,
+            'Obra social de ficha' => ($patient && ! $detectedCoverage) ? $coverage?->os_nombre : null,
+            'Autorización sugerida' => $authorization ? ($authorization->aut_numero ?: '#'.$authorization->aut_id) : null,
+            'Porcentaje según obra social' => (! $percentageFromFile && $fields['percentage'] !== '') ? $fields['percentage'].' %' : null,
         ]);
 
         return [
             'source' => $this->resolveSource($usedLocal, $usedGemini),
             'ready' => $missing === [],
             'fields' => $fields,
+            'extracted_keys' => array_values(array_unique($extractedKeys)),
+            'profile_keys' => array_values(array_unique($profileKeys)),
+            'missing_keys' => array_column($missing, 'key'),
             'detected' => $detected,
+            'profile_summary' => $profileSummary,
             'missing' => $missing,
             'warnings' => array_values(array_unique($warnings)),
             'matched' => [
@@ -268,25 +316,53 @@ class DocumentExtractionService
             $missing[] = ['key' => 'unit', 'label' => 'Unidad de las sesiones'];
         }
 
+        $extractedKeys = [];
+        if ($detectedCoverage) {
+            $extractedKeys[] = 'coverage_id';
+        }
+        foreach (['number', 'from', 'to', 'service', 'sessions', 'unit', 'affiliate', 'conditions'] as $key) {
+            if (($raw[$key] ?? '') !== '' && $fields[$key] !== '') {
+                $extractedKeys[] = $key;
+            }
+        }
+
+        $profileKeys = [];
+        if (! $detectedCoverage && $coverage) {
+            $profileKeys[] = 'coverage_id';
+        }
+        if (($raw['affiliate'] ?? '') === '' && $fields['affiliate'] !== '') {
+            $profileKeys[] = 'affiliate';
+        }
+
         $detected = $this->buildDetectedList([
-            'Paciente en ficha' => $patient->pac_nombre_completo.' (DNI '.$patient->pac_dni.')',
-            'Sede en ficha' => $patient->cli?->cli_nombre,
-            'DNI leído en archivo' => $raw['patient_dni'] ?? null,
+            'DNI en archivo' => $raw['patient_dni'] ?? null,
+            'Obra social en archivo' => $detectedCoverage?->os_nombre ?? ($raw['coverage_name'] ?? (! empty($raw['coverage_cuit']) ? 'CUIT '.$raw['coverage_cuit'] : null)),
             'Número de autorización' => $fields['number'] ?: null,
-            'Obra social' => $coverage?->os_nombre,
             'Vigencia desde' => $fields['from'] ?: null,
             'Vigencia hasta' => $fields['to'] ?: null,
             'Prestación autorizada' => $fields['service'] ?: null,
             'Sesiones' => $fields['sessions'] ?: null,
             'Unidad' => $fields['unit'] ?: null,
-            'Afiliado' => $fields['affiliate'] ?: null,
+            'Afiliado en archivo' => $raw['affiliate'] ?? null,
+            'Condiciones' => $fields['conditions'] ?: null,
+        ]);
+
+        $profileSummary = $this->buildDetectedList([
+            'Paciente en ficha' => $patient->pac_nombre_completo.' (DNI '.$patient->pac_dni.')',
+            'Sede en ficha' => $patient->cli?->cli_nombre,
+            'Obra social en ficha' => $detectedCoverage ? null : $coverage?->os_nombre,
+            'Afiliado en ficha' => empty($raw['affiliate']) && $fields['affiliate'] !== '' ? $fields['affiliate'] : null,
         ]);
 
         return [
             'source' => $this->resolveSource($usedLocal, $usedGemini),
             'ready' => $missing === [],
             'fields' => $fields,
+            'extracted_keys' => array_values(array_unique($extractedKeys)),
+            'profile_keys' => array_values(array_unique($profileKeys)),
+            'missing_keys' => array_column($missing, 'key'),
             'detected' => $detected,
+            'profile_summary' => $profileSummary,
             'missing' => $missing,
             'warnings' => array_values(array_unique($warnings)),
             'matched' => [
@@ -511,29 +587,41 @@ class DocumentExtractionService
         }
 
         try {
-            $response = Http::timeout(25)->acceptJson()->post($endpoint.'/models/'.$model.':generateContent?key='.urlencode($apiKey), [
-                'contents' => [[
-                    'parts' => [
-                        ['text' => $prompt],
-                        ['inline_data' => ['mime_type' => $mime, 'data' => base64_encode($bytes)]],
+            $response = Http::timeout(30)
+                ->withOptions(['verify' => CaBundle::getSystemCaRootBundlePath()])
+                ->acceptJson()
+                ->post($endpoint.'/models/'.$model.':generateContent?key='.urlencode($apiKey), [
+                    'contents' => [[
+                        'parts' => [
+                            ['text' => $prompt],
+                            ['inline_data' => ['mime_type' => $mime, 'data' => base64_encode($bytes)]],
+                        ],
+                    ]],
+                    'generationConfig' => [
+                        'response_mime_type' => 'application/json',
+                        'temperature' => 0,
                     ],
-                ]],
-                'generationConfig' => [
-                    'response_mime_type' => 'application/json',
-                    'temperature' => 0,
-                ],
-            ]);
+                ]);
+        } catch (ConnectionException) {
+            return [[], 'No se pudo conectar con Gemini API (revisá tu conexión a internet o certificados TLS). Completá los datos manualmente.'];
         } catch (\Throwable) {
             return [[], 'No hubo respuesta de Gemini API al analizar el documento. Completá los datos manualmente.'];
         }
 
         if (! $response->successful()) {
-            return [[], 'Gemini API no pudo procesar el archivo (HTTP '.$response->status().'). Podés completar los datos manualmente.'];
+            $status = $response->status();
+
+            return [[], match (true) {
+                in_array($status, [401, 403], true) => 'La clave GEMINI_API_KEY configurada en .env fue rechazada por Gemini API (HTTP '.$status.'). Verificá la clave o completá los datos manualmente.',
+                $status === 429 => 'Gemini API alcanzó el límite de cuota o solicitudes (HTTP 429). Reintentá en unos segundos o completá los datos manualmente.',
+                in_array($status, [400, 404], true) => 'Gemini API rechazó la solicitud o el modelo configurado (HTTP '.$status.'). Verificá GEMINI_MODEL en .env o completá los datos manualmente.',
+                default => 'Gemini API no pudo procesar el archivo (HTTP '.$status.'). Podés completar los datos manualmente.',
+            }];
         }
 
         $text = data_get($response->json(), 'candidates.0.content.parts.0.text');
         if (! is_string($text) || trim($text) === '') {
-            return [[], null];
+            return [[], 'Gemini API no devolvió contenido legible para este archivo. Completá los datos manualmente.'];
         }
 
         $decoded = json_decode($text, true);
@@ -542,7 +630,11 @@ class DocumentExtractionService
             $decoded = json_decode((string) $trimmed, true);
         }
 
-        return is_array($decoded) ? [$this->sanitizeGeminiPayload($decoded), null] : [[], null];
+        if (! is_array($decoded)) {
+            return [[], 'Gemini API respondió en un formato no interpretable para este archivo. Completá los datos manualmente.'];
+        }
+
+        return [$this->sanitizeGeminiPayload($decoded), null];
     }
 
     private function sanitizeGeminiPayload(array $raw): array
