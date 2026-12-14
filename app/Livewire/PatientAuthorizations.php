@@ -77,6 +77,11 @@ class PatientAuthorizations extends Component
         $this->resetPage();
     }
 
+    public function updatedAuthUpload(): void
+    {
+        $this->verification = null;
+    }
+
     public function clearFilters(): void
     {
         $this->reset('period', 'state');
@@ -173,6 +178,13 @@ class PatientAuthorizations extends Component
 
     public function save(): void
     {
+        if (($this->verification['matched']['dni_matches'] ?? null) === false) {
+            $patient = Paciente::findOrFail($this->patientId);
+            $detectedDni = $this->verification['matched']['detected_dni'] ?? 'otro documento';
+            throw ValidationException::withMessages([
+                'form.record' => 'El archivo verificado corresponde al DNI '.$detectedDni.', que no coincide con '.$patient->pac_nombre_completo.' (DNI '.$patient->pac_dni.'). Verificá el archivo o cargalo en el paciente correcto.',
+            ]);
+        }
         if ($this->authUpload) {
             try {
                 app(DocumentUploadValidator::class)->validate($this->authUpload);

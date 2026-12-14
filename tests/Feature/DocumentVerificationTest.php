@@ -383,4 +383,66 @@ class DocumentVerificationTest extends TestCase
             ->assertSee('Falta completar')
             ->assertSee('De la ficha');
     }
+
+    public function test_save_blocks_mismatched_patient_dni_on_authorization_and_invoice(): void
+    {
+        Storage::fake('documents');
+        Storage::fake('document_uploads');
+        [, $clinic, $coverage, , $patient] = $this->fixture();
+        $otherPatient = Paciente::create([
+            'pac_codigo' => 'DOC-002',
+            'pac_nombre_completo' => 'Otro Paciente QA',
+            'pac_dni' => '99887766',
+            'pac_numero_afiliado' => 'AF-2222',
+            'pac_cli_id' => $clinic->cli_id,
+            'pac_os_id' => $coverage->os_id,
+            'pac_estado' => 'activo',
+        ]);
+
+        // Authorization with another patient's DNI cannot be saved onto $patient.
+        $wrongAuthPdf = $this->pdfUpload('auth_otro_paciente.pdf', '
+            <p>Autorización N°: AUT-OTRO-1</p>
+            <p>DNI: 99887766</p>
+            <p>Vigencia desde: 01/11/2026</p>
+            <p>Vigencia hasta: 31/12/2026</p>
+            <p>Prestación: Fonoaudiología</p>
+        ');
+
+        Livewire::test(PatientAuthorizations::class, ['patientId' => $patient->pac_id])
+            ->call('create')
+            ->set('authUpload', $wrongAuthPdf)
+            ->call('verifyUpload')
+            ->assertSee('Conflicto de paciente')
+            ->assertSee('99887766')
+            ->set('form.confirm', true)
+            ->call('save')
+            ->assertHasErrors('form.record');
+
+        $this->assertNull(Autorizacion::where('aut_numero', 'AUT-OTRO-1')->first());
+
+        // Invoice verified for $patient cannot be saved if user switches selection to $otherPatient.
+        $invoicePdf = $this->pdfUpload('fc_paciente_uno.pdf', '
+            <p>Punto de Venta: 00001 Comp. Nro: 00000555</p>
+            <p>Fecha de Emisión: 18/11/2026</p>
+            <p>Período: 2026-11</p>
+            <p>CUIT: 30-69349438-5</p>
+            <p>DNI: 45112233</p>
+            <p>Descripción: Sesiones fono</p>
+            <p>Cantidad: 4</p>
+            <p>Precio Unit.: 10000,00</p>
+            <p>Importe Total: 40000,00</p>
+        ');
+
+        Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->set('invoiceUpload', $invoicePdf)
+            ->call('verifyUpload')
+            ->assertSee('Paciente validado:')
+            ->set('form.patient_id', (string) $otherPatient->pac_id)
+            ->assertSee('Conflicto de paciente')
+            ->call('save')
+            ->assertHasErrors('form.patient_id');
+
+        $this->assertNull(Factura::where('fac_numero', '00000555')->first());
+    }
 }

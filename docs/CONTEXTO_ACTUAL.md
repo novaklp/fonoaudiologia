@@ -1,9 +1,19 @@
-# Contexto actual — 12/12/2026
+# Contexto actual — 14/12/2026
 
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
 
-## Última entrega funcional — CHG-0038
+## Última entrega funcional — CHG-0039
+Corrección de error HTTP 500 por timeout 30s en PHP portátil, bloqueo estricto ante DNI de otro paciente y tarjeta profesional interactiva de verificación documental:
+- **Corrección HTTP 500 en guardado con adjunto**: agregado `max_execution_time=120` en `.runtime/php/php.ini` y optimizado el autoload de Composer (`composer dump-autoload -o`, `8396` clases), eliminando el `FatalError: Maximum execution time of 30 seconds exceeded` en Windows NTFS.
+- **Bloqueo en servidor por conflicto de identidad**: `DocumentExtractionService` expone `matched.detected_dni`; `PatientAuthorizations::save()` y `InvoiceDirectory::save()` bloquean el guardado con `ValidationException` (y deshabilitan el botón de guardar en UI) cuando el archivo verificado corresponde a otro DNI distinto al paciente destino. Además, cambiar un archivo adjunto limpia automáticamente la verificación previa.
+- **Tarjeta profesional de verificación documental**: reemplazada la caja `.notice` amarilla de texto plano por `.verification-card` (`is-ok` verde / `is-warn` ámbar / `is-error` rojo) con barra de identidad del paciente (`.verification-match-bar`), grilla clave/valor estructurada (`.verification-kv-grid`) separando datos del archivo vs. ficha, lista de faltantes y botón `Verificar` destacado.
+
+Verificación final: Pint, `npm run build` (`61` módulos) y `view:cache`/`view:clear` aprobados. Suites secuenciales completas: SQLite **254 pruebas / 2.268 aserciones (`57,76 s`)** y MySQL real `gestion_fono_validation` **254 / 2.268 (`01:05,244`)**. QA aislado en `8090`: bloqueo con PDF de otro DNI (`99887766`), limpieza al cambiar archivo, tarjeta verde `.is-ok`, guardado con adjunto HTTP `200` sin `500`, persistencia tras recarga y `0` desbordes en `1440/390/320` con `0` errores JS. QA detenido; principal `8088` reiniciado y MySQL `3308` activos; historial Git local sin remoto ni PR. Ver `cambios/CHG-0039.md`.
+
+Pendientes vigentes: rediseño global de tipografía y estética moderna de todo el sistema solicitado por el usuario tras finalizar sus pruebas funcionales; retirar precarga temporal `CHG-0033` antes de entrega final; definir las 3 sedes vacías iniciales (`Senderos`, `CITBE`, `Meraki`) y completar DNI pendientes de la importación real; y respaldo/restauración + preparación de despliegue en Hostinger.
+
+## Entrega funcional anterior — CHG-0038
 Mejora UX de verificación documental y soporte CA TLS para Gemini API en **Facturas** y **Autorizaciones**:
 - **Soporte CA TLS para Gemini API (`composer/ca-bundle` v1.6.2)**: `DocumentExtractionService::callGemini()` utiliza `CaBundle::getSystemCaRootBundlePath()` en Guzzle/HTTP y diferencia errores HTTP `401/403`, `429`, `400/404` y `ConnectionException` en avisos claros en español sin exponer `GEMINI_API_KEY`.
 - **Separación explícita Ficha vs. Archivo (`DocumentExtractionService`)**: `extractInvoice()` y `extractAuthorization()` devuelven `extracted_keys`, `profile_keys`, `missing_keys` y `profile_summary` independientes de `detected`.

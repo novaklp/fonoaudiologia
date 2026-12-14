@@ -234,6 +234,7 @@ class DocumentExtractionService
                 'clinic_id' => $clinic?->cli_id,
                 'coverage_id' => $coverage?->os_id,
                 'authorization_id' => $authorization?->aut_id,
+                'detected_dni' => $raw['patient_dni'] ?? null,
             ],
         ];
     }
@@ -369,6 +370,7 @@ class DocumentExtractionService
                 'patient_id' => $patient->pac_id,
                 'clinic_id' => $patient->pac_cli_id,
                 'coverage_id' => $coverage?->os_id,
+                'detected_dni' => $raw['patient_dni'] ?? null,
                 'dni_matches' => empty($raw['patient_dni']) ? null : $raw['patient_dni'] === $patient->pac_dni,
             ],
         ];

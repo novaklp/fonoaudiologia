@@ -30,6 +30,9 @@ if ($verification) {
         }
     }
 }
+$detectedDni = $verification['matched']['detected_dni'] ?? null;
+$selectedPatientObj = ! empty($form['patient_id']) ? $patients->firstWhere('pac_id', (int) $form['patient_id']) : null;
+$invoiceDniMismatch = ! ($form['institutional'] ?? false) && $detectedDni && $selectedPatientObj && $selectedPatientObj->pac_dni !== $detectedDni;
 @endphp
 <div class="app-backdrop" wire:key="invoice-form-modal" x-data x-on:keydown.escape.window="$wire.set('showForm',false)"><section class="modal-content app-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-form-title" x-trap.inert.noscroll="true"><div class="modal-header modal-heading"><div><span class="section-kicker">EMITIDO FUERA DEL SISTEMA</span><h2 id="invoice-form-title">{{ $creditSource?'Registrar NC total':'Registrar Factura C' }}</h2></div><button class="btn btn-icon btn-ghost-secondary icon-button" wire:click="$set('showForm',false)" aria-label="Cerrar formulario"><x-icon name="x"/></button></div>
 @if($creditSource && $current)<div class="notice"><strong>Anulación total de {{ $current->identificacion }}</strong><p>$ {{ App\Services\ExactDecimal::display($current->fac_importe_bruto) }} · {{ $current->fac_periodo }}. Se conservará la factura y quedará fuera de la cartera exigible.</p></div>@endif
@@ -43,21 +46,44 @@ if ($verification) {
 <label><span>Planilla de asistencia (opcional · PDF, JPG o PNG)</span><input class="form-control" type="file" wire:model="attendanceUpload" wire:key="invoice-guided-att" accept="application/pdf,image/jpeg,image/png">@error('attendanceUpload')<span class="error" role="alert">{{ $message }}</span>@enderror @error('attendanceUploadFile.file')<span class="error" role="alert">{{ $message }}</span>@enderror</label>
 </div>
 @error('verificationForm.file')<p class="error" role="alert">{{ $message }}</p>@enderror
-<div class="row-actions">
-<button type="button" class="btn btn-outline-secondary" wire:click="verifyUpload" wire:loading.attr="disabled" wire:target="verifyUpload,invoiceUpload,attendanceUpload">Verificar comprobante</button>
-<span class="muted" wire:loading wire:target="invoiceUpload,attendanceUpload,verifyUpload">Leyendo y verificando archivos…</span>
+<div class="upload-action-row">
+<button type="button" class="btn btn-primary" wire:click="verifyUpload" wire:loading.attr="disabled" wire:target="verifyUpload,invoiceUpload,attendanceUpload">Verificar comprobante</button>
+<span class="muted" wire:loading wire:target="invoiceUpload,attendanceUpload,verifyUpload">Analizando archivos y validando contra el paciente…</span>
 </div>
 @if($verification)
 @php($sourceLabel = ['pdf_local' => 'Lectura PDF local', 'gemini' => 'Lectura Gemini API', 'hibrido' => 'Lectura híbrida (PDF + Gemini)', 'manual' => 'Carga manual requerida'][$verification['source']] ?? 'Verificación')
-<div class="notice {{ $remainingMissing === [] && empty($verification['warnings']) ? '' : 'error' }}" wire:key="invoice-verification-result" role="status">
-<strong>{{ $remainingMissing === [] ? 'Verificación completa · revisá antes de guardar' : 'Faltan datos por completar manualmente' }}</strong> <span class="badge">{{ $sourceLabel }}</span>
-<div class="verification-summary-grid">
-@if(!empty($verification['detected']))<p><strong>Leído del archivo:</strong> @foreach($verification['detected'] as $item){{ $item['label'] }}: {{ $item['value'] }}@if(!$loop->last) · @endif @endforeach</p>@else<p><strong>Leído del archivo:</strong> No se encontraron datos legibles automáticamente en el archivo.</p>@endif
-@if(!empty($verification['profile_summary']))<p><strong>Tomado de la ficha:</strong> @foreach($verification['profile_summary'] as $item){{ $item['label'] }}: {{ $item['value'] }}@if(!$loop->last) · @endif @endforeach</p>@endif
-@if($remainingMissing !== [])<p><strong>Completar manualmente abajo:</strong> {{ implode(', ', $remainingMissing) }}.</p>@endif
+@php($cardTone = $invoiceDniMismatch ? 'is-error' : ($remainingMissing !== [] || !empty($verification['warnings']) ? 'is-warn' : 'is-ok'))
+<div class="verification-card {{ $cardTone }}" wire:key="invoice-verification-result" role="status">
+<div class="verification-card-header">
+<span class="verification-card-title">{{ $invoiceDniMismatch ? '✕ Conflicto de paciente · guardado bloqueado' : ($remainingMissing === [] ? '✓ Verificación completa · revisá antes de guardar' : 'Faltan datos por completar manualmente') }}</span>
+<span class="badge blue">{{ $sourceLabel }}</span>
 </div>
-@if(!empty($verification['warnings']))<ul>@foreach($verification['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul>@endif
-<div class="verification-legend"><span class="muted">Guía en los campos:</span><span class="field-pill field-pill-extracted">✓ Leído del archivo</span><span class="field-pill field-pill-missing">Falta completar</span><span class="field-pill field-pill-profile">De la ficha</span></div>
+@if(!($form['institutional'] ?? false))
+<div class="verification-match-bar {{ $invoiceDniMismatch ? 'match-error' : ($selectedPatientObj && $detectedDni ? 'match-ok' : 'match-warn') }}">
+@if($invoiceDniMismatch)✕ El comprobante indica DNI {{ $detectedDni }} y no coincide con {{ $selectedPatientObj->pac_nombre_completo }} (DNI {{ $selectedPatientObj->pac_dni }}). Seleccioná el paciente correcto.
+@elseif($selectedPatientObj && $detectedDni)✓ Paciente validado: {{ $selectedPatientObj->pac_nombre_completo }} (DNI {{ $selectedPatientObj->pac_dni }}).
+@else⚠ Seleccioná o verificá manualmente el paciente correspondiente al comprobante.@endif
+</div>
+@endif
+<div class="verification-card-body">
+<div>
+<div class="verification-group-title">Datos leídos del archivo</div>
+@if(!empty($verification['detected']))
+<div class="verification-kv-grid">@foreach($verification['detected'] as $item)<div class="verification-kv-item"><span class="verification-kv-label">{{ $item['label'] }}</span><strong class="verification-kv-value">{{ $item['value'] }}</strong></div>@endforeach</div>
+@else<p class="muted">No se encontraron datos legibles automáticamente en el archivo.</p>@endif
+</div>
+@if(!empty($verification['profile_summary']))
+<div>
+<div class="verification-group-title">Completado desde la ficha del paciente</div>
+<div class="verification-kv-grid">@foreach($verification['profile_summary'] as $item)<div class="verification-kv-item is-profile"><span class="verification-kv-label">{{ $item['label'] }}</span><strong class="verification-kv-value">{{ $item['value'] }}</strong></div>@endforeach</div>
+</div>
+@endif
+@if($remainingMissing !== [])
+<div class="verification-missing-strip"><strong>Completar manualmente abajo:</strong>@foreach($remainingMissing as $label)<span class="field-pill field-pill-missing">{{ $label }}</span>@endforeach</div>
+@endif
+@if(!empty($verification['warnings']))<ul class="verification-warnings">@foreach($verification['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul>@endif
+</div>
+<div class="verification-card-footer"><span class="muted">Guía en los campos:</span><span class="field-pill field-pill-extracted">✓ Leído del archivo</span><span class="field-pill field-pill-missing">Falta completar</span><span class="field-pill field-pill-profile">De la ficha</span></div>
 </div>
 @endif
 </div>
@@ -73,7 +99,7 @@ if ($verification) {
 <x-form-field label="Original ya cargado (opcional)" model="form.document_id" type="select"><option value="">Sin original vinculado</option>@foreach($documents as $item)<option value="{{ $item->doc_id }}">#{{ $item->doc_id }} · {{ $item->doc_nombre_original }}</option>@endforeach</x-form-field>
 <p class="muted wide">Para vincular un original ambulatorio, cargalo primero en Documentos del paciente como Comprobante adjunto y con el mismo período. También podés adjuntar originales desde el detalle después de guardar, incluidos los institucionales.</p>
 <x-form-field label="Descripción del comprobante" model="form.description" type="textarea" :wide="true" :state="$fieldState('description')"/><x-form-field label="Observaciones internas" model="form.notes" type="textarea" :wide="true"/>
-<p class="muted wide">Ingresá importes sin separadores de miles (por ejemplo 1234,56). Se conservan los datos reales; las diferencias generan advertencias. Registrar no emite ni envía comprobantes a ARCA.</p></div><div class="modal-footer form-actions"><button type="button" class="btn btn-outline-secondary" wire:click="$set('showForm',false)">Cancelar</button><button class="btn btn-primary" wire:loading.attr="disabled" wire:target="save">{{ $creditSource?'Registrar NC y anular factura':'Guardar comprobante' }}</button></div></form></section></div>@endif
+<p class="muted wide">Ingresá importes sin separadores de miles (por ejemplo 1234,56). Se conservan los datos reales; las diferencias generan advertencias. Registrar no emite ni envía comprobantes a ARCA.</p></div><div class="modal-footer form-actions"><button type="button" class="btn btn-outline-secondary" wire:click="$set('showForm',false)">Cancelar</button><button class="btn btn-primary" wire:loading.attr="disabled" wire:target="save" @disabled(! $creditSource && $invoiceDniMismatch)>{{ $creditSource?'Registrar NC y anular factura':'Guardar comprobante' }}</button></div></form></section></div>@endif
 @if($showDetails && $current)<div class="app-backdrop" x-data x-on:keydown.escape.window="$wire.set('showDetails',false)"><section class="modal-content app-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-detail-title" x-trap.inert.noscroll="true"><div class="modal-header modal-heading"><div><span class="section-kicker">CONTEXTO CONSERVADO AL REGISTRAR</span><h2 id="invoice-detail-title">{{ $current->identificacion }}</h2></div><button class="btn btn-icon btn-ghost-secondary icon-button" wire:click="$set('showDetails',false)" aria-label="Cerrar detalle"><x-icon name="x"/></button></div>
 <dl class="detail-grid"><div><dt>Paciente</dt><dd>{{ $current->fac_contexto['paciente'] ?? ($current->fac_es_institucional?'Institucional':'Sin contexto histórico') }}</dd></div><div><dt>DNI / afiliado</dt><dd>{{ $current->fac_contexto['dni'] ?? '—' }} / {{ $current->fac_contexto['afiliado'] ?? '—' }}</dd></div><div><dt>Sede</dt><dd>{{ $current->fac_contexto['sede'] ?? '—' }}</dd></div><div><dt>Obra social</dt><dd>{{ $current->fac_contexto['obra_social'] ?? '—' }}</dd></div><div><dt>Período / emisión</dt><dd>{{ $current->fac_periodo }} · {{ $current->fac_fecha_emision->format('d/m/Y') }}</dd></div><div><dt>Estado</dt><dd>{{ $states[$current->fac_estado] }}</dd></div><div><dt>Importe real</dt><dd>$ {{ App\Services\ExactDecimal::display($current->fac_importe_bruto) }}</dd></div><div><dt>Sesiones / valor / porcentaje</dt><dd>{{ $current->fac_sesiones }} / $ {{ App\Services\ExactDecimal::display($current->fac_valor_unitario) }} / {{ $current->fac_porcentaje_aplicado }}%</dd></div><div><dt>CAE / vencimiento</dt><dd>{{ $current->fac_cae ?: 'Sin transcribir' }} · {{ $current->fac_cae_vencimiento?->format('d/m/Y') ?? '—' }}</dd></div><div><dt>Emisor conservado</dt><dd>{{ $current->fac_contexto['fiscal']['razon_social'] ?? 'Sin registrar' }} · {{ $current->fac_contexto['fiscal']['cuit'] ?? 'Sin CUIT registrado' }}</dd></div><div class="wide"><dt>Descripción</dt><dd>{{ $current->fac_descripcion ?: '—' }}</dd></div>@if($current->fac_observaciones)<div class="wide"><dt>Observaciones</dt><dd>{{ $current->fac_observaciones }}</dd></div>@endif</dl>
 @if($current->fac_tipo==='FC'&&$current->imputaciones()->exists())@php($paid=(string)$current->imputaciones()->sum('imp_monto_asignado'))<div class="detail-context"><h3>Cobros registrados</h3><p class="muted">Imputado: $ {{ App\Services\ExactDecimal::display($paid) }} · Saldo: $ {{ App\Services\ExactDecimal::display(App\Services\CollectionService::decimal(App\Services\ExactDecimal::minor($current->fac_importe_bruto)-App\Services\ExactDecimal::minor($paid))) }}</p><a class="btn btn-link text-button" href="{{ route('collections',['factura'=>$current->fac_id]) }}">Ver acreditaciones e imputaciones</a></div>@endif

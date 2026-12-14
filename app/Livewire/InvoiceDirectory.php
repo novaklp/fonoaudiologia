@@ -195,6 +195,9 @@ class InvoiceDirectory extends Component
             $this->form['authorization_id'] = '';
             $this->form['document_id'] = '';
         }
+        if (in_array($property, ['invoiceUpload', 'attendanceUpload'], true)) {
+            $this->verification = null;
+        }
     }
 
     public function clearFilters(): void
@@ -287,6 +290,15 @@ class InvoiceDirectory extends Component
     {
         Gate::authorize('create', Factura::class);
         if (! $this->creditSource) {
+            if (! ($this->form['institutional'] ?? false) && ! empty($this->verification['matched']['detected_dni']) && ! empty($this->form['patient_id'])) {
+                $selectedPatient = Paciente::find($this->form['patient_id']);
+                $detectedDni = (string) $this->verification['matched']['detected_dni'];
+                if ($selectedPatient && $selectedPatient->pac_dni !== $detectedDni) {
+                    throw ValidationException::withMessages([
+                        'form.patient_id' => 'El comprobante verificado corresponde al DNI '.$detectedDni.', pero el paciente seleccionado es '.$selectedPatient->pac_nombre_completo.' (DNI '.$selectedPatient->pac_dni.'). Seleccioná el paciente correcto antes de guardar.',
+                    ]);
+                }
+            }
             if (($this->form['institutional'] ?? false) && $this->attendanceUpload) {
                 throw ValidationException::withMessages(['attendanceUpload' => 'La planilla de asistencia individual solo se adjunta en facturas ambulatorias con paciente.']);
             }

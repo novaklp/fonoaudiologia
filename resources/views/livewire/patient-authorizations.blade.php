@@ -30,29 +30,53 @@ if ($verification) {
         }
     }
 }
+$dniMatches = $verification['matched']['dni_matches'] ?? null;
+$detectedDni = $verification['matched']['detected_dni'] ?? null;
+$dniMismatch = $dniMatches === false;
 @endphp
 <div class="app-backdrop" wire:key="authorization-form-modal" x-data x-on:keydown.escape.window="$wire.set('showForm',false)"><section class="modal-content app-dialog" role="dialog" aria-modal="true" aria-labelledby="authorization-form-title" x-trap.inert.noscroll="true"><div class="modal-header modal-heading"><div><span class="section-kicker">{{ $renewalId&&!$editing?'NUEVA RENOVACIÓN':'DATOS DE LA AUTORIZACIÓN' }}</span><h2 id="authorization-form-title">{{ $editing?'Editar autorización':($renewalId?'Renovar autorización':'Agregar autorización') }}</h2></div><button class="btn btn-icon btn-ghost-secondary icon-button" wire:click="$set('showForm',false)" aria-label="Cerrar formulario"><x-icon name="x"/></button></div><form wire:submit="save" wire:key="authorization-save-form"><div class="form-grid">
 @error('form.record')<p class="error wide" role="alert">{{ $message }}</p>@enderror
 @if($renewalId&&!$editing)<p class="muted wide">Se creará otra autorización vinculada a #{{ $renewalId }}. Confirmá la cobertura y las nuevas fechas; el registro anterior se conserva.</p>@endif
 <div class="detail-context wide" wire:key="authorization-guided-upload">
 <h3>1. Adjuntar y verificar autorización</h3>
-<p class="muted">Subí la autorización (PDF, JPG o PNG) y presioná Verificar autorización para completar lo que el archivo informe y marcar abajo qué campos tenés que completar.</p>
+<p class="muted">Subí la autorización (PDF, JPG o PNG) y presioná Verificar autorización para completar lo que el archivo informe y validar identidad contra {{ $patient->pac_nombre_completo }}.</p>
 <label><span>Original de autorización (opcional · PDF, JPG o PNG · hasta 10 MiB)</span><input class="form-control" type="file" wire:model="authUpload" wire:key="authorization-upload-input" accept="application/pdf,image/jpeg,image/png">@error('authUpload')<span class="error" role="alert">{{ $message }}</span>@enderror @error('authUploadFile.file')<span class="error" role="alert">{{ $message }}</span>@enderror @error('verificationForm.file')<span class="error" role="alert">{{ $message }}</span>@enderror</label>
-<div class="row-actions">
-<button type="button" class="btn btn-outline-secondary" wire:click="verifyUpload" wire:loading.attr="disabled" wire:target="verifyUpload,authUpload">Verificar autorización</button>
-<span class="muted" wire:loading wire:target="authUpload,verifyUpload">Leyendo y verificando archivo…</span>
+<div class="upload-action-row">
+<button type="button" class="btn btn-primary" wire:click="verifyUpload" wire:loading.attr="disabled" wire:target="verifyUpload,authUpload">Verificar autorización</button>
+<span class="muted" wire:loading wire:target="authUpload,verifyUpload">Analizando documento y validando contra el paciente…</span>
 </div>
 @if($verification)
 @php($sourceLabel = ['pdf_local' => 'Lectura PDF local', 'gemini' => 'Lectura Gemini API', 'hibrido' => 'Lectura híbrida (PDF + Gemini)', 'manual' => 'Carga manual requerida'][$verification['source']] ?? 'Verificación')
-<div class="notice {{ $remainingMissing === [] && empty($verification['warnings']) ? '' : 'error' }}" wire:key="authorization-verification-result" role="status">
-<strong>{{ $remainingMissing === [] ? 'Datos obligatorios completos · revisá contra el archivo antes de guardar' : 'Faltan datos obligatorios de la autorización por completar' }}</strong> <span class="badge">{{ $sourceLabel }}</span>
-<div class="verification-summary-grid">
-@if(!empty($verification['detected']))<p><strong>Leído del archivo:</strong> @foreach($verification['detected'] as $item){{ $item['label'] }}: {{ $item['value'] }}@if(!$loop->last) · @endif @endforeach</p>@else<p><strong>Leído del archivo:</strong> No se encontraron datos legibles automáticamente en el archivo.</p>@endif
-@if(!empty($verification['profile_summary']))<p><strong>Tomado de la ficha:</strong> @foreach($verification['profile_summary'] as $item){{ $item['label'] }}: {{ $item['value'] }}@if(!$loop->last) · @endif @endforeach</p>@endif
-@if($remainingMissing !== [])<p><strong>Completar manualmente abajo:</strong> {{ implode(', ', $remainingMissing) }}.</p>@endif
+@php($cardTone = $dniMismatch ? 'is-error' : ($remainingMissing !== [] || !empty($verification['warnings']) ? 'is-warn' : 'is-ok'))
+<div class="verification-card {{ $cardTone }}" wire:key="authorization-verification-result" role="status">
+<div class="verification-card-header">
+<span class="verification-card-title">{{ $dniMismatch ? '✕ Conflicto de paciente · guardado bloqueado' : ($remainingMissing === [] ? '✓ Datos obligatorios completos · revisá antes de guardar' : 'Faltan datos obligatorios de la autorización por completar') }}</span>
+<span class="badge blue">{{ $sourceLabel }}</span>
 </div>
-@if(!empty($verification['warnings']))<ul>@foreach($verification['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul>@endif
-<div class="verification-legend"><span class="muted">Guía en los campos:</span><span class="field-pill field-pill-extracted">✓ Leído del archivo</span><span class="field-pill field-pill-missing">Falta completar</span><span class="field-pill field-pill-profile">De la ficha</span></div>
+<div class="verification-match-bar {{ $dniMatches === true ? 'match-ok' : ($dniMismatch ? 'match-error' : 'match-warn') }}">
+@if($dniMatches === true)✓ Identidad validada: DNI {{ $patient->pac_dni }} coincide con {{ $patient->pac_nombre_completo }}.
+@elseif($dniMismatch)✕ El archivo indica DNI {{ $detectedDni }} y no coincide con {{ $patient->pac_nombre_completo }} (DNI {{ $patient->pac_dni }}). No se permite guardar una autorización de otro paciente.
+@else⚠ No se detectó el DNI en el archivo: verificá visualmente que pertenezca a {{ $patient->pac_nombre_completo }} (DNI {{ $patient->pac_dni }}).@endif
+</div>
+<div class="verification-card-body">
+<div>
+<div class="verification-group-title">Datos leídos del archivo</div>
+@if(!empty($verification['detected']))
+<div class="verification-kv-grid">@foreach($verification['detected'] as $item)<div class="verification-kv-item"><span class="verification-kv-label">{{ $item['label'] }}</span><strong class="verification-kv-value">{{ $item['value'] }}</strong></div>@endforeach</div>
+@else<p class="muted">No se encontraron datos legibles automáticamente en el archivo.</p>@endif
+</div>
+@if(!empty($verification['profile_summary']))
+<div>
+<div class="verification-group-title">Completado desde la ficha del paciente</div>
+<div class="verification-kv-grid">@foreach($verification['profile_summary'] as $item)<div class="verification-kv-item is-profile"><span class="verification-kv-label">{{ $item['label'] }}</span><strong class="verification-kv-value">{{ $item['value'] }}</strong></div>@endforeach</div>
+</div>
+@endif
+@if($remainingMissing !== [])
+<div class="verification-missing-strip"><strong>Completar manualmente abajo:</strong>@foreach($remainingMissing as $label)<span class="field-pill field-pill-missing">{{ $label }}</span>@endforeach</div>
+@endif
+@if(!empty($verification['warnings']))<ul class="verification-warnings">@foreach($verification['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul>@endif
+</div>
+<div class="verification-card-footer"><span class="muted">Guía en los campos:</span><span class="field-pill field-pill-extracted">✓ Leído del archivo</span><span class="field-pill field-pill-missing">Falta completar</span><span class="field-pill field-pill-profile">De la ficha</span></div>
 </div>
 @endif
 </div>
@@ -71,6 +95,6 @@ if ($verification) {
 @if($requireReason)<x-form-field label="Motivo de corrección" model="form.reason" type="textarea" :wide="true"/>@endif
 <label class="check wide"><input class="form-check-input" type="checkbox" wire:model="form.confirm">Revisé los datos contra la autorización y los confirmo.</label>@error('form.confirm')<p class="error wide">{{ $message }}</p>@enderror
 <p class="muted wide">Si falta información, guardá sin confirmar: quedará pendiente de validación. Si subiste el archivo original, se conservará en Documentos del paciente vinculado a esta autorización.</p>
-</div><div class="modal-footer form-actions"><button type="button" class="btn btn-outline-secondary" wire:click="$set('showForm',false)">Cancelar</button><button class="btn btn-primary" wire:loading.attr="disabled" wire:target="save">Guardar autorización</button></div></form></section></div>@endif
+</div><div class="modal-footer form-actions"><button type="button" class="btn btn-outline-secondary" wire:click="$set('showForm',false)">Cancelar</button><button class="btn btn-primary" wire:loading.attr="disabled" wire:target="save" @disabled($dniMismatch)>Guardar autorización</button></div></form></section></div>@endif
 @if($showDetails&&$current)@php($values=$current->aut_datos_cargados??$current->aut_datos_confirmados??[])<div class="app-backdrop" x-data x-on:keydown.escape.window="$wire.set('showDetails',false)"><section class="modal-content app-dialog" role="dialog" aria-modal="true" aria-labelledby="authorization-details-title" x-trap.inert.noscroll="true"><div class="modal-header modal-heading"><div><span class="section-kicker">AUTORIZACIÓN #{{ $current->aut_id }}</span><h2 id="authorization-details-title">{{ $current->aut_numero ?: 'Autorización sin número' }}</h2></div><button class="btn btn-icon btn-ghost-secondary icon-button" wire:click="$set('showDetails',false)" aria-label="Cerrar autorización"><x-icon name="x"/></button></div><dl class="detail-grid"><div><dt>Obra social registrada</dt><dd>{{ $current->aut_datos_confirmados['obra_social']['nombre']??$current->os->os_nombre }}</dd></div><div><dt>Estado</dt><dd><span class="badge {{ $current->aut_estado==='validada'?'green':'amber' }}">{{ $current->aut_estado==='validada'?'Validada':'Pendiente de validar' }}</span></dd></div><div><dt>Vigencia desde</dt><dd>{{ $current->aut_vigente_desde?->format('d/m/Y')??'Pendiente' }}</dd></div><div><dt>Vigencia hasta</dt><dd>{{ $current->aut_vigente_hasta?->format('d/m/Y')??'Pendiente' }}</dd></div><div class="wide"><dt>Prestación</dt><dd>{{ $values['prestacion']??'Pendiente' }}</dd></div><div><dt>Sesiones</dt><dd>{{ $values['sesiones']??'Sin especificar' }} @if(!empty($values['unidad']))({{ ['total'=>'en total','mes'=>'por mes','semana'=>'por semana'][$values['unidad']]??$values['unidad'] }})@endif</dd></div><div><dt>Afiliado de esta autorización</dt><dd>{{ $values['numero_afiliado']??'Sin registrar' }}</dd></div>@if(!empty($values['condiciones']))<div class="wide"><dt>Condiciones</dt><dd>{{ $values['condiciones'] }}</dd></div>@endif @if($current->aut_datos_confirmados)<div class="wide"><dt>Paciente al confirmar</dt><dd>{{ $current->aut_datos_confirmados['paciente']['nombre']??$patient->pac_nombre_completo }} · DNI {{ $current->aut_datos_confirmados['paciente']['dni']??$patient->pac_dni }}</dd></div><div class="wide"><dt>Confirmada por</dt><dd>{{ $current->validada_por?->usu_nombre }} · {{ $current->aut_validada_at?->timezone(config('consultorio.timezone'))->format('d/m/Y H:i') }}</dd></div>@endif @if($current->aut_renueva_id)<div class="wide"><dt>Renovación vinculada</dt><dd>Renueva la autorización #{{ $current->aut_renueva_id }}. La anterior conserva sus propios datos.</dd></div>@endif @if($current->renovaciones->isNotEmpty())<div class="wide"><dt>Renovaciones posteriores</dt><dd>@foreach($current->renovaciones as $renewed)<button class="btn btn-link text-button" wire:click="show({{ $renewed->aut_id }})">{{ $renewed->aut_numero ?: '#'.$renewed->aut_id }} ↗</button> @endforeach</dd></div>@endif</dl><x-audit-timeline :logs="$history" :presenter="$presenter"/><div class="modal-footer form-actions"><a class="btn btn-outline-secondary" href="{{ route('patient-documents',['patientId'=>$patient->pac_id,'autorizacion'=>$current->aut_id]) }}">Archivos de la autorización</a><button class="btn btn-outline-secondary" wire:click="$set('showDetails',false)">Cerrar</button>@can('update',$current)<button class="btn btn-primary" wire:click="renew({{ $current->aut_id }})">Renovar autorización</button>@endcan</div></section></div>@endif
 </div>
