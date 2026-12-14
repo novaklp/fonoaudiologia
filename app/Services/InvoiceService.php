@@ -59,6 +59,9 @@ class InvoiceService
         try {
             return DB::transaction(function () use ($data, $token) {
                 $patient = ! empty($data['patient_id']) ? Paciente::lockForUpdate()->findOrFail($data['patient_id']) : null;
+                if ($patient && $patient->pac_estado !== 'activo') {
+                    throw ValidationException::withMessages(['patient_id' => 'El paciente '.$patient->pac_nombre_completo.' figura inactivo en el sistema. Solo se permite facturar a pacientes activos.']);
+                }
                 $existing = Factura::where('fac_carga_id', $token)->first();
                 if ($existing) {
                     if ($existing->fac_usu_id === Auth::id() && self::sameInput($existing->fac_contexto['entrada'] ?? [], $data) && $existing->fac_tipo === 'FC') {

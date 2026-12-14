@@ -18,6 +18,7 @@ use App\Services\DocumentService;
 use App\Services\ExactDecimal;
 use App\Services\InvoiceAttachmentService;
 use App\Services\InvoiceService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -343,9 +344,12 @@ class InvoiceTest extends TestCase
 
     public function test_livewire_validation_then_success_search_and_reload(): void
     {
+        Storage::fake('documents');
+        Storage::fake('document_uploads');
         [$p] = $this->fixture();
+        $attendancePdf = UploadedFile::fake()->createWithContent('asistencia.pdf', Pdf::loadHTML('<p>Asistencia QA</p>')->output());
         $component = Livewire::test(InvoiceDirectory::class)->call('create')->call('save')->assertHasErrors('form.amount');
-        $component->set('form', $this->input($p))->call('save')->assertHasNoErrors()->assertSee('FC 00001-00000023');
+        $component->set('form', $this->input($p))->set('attendanceUpload', $attendancePdf)->call('save')->assertHasNoErrors()->assertSee('FC 00001-00000023');
         $this->assertSame(1, Factura::count());
         Livewire::test(InvoiceDirectory::class)->set('search', 'Paciente factura QA')->assertSee('00000023')->set('period', '2026-02')->assertDontSee('00000023')->call('clearFilters')->assertSee('00000023');
     }

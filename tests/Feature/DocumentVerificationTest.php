@@ -527,4 +527,135 @@ class DocumentVerificationTest extends TestCase
 
         $this->assertSame('email', $firstPres->fresh()->pre_canal);
     }
+
+    public function test_wizard_blocks_unvalidated_steps_missing_attendance_or_report_and_unregistered_or_inactive_patients(): void
+    {
+        Storage::fake('documents');
+        Storage::fake('document_uploads');
+        [, $clinic, $coverage, , $patient] = $this->fixture();
+
+        // 1. Cannot jump to Step 2 or Step 3 with empty data; maxValidatedStep remains 0.
+        Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->call('setWizardStep', 3)
+            ->assertSet('wizardStep', 1)
+            ->assertSet('maxValidatedStep', 0)
+            ->assertHasErrors('form.amount');
+
+        // 2. Invoice PDF with DNI not registered in system -> patient_status = not_found, blocks advance & save.
+        $unregisteredPdf = $this->pdfUpload('fc_no_registrado.pdf', '
+            <p>Punto de Venta: 00002 Comp. Nro: 00000801</p>
+            <p>Fecha de Emisión: 18/11/2026</p>
+            <p>Período: 2026-11</p>
+            <p>CUIT: 30-69349438-5</p>
+            <p>Paciente: Persona Inexistente DNI: 77665544</p>
+            <p>Descripción: Sesiones</p>
+            <p>Cantidad: 4</p>
+            <p>Precio Unit.: 10000,00</p>
+            <p>Importe Total: 40000,00</p>
+        ');
+        $extractedNotFound = app(DocumentExtractionService::class)->extractInvoice($unregisteredPdf);
+        $this->assertSame('not_found', $extractedNotFound['matched']['patient_status']);
+        $this->assertFalse($extractedNotFound['ready']);
+
+        Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->set('invoiceUpload', $unregisteredPdf)
+            ->call('verifyUpload')
+            ->assertSee('Paciente no registrado en el sistema')
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 1)
+            ->assertHasErrors('form.patient_id');
+
+        // 3. Invoice PDF matching an inactive patient -> patient_status = inactive, blocks advance & save & service.
+        $inactivePatient = Paciente::create([
+            'pac_codigo' => 'DOC-INACT',
+            'pac_nombre_completo' => 'Paciente Inactivo QA',
+            'pac_dni' => '33221100',
+            'pac_cli_id' => $clinic->cli_id,
+            'pac_os_id' => $coverage->os_id,
+            'pac_estado' => 'baja',
+        ]);
+        $inactivePdf = $this->pdfUpload('fc_inactivo.pdf', '
+            <p>Punto de Venta: 00002 Comp. Nro: 00000802</p>
+            <p>Fecha de Emisión: 18/11/2026</p>
+            <p>Período: 2026-11</p>
+            <p>CUIT: 30-69349438-5</p>
+            <p>DNI: 33221100</p>
+            <p>Descripción: Sesiones</p>
+            <p>Cantidad: 4</p>
+            <p>Precio Unit.: 10000,00</p>
+            <p>Importe Total: 40000,00</p>
+        ');
+        $extractedInactive = app(DocumentExtractionService::class)->extractInvoice($inactivePdf);
+        $this->assertSame('inactive', $extractedInactive['matched']['patient_status']);
+        $this->assertSame('', $extractedInactive['fields']['patient_id']);
+        $this->assertFalse($extractedInactive['ready']);
+
+        Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->set('invoiceUpload', $inactivePdf)
+            ->call('verifyUpload')
+            ->assertSee('Paciente inactivo en el sistema')
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 1)
+            ->assertHasErrors('form.patient_id');
+
+        try {
+            app(InvoiceService::class)->register([
+                'institutional' => false,
+                'patient_id' => (string) $inactivePatient->pac_id,
+                'clinic_id' => (string) $clinic->cli_id,
+                'coverage_id' => (string) $coverage->os_id,
+                'point' => '2',
+                'number' => '802',
+                'issued_on' => '2026-11-18',
+                'period' => '2026-11',
+                'sessions' => '4',
+                'unit_value' => '10000.00',
+                'amount' => '40000.00',
+                'percentage' => '100.00',
+                'description' => 'Sesiones',
+            ], (string) Str::uuid());
+            $this->fail('Debió bloquear alta para paciente inactivo');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('patient_id', $e->errors());
+        }
+
+        // 4. Ambulatory Step 2 requires attendance sheet and report file when requiresReport is checked.
+        $validPdf = $this->pdfUpload('fc_valida_etapas.pdf', '
+            <p>Punto de Venta: 00002 Comp. Nro: 00000803</p>
+            <p>Fecha de Emisión: 18/11/2026</p>
+            <p>Período: 2026-11</p>
+            <p>CUIT: 30-69349438-5</p>
+            <p>DNI: 45112233</p>
+            <p>Descripción: Sesiones</p>
+            <p>Cantidad: 4</p>
+            <p>Precio Unit.: 10000,00</p>
+            <p>Importe Total: 40000,00</p>
+        ');
+        $attPdf = $this->pdfUpload('att_valida.pdf', '<p>Planilla DNI 45112233</p>');
+
+        $wizard = Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->set('invoiceUpload', $validPdf)
+            ->call('verifyUpload')
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 2)
+            ->assertSet('maxValidatedStep', 1)
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 2)
+            ->assertHasErrors('attendanceUpload')
+            ->set('attendanceUpload', $attPdf)
+            ->set('requiresReport', true)
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 2)
+            ->assertHasErrors('reportUpload');
+
+        // Unchecking requiresReport lets Step 2 pass with attendance sheet.
+        $wizard->set('requiresReport', false)
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 3)
+            ->assertSet('maxValidatedStep', 2);
+    }
 }

@@ -1857,9 +1857,13 @@ td>.muted {
   cursor:pointer;
   transition:border-color .15s ease, background-color .15s ease, color .15s ease;
 }
-.wizard-step:hover {
+.wizard-step:hover:not(:disabled) {
   border-color:#94a3b8;
   color:#0f172a;
+}
+.wizard-step:disabled {
+  opacity:.55;
+  cursor:not-allowed;
 }
 .wizard-step.is-active {
   border-color:#2563eb;

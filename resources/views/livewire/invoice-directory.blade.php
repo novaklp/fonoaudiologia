@@ -31,17 +31,19 @@ if ($verification) {
     }
 }
 $detectedDni = $verification['matched']['detected_dni'] ?? null;
-$selectedPatientObj = ! empty($form['patient_id']) ? $patients->firstWhere('pac_id', (int) $form['patient_id']) : null;
+$patientStatus = $verification['matched']['patient_status'] ?? null;
+$selectedPatientObj = ! empty($form['patient_id']) ? $activePatients->firstWhere('pac_id', (int) $form['patient_id']) : null;
 $selectedCoverageObj = ! empty($form['coverage_id']) ? $coverages->firstWhere('os_id', (int) $form['coverage_id']) : null;
 $invoiceDniMismatch = ! ($form['institutional'] ?? false) && $detectedDni && $selectedPatientObj && $selectedPatientObj->pac_dni !== $detectedDni;
+$patientBlocked = ! ($form['institutional'] ?? false) && in_array($patientStatus, ['not_found', 'inactive'], true);
 @endphp
 <div class="app-backdrop" wire:key="invoice-form-modal" x-data x-on:keydown.escape.window="$wire.set('showForm',false)"><section class="modal-content app-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-form-title" x-trap.inert.noscroll="true"><div class="modal-header modal-heading"><div><span class="section-kicker">EMITIDO FUERA DEL SISTEMA</span><h2 id="invoice-form-title">{{ $creditSource?'Registrar NC total':'Registrar Factura C' }}</h2></div><button class="btn btn-icon btn-ghost-secondary icon-button" wire:click="$set('showForm',false)" aria-label="Cerrar formulario"><x-icon name="x"/></button></div>
 @if($creditSource && $current)<div class="notice"><strong>Anulación total de {{ $current->identificacion }}</strong><p>$ {{ App\Services\ExactDecimal::display($current->fac_importe_bruto) }} · {{ $current->fac_periodo }}. Se conservará la factura y quedará fuera de la cartera exigible.</p></div>@endif
 @unless($creditSource)
 <nav class="wizard-steps" aria-label="Etapas de carga de facturación">
-<button type="button" class="wizard-step {{ $wizardStep===1?'is-active':($wizardStep>1?'is-done':'') }}" wire:click="setWizardStep(1)"><span class="wizard-step-num">{{ $wizardStep>1?'✓':'1' }}</span><span class="wizard-step-label">Factura C y datos</span></button>
-<button type="button" class="wizard-step {{ $wizardStep===2?'is-active':($wizardStep>2?'is-done':'') }}" wire:click="setWizardStep(2)"><span class="wizard-step-num">{{ $wizardStep>2?'✓':'2' }}</span><span class="wizard-step-label">Planilla e informe</span></button>
-<button type="button" class="wizard-step {{ $wizardStep===3?'is-active':'' }}" wire:click="setWizardStep(3)"><span class="wizard-step-num">3</span><span class="wizard-step-label">Resumen y entrega</span></button>
+<button type="button" class="wizard-step {{ $wizardStep===1?'is-active':($maxValidatedStep>=1?'is-done':'') }}" wire:click="setWizardStep(1)"><span class="wizard-step-num">{{ ($maxValidatedStep>=1 && $wizardStep!==1)?'✓':'1' }}</span><span class="wizard-step-label">Factura C y datos</span></button>
+<button type="button" class="wizard-step {{ $wizardStep===2?'is-active':($maxValidatedStep>=2?'is-done':'') }}" wire:click="setWizardStep(2)" @disabled($maxValidatedStep < 1 && $wizardStep < 2)><span class="wizard-step-num">{{ ($maxValidatedStep>=2 && $wizardStep!==2)?'✓':'2' }}</span><span class="wizard-step-label">Planilla e informe</span></button>
+<button type="button" class="wizard-step {{ $wizardStep===3?'is-active':'' }}" wire:click="setWizardStep(3)" @disabled($maxValidatedStep < 2 && $wizardStep < 3)><span class="wizard-step-num">3</span><span class="wizard-step-label">Resumen y entrega</span></button>
 </nav>
 @endunless
 <form wire:submit="save" wire:key="invoice-save-form"><div class="form-grid">@error('form.record')<p class="error wide" role="alert">{{ $message }}</p>@enderror @error('form.token')<p class="error wide" role="alert">{{ $message }}</p>@enderror
@@ -58,15 +60,17 @@ $invoiceDniMismatch = ! ($form['institutional'] ?? false) && $detectedDni && $se
 </div>
 @if($verification)
 @php($sourceLabel = ['pdf_local' => 'Lectura PDF local', 'gemini' => 'Lectura Gemini API', 'hibrido' => 'Lectura híbrida (PDF + Gemini)', 'manual' => 'Carga manual requerida'][$verification['source']] ?? 'Verificación')
-@php($cardTone = $invoiceDniMismatch ? 'is-error' : ($remainingMissing !== [] || !empty($verification['warnings']) ? 'is-warn' : 'is-ok'))
+@php($cardTone = ($invoiceDniMismatch || $patientBlocked) ? 'is-error' : ($remainingMissing !== [] || !empty($verification['warnings']) ? 'is-warn' : 'is-ok'))
 <div class="verification-card {{ $cardTone }}" wire:key="invoice-verification-result" role="status">
 <div class="verification-card-header">
-<span class="verification-card-title">{{ $invoiceDniMismatch ? '✕ Conflicto de paciente · guardado bloqueado' : ($remainingMissing === [] ? '✓ Verificación completa · revisá antes de continuar' : 'Faltan datos por completar manualmente') }}</span>
+<span class="verification-card-title">{{ $patientStatus === 'not_found' ? '✕ Paciente no registrado en el sistema · guardado bloqueado' : ($patientStatus === 'inactive' ? '✕ Paciente inactivo en el sistema · guardado bloqueado' : ($invoiceDniMismatch ? '✕ Conflicto de paciente · guardado bloqueado' : ($remainingMissing === [] ? '✓ Verificación completa · revisá antes de continuar' : 'Faltan datos por completar manualmente'))) }}</span>
 <span class="badge blue">{{ $sourceLabel }}</span>
 </div>
 @if(!($form['institutional'] ?? false))
-<div class="verification-match-bar {{ $invoiceDniMismatch ? 'match-error' : ($selectedPatientObj && $detectedDni ? 'match-ok' : 'match-warn') }}">
-@if($invoiceDniMismatch)✕ El comprobante indica DNI {{ $detectedDni }} y no coincide con {{ $selectedPatientObj->pac_nombre_completo }} (DNI {{ $selectedPatientObj->pac_dni }}). Seleccioná el paciente correcto.
+<div class="verification-match-bar {{ ($invoiceDniMismatch || $patientBlocked) ? 'match-error' : ($selectedPatientObj && $detectedDni ? 'match-ok' : 'match-warn') }}">
+@if($patientStatus === 'not_found')✕ El paciente detectado ({{ $verification['matched']['detected_name'] ?? ('DNI '.$detectedDni) }}) no está registrado en el sistema. Dalo de alta en <a href="{{ route('patients') }}" target="_blank" rel="noopener">Pacientes ↗</a> antes de continuar.
+@elseif($patientStatus === 'inactive')✕ {{ $verification['matched']['inactive_patient_name'] ?? 'El paciente' }} figura inactivo en el sistema. Solo se permite facturar a pacientes activos (<a href="{{ route('patients') }}" target="_blank" rel="noopener">revisar en Pacientes ↗</a>).
+@elseif($invoiceDniMismatch)✕ El comprobante indica DNI {{ $detectedDni }} y no coincide con {{ $selectedPatientObj->pac_nombre_completo }} (DNI {{ $selectedPatientObj->pac_dni }}). Seleccioná el paciente correcto.
 @elseif($selectedPatientObj && $detectedDni)✓ Paciente validado: {{ $selectedPatientObj->pac_nombre_completo }} (DNI {{ $selectedPatientObj->pac_dni }}).
 @else⚠ Seleccioná o verificá manualmente el paciente correspondiente al comprobante.@endif
 </div>
@@ -94,7 +98,7 @@ $invoiceDniMismatch = ! ($form['institutional'] ?? false) && $detectedDni && $se
 @endif
 </div>
 <h3 class="form-section-title wide">Paciente y prestación</h3><label class="check wide"><input class="form-check-input" type="checkbox" wire:model.live="form.institutional"> Comprobante institucional (sin paciente individual)</label>
-@if(!($form['institutional']??false))<x-form-field label="Paciente" model="form.patient_id" type="select" :wide="true" :live="true" :state="$fieldState('patient_id')"><option value="">Seleccionar paciente</option>@foreach($patients as $item)<option value="{{ $item->pac_id }}">{{ $item->pac_nombre_completo }} · {{ $item->pac_dni }}</option>@endforeach</x-form-field>@else<p class="muted wide">El importe institucional se registra del comprobante global. No se calcula desde sesiones de pacientes.</p>@endif
+@if(!($form['institutional']??false))<x-form-field label="Paciente" model="form.patient_id" type="select" :wide="true" :live="true" :state="$fieldState('patient_id')"><option value="">Seleccionar paciente activo</option>@foreach($activePatients as $item)<option value="{{ $item->pac_id }}">{{ $item->pac_nombre_completo }} · {{ $item->pac_dni }}</option>@endforeach</x-form-field>@else<p class="muted wide">El importe institucional se registra del comprobante global. No se calcula desde sesiones de pacientes.</p>@endif
 <x-form-field label="Sede del comprobante" model="form.clinic_id" type="select" :state="$fieldState('clinic_id')"><option value="">Seleccionar sede</option>@foreach($clinics as $item)<option value="{{ $item->cli_id }}">{{ $item->cli_nombre }}</option>@endforeach</x-form-field><x-form-field label="Obra social del comprobante" model="form.coverage_id" type="select" :live="true" :state="$fieldState('coverage_id')"><option value="">Seleccionar obra social</option>@foreach($coverages as $item)<option value="{{ $item->os_id }}">{{ $item->os_nombre }}</option>@endforeach</x-form-field>
 <x-form-field label="Período prestacional" model="form.period" type="month" :live="true" :state="$fieldState('period')"/>
 @if(!($form['institutional']??false))<x-form-field label="Autorización (opcional)" model="form.authorization_id" type="select" :state="$fieldState('authorization_id')"><option value="">Sin vincular</option>@foreach($authorizations as $item)<option value="{{ $item->aut_id }}">{{ $item->aut_numero ?: '#'.$item->aut_id }} · {{ $item->aut_estado }}</option>@endforeach</x-form-field>@endif
@@ -111,7 +115,7 @@ $invoiceDniMismatch = ! ($form['institutional'] ?? false) && $detectedDni && $se
 <p class="muted">Este comprobante es institucional: no requiere planilla de asistencia ni informe individual de paciente. Podés avanzar al resumen.</p>
 @else
 <p class="muted">Adjuntá la documentación que acompaña la presentación del período {{ $form['period'] ?: 'seleccionado' }} ante {{ $selectedCoverageObj?->os_nombre ?? 'la obra social' }}. Todo archivo se conserva en Documentos del paciente.</p>
-<label><span>Planilla de asistencia (opcional · PDF, JPG o PNG · hasta 10 MiB)</span><input class="form-control" type="file" wire:model="attendanceUpload" wire:key="invoice-guided-att" accept="application/pdf,image/jpeg,image/png">@error('attendanceUpload')<span class="error" role="alert">{{ $message }}</span>@enderror @error('attendanceUploadFile.file')<span class="error" role="alert">{{ $message }}</span>@enderror</label>
+<label><span>Planilla de asistencia (obligatoria en facturas ambulatorias · PDF, JPG o PNG · hasta 10 MiB)</span><input class="form-control" type="file" wire:model="attendanceUpload" wire:key="invoice-guided-att" accept="application/pdf,image/jpeg,image/png">@error('attendanceUpload')<span class="error" role="alert">{{ $message }}</span>@enderror @error('attendanceUploadFile.file')<span class="error" role="alert">{{ $message }}</span>@enderror</label>
 @if($attendanceUpload)
 <div class="upload-action-row">
 <button type="button" class="btn btn-outline-secondary" wire:click="verifyUpload" wire:loading.attr="disabled" wire:target="verifyUpload,attendanceUpload">Cruzar planilla con Factura C</button>
@@ -121,7 +125,7 @@ $invoiceDniMismatch = ! ($form['institutional'] ?? false) && $detectedDni && $se
 <hr class="my-3">
 <label class="check"><input class="form-check-input" type="checkbox" wire:model.live="requiresReport"> Este período requiere informe de tratamiento (semestral / evaluación)</label>
 @if($requiresReport)
-<label class="mt-2"><span>Informe de tratamiento (PDF, JPG o PNG · hasta 10 MiB)</span><input class="form-control" type="file" wire:model="reportUpload" wire:key="invoice-guided-report" accept="application/pdf,image/jpeg,image/png">@error('reportUpload')<span class="error" role="alert">{{ $message }}</span>@enderror @error('reportUploadFile.file')<span class="error" role="alert">{{ $message }}</span>@enderror</label>
+<label class="mt-2"><span>Informe de tratamiento (obligatorio al marcar esta opción · PDF, JPG o PNG · hasta 10 MiB)</span><input class="form-control" type="file" wire:model="reportUpload" wire:key="invoice-guided-report" accept="application/pdf,image/jpeg,image/png">@error('reportUpload')<span class="error" role="alert">{{ $message }}</span>@enderror @error('reportUploadFile.file')<span class="error" role="alert">{{ $message }}</span>@enderror</label>
 <p class="muted">Se guardará automáticamente en Documentos del paciente como Informe de tratamiento del período {{ $form['period'] ?: 'indicado' }}.</p>
 @else
 <p class="muted">Si este período no corresponde entregar informe semestral, dejá esta opción desmarcada.</p>
@@ -180,7 +184,7 @@ $invoiceDniMismatch = ! ($form['institutional'] ?? false) && $detectedDni && $se
 </div><div class="modal-footer form-actions">
 <button type="button" class="btn btn-outline-secondary" wire:click="$set('showForm',false)">Cancelar</button>
 @if(!$creditSource && $wizardStep > 1)<button type="button" class="btn btn-outline-secondary" wire:click="prevWizardStep">← Anterior</button>@endif
-@if(!$creditSource && $wizardStep < 3)<button type="button" class="btn btn-primary" wire:click="nextWizardStep">{{ $wizardStep===1 ? 'Siguiente: Planilla e informe →' : 'Siguiente: Resumen y entrega →' }}</button>@else<button class="btn btn-primary" wire:loading.attr="disabled" wire:target="save" @disabled(! $creditSource && $invoiceDniMismatch)>{{ $creditSource?'Registrar NC y anular factura':'Guardar comprobante' }}</button>@endif
+@if(!$creditSource && $wizardStep < 3)<button type="button" class="btn btn-primary" wire:click="nextWizardStep" wire:loading.attr="disabled" wire:target="nextWizardStep,verifyUpload,invoiceUpload,attendanceUpload,reportUpload" @disabled($wizardStep===1 && ($patientBlocked || $invoiceDniMismatch))>{{ $wizardStep===1 ? 'Siguiente: Planilla e informe →' : 'Siguiente: Resumen y entrega →' }}</button>@else<button class="btn btn-primary" wire:loading.attr="disabled" wire:target="save" @disabled(! $creditSource && ($patientBlocked || $invoiceDniMismatch))>{{ $creditSource?'Registrar NC y anular factura':'Guardar comprobante' }}</button>@endif
 </div></form></section></div>@endif
 @if($showDetails && $current)<div class="app-backdrop" x-data x-on:keydown.escape.window="$wire.set('showDetails',false)"><section class="modal-content app-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-detail-title" x-trap.inert.noscroll="true"><div class="modal-header modal-heading"><div><span class="section-kicker">CONTEXTO CONSERVADO AL REGISTRAR</span><h2 id="invoice-detail-title">{{ $current->identificacion }}</h2></div><button class="btn btn-icon btn-ghost-secondary icon-button" wire:click="$set('showDetails',false)" aria-label="Cerrar detalle"><x-icon name="x"/></button></div>
 <dl class="detail-grid"><div><dt>Paciente</dt><dd>{{ $current->fac_contexto['paciente'] ?? ($current->fac_es_institucional?'Institucional':'Sin contexto histórico') }}</dd></div><div><dt>DNI / afiliado</dt><dd>{{ $current->fac_contexto['dni'] ?? '—' }} / {{ $current->fac_contexto['afiliado'] ?? '—' }}</dd></div><div><dt>Sede</dt><dd>{{ $current->fac_contexto['sede'] ?? '—' }}</dd></div><div><dt>Obra social</dt><dd>{{ $current->fac_contexto['obra_social'] ?? '—' }}</dd></div><div><dt>Período / emisión</dt><dd>{{ $current->fac_periodo }} · {{ $current->fac_fecha_emision->format('d/m/Y') }}</dd></div><div><dt>Estado</dt><dd>{{ $states[$current->fac_estado] }}</dd></div><div><dt>Importe real</dt><dd>$ {{ App\Services\ExactDecimal::display($current->fac_importe_bruto) }}</dd></div><div><dt>Sesiones / valor / porcentaje</dt><dd>{{ $current->fac_sesiones }} / $ {{ App\Services\ExactDecimal::display($current->fac_valor_unitario) }} / {{ $current->fac_porcentaje_aplicado }}%</dd></div><div><dt>CAE / vencimiento</dt><dd>{{ $current->fac_cae ?: 'Sin transcribir' }} · {{ $current->fac_cae_vencimiento?->format('d/m/Y') ?? '—' }}</dd></div><div><dt>Emisor conservado</dt><dd>{{ $current->fac_contexto['fiscal']['razon_social'] ?? 'Sin registrar' }} · {{ $current->fac_contexto['fiscal']['cuit'] ?? 'Sin CUIT registrado' }}</dd></div><div class="wide"><dt>Descripción</dt><dd>{{ $current->fac_descripcion ?: '—' }}</dd></div>@if($current->fac_observaciones)<div class="wide"><dt>Observaciones</dt><dd>{{ $current->fac_observaciones }}</dd></div>@endif</dl>

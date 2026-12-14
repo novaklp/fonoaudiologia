@@ -16,6 +16,7 @@ use App\Services\DocumentService;
 use App\Services\DocumentUploadValidator;
 use App\Services\HistoryPresenter;
 use App\Services\InvoiceAttachmentService;
+use App\Services\InvoiceData;
 use App\Services\InvoiceReplacementService;
 use App\Services\InvoiceService;
 use App\Services\SaltoCronologicoService;
@@ -42,6 +43,9 @@ class InvoiceDirectory extends Component
     public $reportUpload;
 
     public int $wizardStep = 1;
+
+    #[Locked]
+    public int $maxValidatedStep = 0;
 
     public bool $requiresReport = false;
 
@@ -230,14 +234,129 @@ class InvoiceDirectory extends Component
         if (in_array($property, ['invoiceUpload', 'attendanceUpload'], true)) {
             $this->verification = null;
         }
+        if ($property === 'invoiceUpload' || str_starts_with($property, 'form.')) {
+            $this->maxValidatedStep = 0;
+        }
+        if (in_array($property, ['attendanceUpload', 'requiresReport', 'reportUpload'], true) && $this->maxValidatedStep >= 2) {
+            $this->maxValidatedStep = 1;
+        }
+    }
+
+    private function validateStepOne(): void
+    {
+        if (! ($this->form['institutional'] ?? false)) {
+            $status = $this->verification['matched']['patient_status'] ?? null;
+            if ($status === 'not_found') {
+                $ref = trim(($this->verification['matched']['detected_name'] ?? '').(! empty($this->verification['matched']['detected_dni']) ? ' · DNI '.$this->verification['matched']['detected_dni'] : ''), ' ·');
+                throw ValidationException::withMessages([
+                    'form.patient_id' => 'El paciente leído en el archivo ('.($ref ?: 'sin identificar').') no está registrado en el sistema. Dalo de alta como paciente activo en Pacientes antes de continuar.',
+                ]);
+            }
+            if ($status === 'inactive') {
+                $name = $this->verification['matched']['inactive_patient_name'] ?? 'El paciente';
+                throw ValidationException::withMessages([
+                    'form.patient_id' => $name.' figura inactivo en el sistema. No se permite continuar la facturación para un paciente inactivo.',
+                ]);
+            }
+            if (! empty($this->verification['matched']['detected_dni']) && ! empty($this->form['patient_id'])) {
+                $selectedPatient = Paciente::find($this->form['patient_id']);
+                $detectedDni = (string) $this->verification['matched']['detected_dni'];
+                if ($selectedPatient && $selectedPatient->pac_dni !== $detectedDni) {
+                    throw ValidationException::withMessages([
+                        'form.patient_id' => 'El comprobante verificado corresponde al DNI '.$detectedDni.', pero el paciente seleccionado es '.$selectedPatient->pac_nombre_completo.' (DNI '.$selectedPatient->pac_dni.'). Seleccioná el paciente correcto antes de continuar.',
+                    ]);
+                }
+            }
+        }
+        if ($this->invoiceUpload) {
+            try {
+                app(DocumentUploadValidator::class)->validate($this->invoiceUpload);
+            } catch (ValidationException $e) {
+                $this->errors($e, 'invoiceUploadFile');
+            }
+        }
+        try {
+            app(InvoiceData::class)->validate($this->form, false);
+        } catch (ValidationException $e) {
+            $this->errors($e, 'form');
+        }
+        if (! ($this->form['institutional'] ?? false) && ! empty($this->form['patient_id'])) {
+            $patient = Paciente::find($this->form['patient_id']);
+            if ($patient && $patient->pac_estado !== 'activo') {
+                throw ValidationException::withMessages([
+                    'form.patient_id' => 'El paciente '.$patient->pac_nombre_completo.' figura inactivo en el sistema. Solo se permite facturar a pacientes activos.',
+                ]);
+            }
+        }
+        $this->maxValidatedStep = max($this->maxValidatedStep, 1);
+    }
+
+    private function validateStepTwo(): void
+    {
+        if ($this->form['institutional'] ?? false) {
+            if ($this->attendanceUpload) {
+                throw ValidationException::withMessages(['attendanceUpload' => 'La planilla de asistencia individual solo se adjunta en facturas ambulatorias con paciente.']);
+            }
+            if ($this->reportUpload) {
+                throw ValidationException::withMessages(['reportUpload' => 'El informe de tratamiento individual solo se adjunta en facturas ambulatorias con paciente.']);
+            }
+            $this->maxValidatedStep = max($this->maxValidatedStep, 2);
+
+            return;
+        }
+        if (! $this->attendanceUpload) {
+            throw ValidationException::withMessages([
+                'attendanceUpload' => 'La planilla de asistencia es obligatoria en facturas ambulatorias para avanzar a la Etapa 3.',
+            ]);
+        }
+        try {
+            app(DocumentUploadValidator::class)->validate($this->attendanceUpload);
+        } catch (ValidationException $e) {
+            $this->errors($e, 'attendanceUploadFile');
+        }
+        if ($this->requiresReport) {
+            if (! $this->reportUpload) {
+                throw ValidationException::withMessages([
+                    'reportUpload' => 'Marcaste que este período requiere informe de tratamiento: adjuntá el archivo del informe para continuar.',
+                ]);
+            }
+            try {
+                app(DocumentUploadValidator::class)->validate($this->reportUpload);
+            } catch (ValidationException $e) {
+                $this->errors($e, 'reportUploadFile');
+            }
+        }
+        $this->maxValidatedStep = max($this->maxValidatedStep, 2);
     }
 
     public function setWizardStep(int $step): void
     {
-        $this->wizardStep = max(1, min(3, $step));
-        if ($this->wizardStep === 3) {
+        $target = max(1, min(3, $step));
+        if ($target <= $this->wizardStep) {
+            $this->wizardStep = $target;
+            $this->resetValidation();
+
+            return;
+        }
+        if ($target >= 2) {
+            try {
+                $this->validateStepOne();
+            } catch (ValidationException $e) {
+                $this->wizardStep = 1;
+                throw $e;
+            }
+        }
+        if ($target === 3) {
+            try {
+                $this->validateStepTwo();
+            } catch (ValidationException $e) {
+                $this->wizardStep = 2;
+                throw $e;
+            }
             $this->syncInitialPresentationFromCoverage(false);
         }
+        $this->wizardStep = $target;
+        $this->resetValidation();
     }
 
     public function nextWizardStep(): void
@@ -281,6 +400,7 @@ class InvoiceDirectory extends Component
         $this->resetValidation();
         $this->reset('invoiceUpload', 'attendanceUpload', 'reportUpload');
         $this->wizardStep = 1;
+        $this->maxValidatedStep = 0;
         $this->requiresReport = false;
         $this->registerPresentationNow = false;
         $this->initialPresentation = ['date' => now(config('consultorio.timezone'))->format('Y-m-d\TH:i'), 'channel' => '', 'destination' => '', 'notes' => ''];
@@ -290,7 +410,7 @@ class InvoiceDirectory extends Component
         $this->invoiceUploadToken = (string) Str::uuid();
         $this->attendanceUploadToken = (string) Str::uuid();
         $this->reportUploadToken = (string) Str::uuid();
-        $this->form = ['institutional' => false, 'patient_id' => Paciente::whereKey($this->patient)->exists() ? $this->patient : '', 'clinic_id' => '', 'coverage_id' => '', 'authorization_id' => '', 'document_id' => '', 'resolution_id' => '',
+        $this->form = ['institutional' => false, 'patient_id' => Paciente::whereKey($this->patient)->where('pac_estado', 'activo')->exists() ? $this->patient : '', 'clinic_id' => '', 'coverage_id' => '', 'authorization_id' => '', 'document_id' => '', 'resolution_id' => '',
             'point' => Configuracion::where('cfg_clave', 'punto_venta')->value('cfg_valor') ?? '', 'number' => '', 'cae' => '', 'cae_expires' => '', 'issued_on' => '', 'period' => '', 'sessions' => '', 'unit_value' => '', 'amount' => '', 'percentage' => '', 'description' => '', 'notes' => ''];
         $this->showReplacement = false;
         $this->showDetails = false;
@@ -309,6 +429,7 @@ class InvoiceDirectory extends Component
             $this->errors($e, 'verificationForm');
         }
         $this->verification = $result;
+        $this->maxValidatedStep = 0;
         foreach ($result['fields'] as $key => $value) {
             if ($key === 'institutional') {
                 $this->form['institutional'] = (bool) $value;
@@ -344,6 +465,7 @@ class InvoiceDirectory extends Component
         $this->selected = $id;
         $this->reset('attachment', 'invoiceUpload', 'attendanceUpload', 'reportUpload');
         $this->wizardStep = 1;
+        $this->maxValidatedStep = 0;
         $this->requiresReport = false;
         $this->registerPresentationNow = false;
         $this->verification = null;
@@ -368,35 +490,17 @@ class InvoiceDirectory extends Component
     {
         Gate::authorize('create', Factura::class);
         if (! $this->creditSource) {
-            if (! ($this->form['institutional'] ?? false) && ! empty($this->verification['matched']['detected_dni']) && ! empty($this->form['patient_id'])) {
-                $selectedPatient = Paciente::find($this->form['patient_id']);
-                $detectedDni = (string) $this->verification['matched']['detected_dni'];
-                if ($selectedPatient && $selectedPatient->pac_dni !== $detectedDni) {
-                    throw ValidationException::withMessages([
-                        'form.patient_id' => 'El comprobante verificado corresponde al DNI '.$detectedDni.', pero el paciente seleccionado es '.$selectedPatient->pac_nombre_completo.' (DNI '.$selectedPatient->pac_dni.'). Seleccioná el paciente correcto antes de guardar.',
-                    ]);
-                }
+            try {
+                $this->validateStepOne();
+            } catch (ValidationException $e) {
+                $this->wizardStep = 1;
+                throw $e;
             }
-            if (($this->form['institutional'] ?? false) && $this->attendanceUpload) {
-                throw ValidationException::withMessages(['attendanceUpload' => 'La planilla de asistencia individual solo se adjunta en facturas ambulatorias con paciente.']);
-            }
-            if (($this->form['institutional'] ?? false) && $this->reportUpload) {
-                throw ValidationException::withMessages(['reportUpload' => 'El informe de tratamiento individual solo se adjunta en facturas ambulatorias con paciente.']);
-            }
-            $validator = app(DocumentUploadValidator::class);
-            foreach (['invoiceUpload' => $this->invoiceUpload, 'attendanceUpload' => $this->attendanceUpload, 'reportUpload' => $this->requiresReport ? $this->reportUpload : null] as $field => $uploaded) {
-                if ($uploaded) {
-                    try {
-                        $validator->validate($uploaded);
-                    } catch (ValidationException $e) {
-                        $prefix = match ($field) {
-                            'invoiceUpload' => 'invoiceUploadFile',
-                            'attendanceUpload' => 'attendanceUploadFile',
-                            default => 'reportUploadFile',
-                        };
-                        $this->errors($e, $prefix);
-                    }
-                }
+            try {
+                $this->validateStepTwo();
+            } catch (ValidationException $e) {
+                $this->wizardStep = 2;
+                throw $e;
             }
             if ($this->registerPresentationNow) {
                 try {
@@ -536,7 +640,9 @@ class InvoiceDirectory extends Component
             'gapIds' => $gapIds,
             'replacementChoices' => $replacementChoices, 'replacementPreview' => $replacementPreview,
             'rows' => $rows, 'current' => $current, 'states' => InvoiceService::STATES,
-            'patients' => Paciente::orderBy('pac_nombre_completo')->get(), 'clinics' => Clinica::orderBy('cli_nombre')->get(), 'coverages' => ObraSocial::orderBy('os_nombre')->get(),
+            'patients' => Paciente::orderBy('pac_nombre_completo')->get(),
+            'activePatients' => Paciente::where('pac_estado', 'activo')->orderBy('pac_nombre_completo')->get(),
+            'clinics' => Clinica::orderBy('cli_nombre')->get(), 'coverages' => ObraSocial::orderBy('os_nombre')->get(),
             'resolutions' => ResolucionArancelaria::orderByDesc('res_anio')->orderByDesc('res_mes')->get(),
             'authorizations' => $patientId ? Autorizacion::where('aut_pac_id', $patientId)->orderByDesc('aut_vigente_desde')->get() : collect(),
             'documents' => $patientId ? DocumentoPeriodo::where('doc_pac_id', $patientId)->where('doc_tipo', 'factura')->where('doc_periodo', $formPeriod)->orderByDesc('doc_id')->get() : collect(),

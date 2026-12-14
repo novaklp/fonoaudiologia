@@ -95,10 +95,24 @@ class DocumentExtractionService
         }
         $raw = $this->mergeMissing($raw, array_intersect_key($attendanceRaw, array_flip(['sessions', 'period', 'patient_dni', 'patient_name'])));
 
-        $patient = $this->matchPatient($raw['patient_dni'] ?? null, $raw['patient_name'] ?? null);
+        $matchedPatient = $this->matchPatient($raw['patient_dni'] ?? null, $raw['patient_name'] ?? null);
         $detectedCoverage = $this->matchCoverage($raw['coverage_cuit'] ?? null, $raw['coverage_name'] ?? null);
 
-        if (! $patient) {
+        $inactivePatient = null;
+        $patient = null;
+        if ($matchedPatient && $matchedPatient->pac_estado === 'activo') {
+            $patient = $matchedPatient;
+            $patientStatus = 'active';
+        } elseif ($matchedPatient) {
+            $inactivePatient = $matchedPatient;
+            $patientStatus = 'inactive';
+            $warnings[] = 'El paciente '.$inactivePatient->pac_nombre_completo.' (DNI '.$inactivePatient->pac_dni.') figura '.$inactivePatient->pac_estado.' en el sistema. No se permite continuar la facturación para un paciente inactivo.';
+        } elseif (! empty($raw['patient_dni']) || ! empty($raw['patient_name'])) {
+            $patientStatus = 'not_found';
+            $ref = trim(($raw['patient_name'] ?? '').(! empty($raw['patient_dni']) ? ' · DNI '.$raw['patient_dni'] : ''), ' ·');
+            $warnings[] = 'El paciente leído en el archivo ('.$ref.') no está registrado en el sistema. Primero debés darlo de alta como paciente activo en Pacientes.';
+        } else {
+            $patientStatus = 'unknown';
             $warnings[] = 'No se pudo identificar automáticamente al paciente en el archivo. Seleccionalo manualmente abajo antes de finalizar.';
         }
 
@@ -196,7 +210,7 @@ class DocumentExtractionService
         }
 
         $detected = $this->buildDetectedList([
-            'Paciente en archivo' => $patient ? $patient->pac_nombre_completo.' (DNI '.$patient->pac_dni.')' : ($raw['patient_name'] ?? $raw['patient_dni'] ?? null),
+            'Paciente en archivo' => $patient ? $patient->pac_nombre_completo.' (DNI '.$patient->pac_dni.')' : ($inactivePatient ? $inactivePatient->pac_nombre_completo.' (DNI '.$inactivePatient->pac_dni.' · '.$inactivePatient->pac_estado.')' : ($raw['patient_name'] ?? $raw['patient_dni'] ?? null)),
             'Obra social en archivo' => $detectedCoverage?->os_nombre ?? ($raw['coverage_name'] ?? (! empty($raw['coverage_cuit']) ? 'CUIT '.$raw['coverage_cuit'] : null)),
             'Comprobante' => ($fields['point'] !== '' && $fields['number'] !== '') ? str_pad($fields['point'], 5, '0', STR_PAD_LEFT).'-'.str_pad($fields['number'], 8, '0', STR_PAD_LEFT) : ($fields['number'] ?: null),
             'CAE' => $fields['cae'] ?: null,
@@ -220,7 +234,7 @@ class DocumentExtractionService
 
         return [
             'source' => $this->resolveSource($usedLocal, $usedGemini),
-            'ready' => $missing === [],
+            'ready' => $missing === [] && ! in_array($patientStatus, ['inactive', 'not_found'], true),
             'fields' => $fields,
             'extracted_keys' => array_values(array_unique($extractedKeys)),
             'profile_keys' => array_values(array_unique($profileKeys)),
@@ -235,6 +249,10 @@ class DocumentExtractionService
                 'coverage_id' => $coverage?->os_id,
                 'authorization_id' => $authorization?->aut_id,
                 'detected_dni' => $raw['patient_dni'] ?? null,
+                'detected_name' => $raw['patient_name'] ?? null,
+                'patient_status' => $patientStatus,
+                'inactive_patient_name' => $inactivePatient?->pac_nombre_completo,
+                'inactive_patient_state' => $inactivePatient?->pac_estado,
             ],
         ];
     }
