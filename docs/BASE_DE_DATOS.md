@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 28/11/2026 16:36 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 14/12/2026 19:34 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -78,6 +78,7 @@ Relaciones físicas:
 | os_cuit | varchar(255) | Sí | — | No |
 | os_portal_url | varchar(255) | Sí | — | No |
 | os_email_facturacion | varchar(255) | Sí | — | No |
+| os_presentacion_canal | enum('portal','email') | Sí | — | No |
 | os_requiere_recibo | tinyint(1) | No | 0 | No |
 | os_plazo_recibo_horas | int unsigned | Sí | — | No |
 | os_porcentaje_facturacion | decimal(5,2) | No | — | No |

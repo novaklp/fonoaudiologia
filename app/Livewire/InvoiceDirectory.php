@@ -39,6 +39,16 @@ class InvoiceDirectory extends Component
 
     public $attendanceUpload;
 
+    public $reportUpload;
+
+    public int $wizardStep = 1;
+
+    public bool $requiresReport = false;
+
+    public bool $registerPresentationNow = false;
+
+    public array $initialPresentation = ['date' => '', 'channel' => '', 'destination' => '', 'notes' => ''];
+
     public ?array $verification = null;
 
     #[Locked]
@@ -49,6 +59,9 @@ class InvoiceDirectory extends Component
 
     #[Locked]
     public ?string $attendanceUploadToken = null;
+
+    #[Locked]
+    public ?string $reportUploadToken = null;
 
     public function attach(): void
     {
@@ -190,13 +203,69 @@ class InvoiceDirectory extends Component
             $this->form['patient_id'] = '';
             $this->form['authorization_id'] = '';
             $this->form['document_id'] = '';
+            $this->requiresReport = false;
+            $this->reset('attendanceUpload', 'reportUpload');
         }
         if (in_array($property, ['form.patient_id', 'form.period'], true)) {
             $this->form['authorization_id'] = '';
             $this->form['document_id'] = '';
         }
+        if ($property === 'form.coverage_id') {
+            $this->syncInitialPresentationFromCoverage(true);
+        }
+        if ($property === 'initialPresentation.channel') {
+            $coverage = ! empty($this->form['coverage_id']) ? ObraSocial::find($this->form['coverage_id']) : null;
+            $dest = $coverage?->presentacionDestino($this->initialPresentation['channel'] ?? null);
+            if ($dest) {
+                $this->initialPresentation['destination'] = $dest;
+            }
+        }
+        if ($property === 'presentation.channel' && $this->selected) {
+            $invoice = Factura::with('os')->find($this->selected);
+            $dest = $invoice?->os?->presentacionDestino($this->presentation['channel'] ?? null);
+            if ($dest) {
+                $this->presentation['destination'] = $dest;
+            }
+        }
         if (in_array($property, ['invoiceUpload', 'attendanceUpload'], true)) {
             $this->verification = null;
+        }
+    }
+
+    public function setWizardStep(int $step): void
+    {
+        $this->wizardStep = max(1, min(3, $step));
+        if ($this->wizardStep === 3) {
+            $this->syncInitialPresentationFromCoverage(false);
+        }
+    }
+
+    public function nextWizardStep(): void
+    {
+        $this->setWizardStep($this->wizardStep + 1);
+    }
+
+    public function prevWizardStep(): void
+    {
+        $this->setWizardStep($this->wizardStep - 1);
+    }
+
+    private function syncInitialPresentationFromCoverage(bool $force): void
+    {
+        $coverage = ! empty($this->form['coverage_id']) ? ObraSocial::find($this->form['coverage_id']) : null;
+        if (($this->initialPresentation['date'] ?? '') === '') {
+            $this->initialPresentation['date'] = now(config('consultorio.timezone'))->format('Y-m-d\TH:i');
+        }
+        if (! $coverage) {
+            return;
+        }
+        $channel = $coverage->presentacionCanal() ?? '';
+        $destination = $coverage->presentacionDestino($channel ?: null) ?? '';
+        if ($force || ($this->initialPresentation['channel'] ?? '') === '') {
+            $this->initialPresentation['channel'] = $channel;
+        }
+        if ($force || ($this->initialPresentation['destination'] ?? '') === '') {
+            $this->initialPresentation['destination'] = $destination;
         }
     }
 
@@ -210,12 +279,17 @@ class InvoiceDirectory extends Component
     {
         Gate::authorize('create', Factura::class);
         $this->resetValidation();
-        $this->reset('invoiceUpload', 'attendanceUpload');
+        $this->reset('invoiceUpload', 'attendanceUpload', 'reportUpload');
+        $this->wizardStep = 1;
+        $this->requiresReport = false;
+        $this->registerPresentationNow = false;
+        $this->initialPresentation = ['date' => now(config('consultorio.timezone'))->format('Y-m-d\TH:i'), 'channel' => '', 'destination' => '', 'notes' => ''];
         $this->verification = null;
         $this->creditSource = null;
         $this->token = (string) Str::uuid();
         $this->invoiceUploadToken = (string) Str::uuid();
         $this->attendanceUploadToken = (string) Str::uuid();
+        $this->reportUploadToken = (string) Str::uuid();
         $this->form = ['institutional' => false, 'patient_id' => Paciente::whereKey($this->patient)->exists() ? $this->patient : '', 'clinic_id' => '', 'coverage_id' => '', 'authorization_id' => '', 'document_id' => '', 'resolution_id' => '',
             'point' => Configuracion::where('cfg_clave', 'punto_venta')->value('cfg_valor') ?? '', 'number' => '', 'cae' => '', 'cae_expires' => '', 'issued_on' => '', 'period' => '', 'sessions' => '', 'unit_value' => '', 'amount' => '', 'percentage' => '', 'description' => '', 'notes' => ''];
         $this->showReplacement = false;
@@ -242,6 +316,7 @@ class InvoiceDirectory extends Component
                 $this->form[$key] = (string) $value;
             }
         }
+        $this->syncInitialPresentationFromCoverage(true);
     }
 
     public function credit(int $id): void
@@ -267,7 +342,10 @@ class InvoiceDirectory extends Component
         $invoice = Factura::findOrFail($id);
         Gate::authorize('view', $invoice);
         $this->selected = $id;
-        $this->reset('attachment', 'invoiceUpload', 'attendanceUpload');
+        $this->reset('attachment', 'invoiceUpload', 'attendanceUpload', 'reportUpload');
+        $this->wizardStep = 1;
+        $this->requiresReport = false;
+        $this->registerPresentationNow = false;
         $this->verification = null;
         $this->resetValidation();
         $this->attachmentToken = (string) Str::uuid();
@@ -302,20 +380,44 @@ class InvoiceDirectory extends Component
             if (($this->form['institutional'] ?? false) && $this->attendanceUpload) {
                 throw ValidationException::withMessages(['attendanceUpload' => 'La planilla de asistencia individual solo se adjunta en facturas ambulatorias con paciente.']);
             }
+            if (($this->form['institutional'] ?? false) && $this->reportUpload) {
+                throw ValidationException::withMessages(['reportUpload' => 'El informe de tratamiento individual solo se adjunta en facturas ambulatorias con paciente.']);
+            }
             $validator = app(DocumentUploadValidator::class);
-            foreach (['invoiceUpload' => $this->invoiceUpload, 'attendanceUpload' => $this->attendanceUpload] as $field => $uploaded) {
+            foreach (['invoiceUpload' => $this->invoiceUpload, 'attendanceUpload' => $this->attendanceUpload, 'reportUpload' => $this->requiresReport ? $this->reportUpload : null] as $field => $uploaded) {
                 if ($uploaded) {
                     try {
                         $validator->validate($uploaded);
                     } catch (ValidationException $e) {
-                        $this->errors($e, $field === 'invoiceUpload' ? 'invoiceUploadFile' : 'attendanceUploadFile');
+                        $prefix = match ($field) {
+                            'invoiceUpload' => 'invoiceUploadFile',
+                            'attendanceUpload' => 'attendanceUploadFile',
+                            default => 'reportUploadFile',
+                        };
+                        $this->errors($e, $prefix);
                     }
+                }
+            }
+            if ($this->registerPresentationNow) {
+                try {
+                    Validator::make($this->initialPresentation, [
+                        'date' => 'required|date_format:Y-m-d\TH:i',
+                        'channel' => 'required|in:portal,email',
+                        'destination' => 'required|string|max:255',
+                        'notes' => 'nullable|string|max:3000',
+                    ], [], ['date' => 'fecha y hora', 'channel' => 'canal', 'destination' => 'destino', 'notes' => 'detalle'])->validate();
+                } catch (ValidationException $e) {
+                    $this->wizardStep = 3;
+                    $this->errors($e, 'initialPresentation');
                 }
             }
         }
         try {
             $row = $this->creditSource ? app(InvoiceService::class)->credit($this->creditSource, $this->form, $this->token ?? '') : app(InvoiceService::class)->register($this->form, $this->token ?? '');
         } catch (ValidationException $e) {
+            if (! $this->creditSource) {
+                $this->wizardStep = 1;
+            }
             $this->errors($e, 'form');
         }
         $attachedNotes = [];
@@ -332,6 +434,25 @@ class InvoiceDirectory extends Component
             );
             $attachedNotes[] = 'planilla de asistencia en documentos del paciente';
         }
+        if (! $this->creditSource && $this->requiresReport && $this->reportUpload && ! $row->fac_es_institucional && $row->fac_pac_id) {
+            app(DocumentService::class)->upload(
+                $row->fac_pac_id,
+                ['type' => 'informe', 'period' => $row->fac_periodo, 'authorization_id' => $row->fac_aut_id, 'notes' => 'Informe de tratamiento adjunto al registrar '.$row->identificacion],
+                $this->reportUpload,
+                $this->reportUploadToken ?? (string) Str::uuid()
+            );
+            $attachedNotes[] = 'informe de tratamiento en documentos del paciente';
+        }
+        if (! $this->creditSource && $this->registerPresentationNow) {
+            app(InvoiceService::class)->present($row->fac_id, [
+                'date' => $this->initialPresentation['date'],
+                'channel' => $this->initialPresentation['channel'],
+                'destination' => $this->initialPresentation['destination'],
+                'status' => 'enviada',
+                'notes' => trim((string) ($this->initialPresentation['notes'] ?? '')) ?: 'Presentación registrada junto al alta del comprobante.',
+            ], InvoiceService::version($row->fresh()));
+            $attachedNotes[] = 'presentación inicial registrada';
+        }
         $this->resetValidation();
         $this->show($row->fac_id);
         $this->resetPage();
@@ -343,11 +464,19 @@ class InvoiceDirectory extends Component
     public function present(int $id): void
     {
         Gate::authorize('create', Factura::class);
-        $row = Factura::findOrFail($id);
+        $row = Factura::with('os')->findOrFail($id);
         $this->selected = $id;
         $this->version = InvoiceService::version($row);
         $last = $row->presentaciones()->orderByDesc('pre_fecha')->orderByDesc('pre_id')->first();
-        $this->presentation = ['date' => '', 'channel' => $last?->pre_canal ?? '', 'destination' => $last?->pre_destino ?? '', 'status' => $last?->pre_estado_portal ?? 'enviada', 'notes' => ''];
+        $channel = $last?->pre_canal ?? $row->os?->presentacionCanal() ?? '';
+        $destination = $last?->pre_destino ?? $row->os?->presentacionDestino($channel ?: null) ?? '';
+        $this->presentation = [
+            'date' => '',
+            'channel' => $channel,
+            'destination' => $destination,
+            'status' => $last?->pre_estado_portal ?? 'enviada',
+            'notes' => '',
+        ];
         $this->resetValidation();
         $this->showDetails = false;
         $this->showForm = false;
@@ -375,7 +504,7 @@ class InvoiceDirectory extends Component
             $q->where(fn ($q) => $q->where('fac_numero', 'like', $term)->orWhere('fac_contexto->paciente', 'like', $term)->orWhere('fac_contexto->obra_social', 'like', $term));
         })->when(preg_match('/^[0-9]{4}-[0-9]{2}$/D', $this->period), fn ($q) => $q->where('fac_periodo', $this->period))
             ->when(array_key_exists($this->status, InvoiceService::STATES), fn ($q) => $q->where('fac_estado', $this->status))->when($this->patient !== '', fn ($q) => $q->where('fac_pac_id', $this->patient));
-        $current = $this->selected && ($this->showDetails || $this->showPresentation || $this->creditSource || $this->showReplacement) ? Factura::with(['reemplazada_por', 'reemplazaA', 'reemplazoAutor', 'media', 'documento.media', 'facturaAnulada', 'notaCredito', 'presentaciones' => fn ($q) => $q->orderByDesc('pre_fecha')->orderByDesc('pre_id')])->findOrFail($this->selected) : null;
+        $current = $this->selected && ($this->showDetails || $this->showPresentation || $this->creditSource || $this->showReplacement) ? Factura::with(['os', 'reemplazada_por', 'reemplazaA', 'reemplazoAutor', 'media', 'documento.media', 'facturaAnulada', 'notaCredito', 'presentaciones' => fn ($q) => $q->orderByDesc('pre_fecha')->orderByDesc('pre_id')])->findOrFail($this->selected) : null;
         if ($current) {
             Gate::authorize('view', $current);
         }

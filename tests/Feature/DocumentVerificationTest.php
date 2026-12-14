@@ -13,6 +13,7 @@ use App\Models\Paciente;
 use App\Models\Usuario;
 use App\Services\AuthorizationService;
 use App\Services\DocumentExtractionService;
+use App\Services\InvoiceService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Composer\CaBundle\CaBundle;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -20,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -444,5 +446,85 @@ class DocumentVerificationTest extends TestCase
             ->assertHasErrors('form.patient_id');
 
         $this->assertNull(Factura::where('fac_numero', '00000555')->first());
+    }
+
+    public function test_invoice_three_step_wizard_with_report_and_inherited_coverage_methodology(): void
+    {
+        Storage::fake('documents');
+        Storage::fake('document_uploads');
+        [, , $coverage, , $patient] = $this->fixture();
+        $coverage->update([
+            'os_presentacion_canal' => 'email',
+            'os_email_facturacion' => 'facturacion@cobertura.test',
+            'os_portal_url' => 'https://portal.cobertura.test',
+            'os_reglas_facturacion' => 'Enviar PDF antes del día 10 de cada mes.',
+        ]);
+
+        $invoicePdf = $this->pdfUpload('fc_wizard.pdf', '
+            <p>Punto de Venta: 00002 Comp. Nro: 00000777</p>
+            <p>Fecha de Emisión: 18/11/2026</p>
+            <p>Período: 2026-11</p>
+            <p>CUIT: 30-69349438-5</p>
+            <p>DNI: 45112233</p>
+            <p>Descripción: Sesiones fonoaudiología noviembre</p>
+            <p>Cantidad: 8</p>
+            <p>Precio Unit.: 12000,00</p>
+            <p>Importe Total: 96000,00</p>
+        ');
+        $attendancePdf = $this->pdfUpload('asistencia_wizard.pdf', '<p>Planilla asistencia DNI 45112233 8 sesiones</p>');
+        $reportPdf = $this->pdfUpload('informe_semestral.pdf', '<p>Informe de tratamiento semestral</p>');
+
+        Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->assertSet('wizardStep', 1)
+            ->set('invoiceUpload', $invoicePdf)
+            ->call('verifyUpload')
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 2)
+            ->set('attendanceUpload', $attendancePdf)
+            ->set('requiresReport', true)
+            ->set('reportUpload', $reportPdf)
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 3)
+            ->assertSee('facturacion@cobertura.test')
+            ->assertSee('Enviar PDF antes del día 10 de cada mes.')
+            ->assertSet('initialPresentation.channel', 'email')
+            ->assertSet('initialPresentation.destination', 'facturacion@cobertura.test')
+            ->set('registerPresentationNow', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $saved = Factura::where('fac_numero', '00000777')->firstOrFail();
+        $this->assertSame('presentada', $saved->fac_estado);
+        $firstPres = $saved->presentaciones()->firstOrFail();
+        $this->assertSame('email', $firstPres->pre_canal);
+        $this->assertSame('facturacion@cobertura.test', $firstPres->pre_destino);
+        $this->assertNotNull(DocumentoPeriodo::where('doc_pac_id', $patient->pac_id)->where('doc_tipo', 'asistencia')->where('doc_periodo', '2026-11')->first());
+        $this->assertNotNull(DocumentoPeriodo::where('doc_pac_id', $patient->pac_id)->where('doc_tipo', 'informe')->where('doc_periodo', '2026-11')->first());
+
+        // Updating coverage methodology in Obras Sociales updates future present() defaults without altering history.
+        $coverage->update(['os_presentacion_canal' => 'portal']);
+        $second = app(InvoiceService::class)->register([
+            'institutional' => false,
+            'patient_id' => (string) $patient->pac_id,
+            'clinic_id' => (string) $patient->pac_cli_id,
+            'coverage_id' => (string) $coverage->os_id,
+            'point' => '2',
+            'number' => '778',
+            'issued_on' => '2026-12-14',
+            'period' => '2026-12',
+            'sessions' => '4',
+            'unit_value' => '12000.00',
+            'amount' => '48000.00',
+            'percentage' => '100.00',
+            'description' => 'Sesiones diciembre',
+        ], (string) Str::uuid());
+
+        Livewire::test(InvoiceDirectory::class)
+            ->call('present', $second->fac_id)
+            ->assertSet('presentation.channel', 'portal')
+            ->assertSet('presentation.destination', 'https://portal.cobertura.test');
+
+        $this->assertSame('email', $firstPres->fresh()->pre_canal);
     }
 }

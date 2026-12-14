@@ -42,15 +42,8 @@ class InvoiceReplacementService
                 throw ValidationException::withMessages(['record' => 'Cambió uno de los comprobantes. Volvé a revisar la comparación antes de confirmar.']);
             }
             $credit = $source->notaCredito()->first();
-            $withoutCredit = false;
-            if ($source->fac_estado === 'anulada_nc') {
-                if (! $credit || $credit->fac_tipo !== 'NC' || $credit->fac_importe_bruto !== $source->fac_importe_bruto) {
-                    throw ValidationException::withMessages(['record' => 'Falta la NC total válida correspondiente a la factura anulada.']);
-                }
-            } elseif (in_array($source->fac_estado, ['emitida', 'presentada', 'observada', 'aprobada'], true) && ! $credit) {
-                $withoutCredit = true;
-            } else {
-                throw ValidationException::withMessages(['record' => 'Solo podés reemplazar facturas exigibles sin cobros o facturas anuladas con NC total.']);
+            if ($source->fac_estado !== 'anulada_nc' || ! $credit || $credit->fac_tipo !== 'NC' || $credit->fac_importe_bruto !== $source->fac_importe_bruto) {
+                throw ValidationException::withMessages(['record' => 'Para vincular una factura de reemplazo, primero debés registrar la Nota de Crédito total de la factura anterior.']);
             }
             if ($source->imputaciones()->exists() || $source->recibos()->exists() || ComisionDetalle::where('com_fac_id', $sourceId)->exists()) {
                 throw ValidationException::withMessages(['record' => 'La factura anterior tiene movimientos contables. Requiere revisión; no se transfieren movimientos al reemplazo.']);
@@ -58,9 +51,8 @@ class InvoiceReplacementService
             $this->checkCycle($source, $target);
             $before = $source->getAttributes();
             $source->fill(['fac_reemplazada_por_id' => $targetId, 'fac_estado' => 'reemplazada', 'fac_reemplazo_motivo' => $data['reason'], 'fac_reemplazo_at' => now(), 'fac_reemplazo_usu_id' => Auth::id()])->save();
-            $mode = $withoutCredit ? 'Reemplazo administrativo sin NC' : 'Con NC total';
-            app(AuditService::class)->record($source, 'reemplazo_comprobante', $before, ['despues' => ['reemplazo' => $target->identificacion, 'motivo' => $data['reason'], 'modalidad' => $mode]]);
-            app(AuditService::class)->record($target, 'antecedente_reemplazado', $target->getAttributes(), ['despues' => ['antecedente' => $source->identificacion, 'motivo' => $data['reason'], 'modalidad' => $mode]]);
+            app(AuditService::class)->record($source, 'reemplazo_comprobante', $before, ['despues' => ['reemplazo' => $target->identificacion, 'motivo' => $data['reason'], 'modalidad' => 'Con NC total']]);
+            app(AuditService::class)->record($target, 'antecedente_reemplazado', $target->getAttributes(), ['despues' => ['antecedente' => $source->identificacion, 'motivo' => $data['reason'], 'modalidad' => 'Con NC total']]);
 
             return $source->fresh();
         }, 3);
