@@ -52,8 +52,17 @@ class CatalogService
                 }
             }
 
-            if ($kind === 'obras-sociales' && $data['requiere_recibo'] && empty($data['plazo_recibo_horas'])) {
-                throw ValidationException::withMessages(['form.plazo_recibo_horas' => 'Indicá el plazo del recibo.']);
+            if ($kind === 'obras-sociales') {
+                if (! empty($values['os_cuit'])) {
+                    $values['os_cuit'] = preg_replace('/[.\-\s]/', '', trim((string) $values['os_cuit']));
+                    Validator::make(['form' => ['cuit' => $values['os_cuit']]], ['form.cuit' => 'digits:11'], [], ['form.cuit' => 'CUIT'])->validate();
+                    if ($class::where('os_cuit', $values['os_cuit'])->when($id, fn ($q) => $q->whereKeyNot($id))->exists()) {
+                        throw ValidationException::withMessages(['form.cuit' => 'Este CUIT ya está registrado en otra obra social.']);
+                    }
+                }
+                if ($data['requiere_recibo'] && empty($data['plazo_recibo_horas'])) {
+                    throw ValidationException::withMessages(['form.plazo_recibo_horas' => 'Indicá el plazo del recibo.']);
+                }
             }
 
             if ($kind === 'resoluciones' && $class::where('res_codigo', $data['codigo'])->where('res_anio', $data['anio'])->where('res_mes', $data['mes'])->when($id, fn ($q) => $q->whereKeyNot($id))->exists()) {
@@ -63,7 +72,7 @@ class CatalogService
             $row->fill($values);
             if ($kind === 'obras-sociales') {
                 $delivery = ['presentacion_canal' => $row->os_presentacion_canal, 'recibo_canal' => $row->os_recibo_canal, 'recibo_destino' => $row->os_recibo_destino, 'recibo_instrucciones' => $row->os_recibo_instrucciones];
-                Validator::make(['form' => $delivery], ['form.presentacion_canal' => 'nullable|in:portal,email', 'form.recibo_canal' => 'nullable|in:portal,email', 'form.recibo_destino' => 'nullable|string|max:255', 'form.recibo_instrucciones' => 'nullable|string|max:5000'])->validate();
+                Validator::make(['form' => $delivery], ['form.presentacion_canal' => 'nullable|in:portal,email,whatsapp,otro', 'form.recibo_canal' => 'nullable|in:portal,email', 'form.recibo_destino' => 'nullable|string|max:255', 'form.recibo_instrucciones' => 'nullable|string|max:5000'])->validate();
                 if ($delivery['recibo_destino'] !== null && $delivery['recibo_destino'] !== '') {
                     if (! $delivery['recibo_canal']) {
                         throw ValidationException::withMessages(['form.recibo_canal' => 'Seleccioná el canal correspondiente al destino del recibo.']);

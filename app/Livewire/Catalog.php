@@ -49,6 +49,10 @@ class Catalog extends Component
             $this->form['porcentaje_comision'] = '0.00';
         }
 
+        if ($this->kind === 'obras-sociales') {
+            $this->form['req_planilla'] = true;
+        }
+
         if ($this->kind === 'usuarios') {
             $this->form['activo'] = true;
             $this->form['rol'] = 'profesional';
@@ -93,6 +97,10 @@ class Catalog extends Component
 
         if ($this->kind === 'usuarios' && ! $this->editing) {
             $rules['form.password'] = 'required|string|min:12|max:255';
+        }
+
+        if ($this->kind === 'obras-sociales' && isset($this->form['cuit']) && is_string($this->form['cuit'])) {
+            $this->form['cuit'] = preg_replace('/[.\-\s]/', '', trim($this->form['cuit']));
         }
 
         $validated = $this->validate($rules, [], $attributes)['form'];

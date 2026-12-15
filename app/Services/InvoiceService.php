@@ -193,7 +193,7 @@ class InvoiceService
         Gate::authorize('create', Factura::class);
         $data = Validator::make(array_intersect_key($input, array_flip(['date', 'channel', 'destination', 'status', 'notes'])), [
             'date' => 'required|date_format:Y-m-d\TH:i|before_or_equal:'.now(config('consultorio.timezone'))->format('Y-m-d H:i:s'),
-            'channel' => 'required|in:portal,email', 'destination' => 'required|string|max:255', 'status' => 'required|in:'.implode(',', array_keys(Presentacion::STATES)), 'notes' => 'nullable|required_if:status,observada|string|max:5000'], [], ['date' => 'fecha', 'channel' => 'canal', 'destination' => 'destino', 'status' => 'situación comprobada', 'notes' => 'observaciones'])->validate();
+            'channel' => 'required|in:portal,email,whatsapp,otro', 'destination' => 'required|string|max:255', 'status' => 'required|in:'.implode(',', array_keys(Presentacion::STATES)), 'notes' => 'nullable|required_if:status,observada|string|max:5000'], [], ['date' => 'fecha', 'channel' => 'canal', 'destination' => 'destino', 'status' => 'situación comprobada', 'notes' => 'observaciones'])->validate();
 
         return DB::transaction(function () use ($id, $data, $version) {
             $invoice = Factura::lockForUpdate()->findOrFail($id);

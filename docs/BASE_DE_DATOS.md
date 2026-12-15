@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 14/12/2026 19:34 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 14/12/2026 22:20 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -78,12 +78,17 @@ Relaciones físicas:
 | os_cuit | varchar(255) | Sí | — | No |
 | os_portal_url | varchar(255) | Sí | — | No |
 | os_email_facturacion | varchar(255) | Sí | — | No |
-| os_presentacion_canal | enum('portal','email') | Sí | — | No |
+| os_presentacion_canal | enum('portal','email','whatsapp','otro') | Sí | — | No |
+| os_presentacion_destino_otro | varchar(255) | Sí | — | No |
 | os_requiere_recibo | tinyint(1) | No | 0 | No |
 | os_plazo_recibo_horas | int unsigned | Sí | — | No |
 | os_porcentaje_facturacion | decimal(5,2) | No | — | No |
 | os_retencion_estimada_pct | decimal(5,2) | Sí | — | No |
 | os_reglas_facturacion | text | Sí | — | No |
+| os_req_planilla | tinyint(1) | No | 1 | No |
+| os_req_autorizacion | tinyint(1) | No | 0 | No |
+| os_req_informe | tinyint(1) | No | 0 | No |
+| os_req_informe_meses | smallint unsigned | Sí | — | No |
 | os_created_at | timestamp | Sí | — | No |
 | os_updated_at | timestamp | Sí | — | No |
 | os_recibo_canal | enum('portal','email') | Sí | — | No |
@@ -225,7 +230,7 @@ Relaciones físicas:
 | pre_id | bigint unsigned | No | — | No |
 | pre_fac_id | bigint unsigned | No | — | No |
 | pre_fecha | datetime | No | — | No |
-| pre_canal | enum('portal','email') | No | — | No |
+| pre_canal | enum('portal','email','whatsapp','otro') | No | — | No |
 | pre_destino | varchar(255) | No | — | No |
 | pre_estado_portal | enum('en_auditoria','observada','aprobada','enviada','recibida') | No | — | No |
 | pre_observacion | text | Sí | — | No |

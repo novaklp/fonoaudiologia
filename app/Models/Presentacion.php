@@ -8,6 +8,8 @@ class Presentacion extends Model
 {
     public const STATES = ['enviada' => 'Enviada', 'recibida' => 'Recibida', 'en_auditoria' => 'En auditoría', 'observada' => 'Observada', 'aprobada' => 'Aprobada'];
 
+    public const CHANNELS = ObraSocial::PRESENTATION_CHANNELS;
+
     protected $table = 'presentaciones';
 
     protected $primaryKey = 'pre_id';

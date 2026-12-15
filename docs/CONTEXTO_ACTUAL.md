@@ -3,7 +3,19 @@
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
 
-## Última entrega funcional — CHG-0042
+## Última entrega funcional — CHG-0043
+Auditoría CRUD **Obras Sociales** (metodología, requisitos documentales, CUIT/nomenclador) y control de autorización con acceso rápido en **Facturación**:
+- **Migración incremental `2026_12_15_000001_extend_coverage_presentation_and_requirements`**: amplía `obras_sociales.os_presentacion_canal` y `presentaciones.pre_canal` a `portal`, `email`, `whatsapp`, `otro`; agrega `os_presentacion_destino_otro`, `os_req_planilla` (default `true`), `os_req_autorizacion`, `os_req_informe` y `os_req_informe_meses`. Aplicada en `gestion_fono` y reflejada en `BASE_DE_DATOS.md`.
+- **Validaciones en Obras Sociales (`Catalog`, `CatalogService`, `catalogs.php`)**: normaliza CUIT con o sin guiones a 11 dígitos impidiendo duplicados, exige `os_porcentaje_facturacion > 0` hasta `100` y mantiene opcional el destino de presentación.
+- **Integración en Facturación (`InvoiceDirectory`, `InvoiceService`, `invoice-directory.blade.php`)**:
+  - Bloquea avance en Etapa 1 si el paciente ambulatorio no tiene autorización en su ficha y ofrece acceso rápido inline (`+ Cargar autorización ahora`) dentro del mismo modal para crearla y continuar sin salir de `/facturas`.
+  - Etapa 2 adapta la obligatoriedad de planilla (`os_req_planilla`) y muestra requisitos de autorización/informe periódico; Etapa 3 y Seguimiento heredan cualquiera de los 4 canales.
+
+Verificación final: Pint y `view:cache`/`view:clear` aprobados. Suites secuenciales completas: SQLite **258 pruebas / 2.368 aserciones (`115,04 s`)** y MySQL real `gestion_fono_validation` **258 / 2.368 (`02:04,283`)**. QA aislado en `8090`: Obras Sociales (CUIT con guiones/duplicado, nomenclador > 0, WhatsApp y requisitos) + Facturas (alerta sin autorización + carga rápida inline + Etapa 2 opcional según OS + Etapa 3 heredando WhatsApp + persistencia tras recarga) y `1440/390/320` con `0` desbordes y `0` errores JS. QA detenido; principal `8088` y MySQL `3308` activos; historial Git local sin remoto ni PR. Ver `cambios/CHG-0043.md`.
+
+Pendientes vigentes: continuar auditoría CRUD por CRUD (Clínicas / Resoluciones / Usuarios / Agenda / Cobros / Recibos / Comisiones); rediseño global de tipografía y estética moderna tras cerrar validaciones; retirar precarga temporal `CHG-0033` antes de entrega final; definir las 3 sedes vacías iniciales (`Senderos`, `CITBE`, `Meraki`) y completar DNI pendientes; y respaldo/restauración + preparación de despliegue en Hostinger.
+
+## Entrega funcional anterior — CHG-0042
 Auditoría y blindaje de validaciones en CRUD **Pacientes** (`PatientData`, `PatientService`, `PatientDirectory`):
 - **Longitud válida de DNI (7 a 9 dígitos)**: exige entre 7 y 9 dígitos numéricos tras normalizar puntos/espacios/guiones.
 - **Sesiones autorizadas `min:1`**: rechaza `0` o negativos con mensaje claro en español cuando se informa el campo (mantiene número de afiliado opcional).

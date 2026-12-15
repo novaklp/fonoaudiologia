@@ -11,6 +11,7 @@ use App\Models\Factura;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
 use App\Models\ResolucionArancelaria;
+use App\Services\AuthorizationService;
 use App\Services\DocumentExtractionService;
 use App\Services\DocumentService;
 use App\Services\DocumentUploadValidator;
@@ -52,6 +53,17 @@ class InvoiceDirectory extends Component
     public bool $registerPresentationNow = false;
 
     public array $initialPresentation = ['date' => '', 'channel' => '', 'destination' => '', 'notes' => ''];
+
+    public bool $showQuickAuth = false;
+
+    public array $quickAuth = [];
+
+    public $quickAuthUpload;
+
+    #[Locked]
+    public ?string $quickAuthUploadToken = null;
+
+    public ?string $quickAuthStatus = null;
 
     public ?array $verification = null;
 
@@ -214,6 +226,10 @@ class InvoiceDirectory extends Component
             $this->form['authorization_id'] = '';
             $this->form['document_id'] = '';
         }
+        if ($property === 'form.patient_id') {
+            $this->showQuickAuth = false;
+            $this->quickAuthStatus = null;
+        }
         if ($property === 'form.coverage_id') {
             $this->syncInitialPresentationFromCoverage(true);
         }
@@ -287,6 +303,11 @@ class InvoiceDirectory extends Component
                     'form.patient_id' => 'El paciente '.$patient->pac_nombre_completo.' figura inactivo en el sistema. Solo se permite facturar a pacientes activos.',
                 ]);
             }
+            if (! Autorizacion::where('aut_pac_id', $this->form['patient_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'form.authorization_id' => 'Este paciente no tiene ninguna autorización cargada en su ficha. Cargala con el acceso rápido "+ Cargar autorización ahora" antes de continuar.',
+                ]);
+            }
         }
         $this->maxValidatedStep = max($this->maxValidatedStep, 1);
     }
@@ -304,15 +325,19 @@ class InvoiceDirectory extends Component
 
             return;
         }
-        if (! $this->attendanceUpload) {
+        $coverage = ! empty($this->form['coverage_id']) ? ObraSocial::find($this->form['coverage_id']) : null;
+        $requiresAttendance = $coverage ? (bool) $coverage->os_req_planilla : true;
+        if ($requiresAttendance && ! $this->attendanceUpload) {
             throw ValidationException::withMessages([
-                'attendanceUpload' => 'La planilla de asistencia es obligatoria en facturas ambulatorias para avanzar a la Etapa 3.',
+                'attendanceUpload' => 'La planilla de asistencia es obligatoria para '.($coverage?->os_nombre ?? 'esta obra social').' para avanzar a la Etapa 3.',
             ]);
         }
-        try {
-            app(DocumentUploadValidator::class)->validate($this->attendanceUpload);
-        } catch (ValidationException $e) {
-            $this->errors($e, 'attendanceUploadFile');
+        if ($this->attendanceUpload) {
+            try {
+                app(DocumentUploadValidator::class)->validate($this->attendanceUpload);
+            } catch (ValidationException $e) {
+                $this->errors($e, 'attendanceUploadFile');
+            }
         }
         if ($this->requiresReport) {
             if (! $this->reportUpload) {
@@ -327,6 +352,70 @@ class InvoiceDirectory extends Component
             }
         }
         $this->maxValidatedStep = max($this->maxValidatedStep, 2);
+    }
+
+    public function openQuickAuth(): void
+    {
+        Gate::authorize('create', Autorizacion::class);
+        $patientId = (int) ($this->form['patient_id'] ?? 0);
+        abort_unless($patientId > 0, 422);
+        $patient = Paciente::findOrFail($patientId);
+        Gate::authorize('view', $patient);
+        $this->resetValidation();
+        $this->reset('quickAuthUpload');
+        $this->quickAuthUploadToken = (string) Str::uuid();
+        $this->quickAuthStatus = null;
+        $this->quickAuth = [
+            'number' => '',
+            'coverage_id' => (string) (($this->form['coverage_id'] ?? '') ?: $patient->pac_os_id),
+            'from' => '',
+            'to' => '',
+            'service' => '',
+            'sessions' => '',
+            'unit' => '',
+            'affiliate' => $patient->pac_numero_afiliado ?? '',
+            'conditions' => '',
+            'confirm' => true,
+        ];
+        $this->showQuickAuth = true;
+    }
+
+    public function cancelQuickAuth(): void
+    {
+        $this->showQuickAuth = false;
+        $this->reset('quickAuthUpload');
+    }
+
+    public function saveQuickAuth(): void
+    {
+        Gate::authorize('create', Autorizacion::class);
+        $patientId = (int) ($this->form['patient_id'] ?? 0);
+        abort_unless($patientId > 0, 422);
+        if ($this->quickAuthUpload) {
+            try {
+                app(DocumentUploadValidator::class)->validate($this->quickAuthUpload);
+            } catch (ValidationException $e) {
+                $this->errors($e, 'quickAuthUploadFile');
+            }
+        }
+        try {
+            $saved = app(AuthorizationService::class)->save($patientId, null, $this->quickAuth);
+        } catch (ValidationException $e) {
+            $this->errors($e, 'quickAuth');
+        }
+        if ($this->quickAuthUpload) {
+            app(DocumentService::class)->upload(
+                $patientId,
+                ['type' => 'autorizacion', 'authorization_id' => $saved->aut_id, 'notes' => 'Original adjunto desde carga rápida en Facturación'],
+                $this->quickAuthUpload,
+                $this->quickAuthUploadToken ?? (string) Str::uuid()
+            );
+        }
+        $this->form['authorization_id'] = (string) $saved->aut_id;
+        $this->showQuickAuth = false;
+        $this->reset('quickAuthUpload');
+        $this->resetValidation();
+        $this->quickAuthStatus = 'Autorización '.($saved->aut_numero ?: '#'.$saved->aut_id).' cargada y vinculada. Ya podés continuar.';
     }
 
     public function setWizardStep(int $step): void
@@ -398,11 +487,13 @@ class InvoiceDirectory extends Component
     {
         Gate::authorize('create', Factura::class);
         $this->resetValidation();
-        $this->reset('invoiceUpload', 'attendanceUpload', 'reportUpload');
+        $this->reset('invoiceUpload', 'attendanceUpload', 'reportUpload', 'quickAuthUpload');
         $this->wizardStep = 1;
         $this->maxValidatedStep = 0;
         $this->requiresReport = false;
         $this->registerPresentationNow = false;
+        $this->showQuickAuth = false;
+        $this->quickAuthStatus = null;
         $this->initialPresentation = ['date' => now(config('consultorio.timezone'))->format('Y-m-d\TH:i'), 'channel' => '', 'destination' => '', 'notes' => ''];
         $this->verification = null;
         $this->creditSource = null;
@@ -463,11 +554,13 @@ class InvoiceDirectory extends Component
         $invoice = Factura::findOrFail($id);
         Gate::authorize('view', $invoice);
         $this->selected = $id;
-        $this->reset('attachment', 'invoiceUpload', 'attendanceUpload', 'reportUpload');
+        $this->reset('attachment', 'invoiceUpload', 'attendanceUpload', 'reportUpload', 'quickAuthUpload');
         $this->wizardStep = 1;
         $this->maxValidatedStep = 0;
         $this->requiresReport = false;
         $this->registerPresentationNow = false;
+        $this->showQuickAuth = false;
+        $this->quickAuthStatus = null;
         $this->verification = null;
         $this->resetValidation();
         $this->attachmentToken = (string) Str::uuid();
@@ -506,7 +599,7 @@ class InvoiceDirectory extends Component
                 try {
                     Validator::make($this->initialPresentation, [
                         'date' => 'required|date_format:Y-m-d\TH:i',
-                        'channel' => 'required|in:portal,email',
+                        'channel' => 'required|in:portal,email,whatsapp,otro',
                         'destination' => 'required|string|max:255',
                         'notes' => 'nullable|string|max:3000',
                     ], [], ['date' => 'fecha y hora', 'channel' => 'canal', 'destination' => 'destino', 'notes' => 'detalle'])->validate();

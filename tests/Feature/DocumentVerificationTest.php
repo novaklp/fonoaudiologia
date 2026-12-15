@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Catalog;
 use App\Livewire\InvoiceDirectory;
 use App\Livewire\PatientAuthorizations;
 use App\Models\Autorizacion;
@@ -657,5 +658,114 @@ class DocumentVerificationTest extends TestCase
             ->call('nextWizardStep')
             ->assertSet('wizardStep', 3)
             ->assertSet('maxValidatedStep', 2);
+    }
+
+    public function test_coverage_catalog_validates_cuit_percentage_whatsapp_and_requirements_in_invoices(): void
+    {
+        Storage::fake('documents');
+        Storage::fake('document_uploads');
+        [$admin, $clinic, $coverage] = $this->fixture();
+
+        // 1. Obras Sociales CRUD: CUIT con guiones normalizado, rechazo de duplicado, nomenclador > 0, canal whatsapp sin destino obligatorio y requisitos.
+        Livewire::test(Catalog::class, ['kind' => 'obras-sociales'])
+            ->call('create')
+            ->set('form.nombre', 'Obra Social WhatsApp QA')
+            ->set('form.cuit', '30-69349438-5')
+            ->set('form.porcentaje_facturacion', '100.00')
+            ->call('save')
+            ->assertHasErrors('form.cuit');
+
+        Livewire::test(Catalog::class, ['kind' => 'obras-sociales'])
+            ->call('create')
+            ->set('form.nombre', 'Obra Social WhatsApp QA')
+            ->set('form.cuit', '30-71122334-9')
+            ->set('form.presentacion_canal', 'whatsapp')
+            ->set('form.req_planilla', false)
+            ->set('form.req_autorizacion', true)
+            ->set('form.req_informe', true)
+            ->set('form.req_informe_meses', '6')
+            ->set('form.porcentaje_facturacion', '0')
+            ->call('save')
+            ->assertHasErrors('form.porcentaje_facturacion');
+
+        Livewire::test(Catalog::class, ['kind' => 'obras-sociales'])
+            ->call('create')
+            ->set('form.nombre', 'Obra Social WhatsApp QA')
+            ->set('form.cuit', '30-71122334-9')
+            ->set('form.presentacion_canal', 'whatsapp')
+            ->set('form.presentacion_destino_otro', '+54 9 11 5555-0000')
+            ->set('form.req_planilla', false)
+            ->set('form.req_autorizacion', true)
+            ->set('form.req_informe', true)
+            ->set('form.req_informe_meses', '6')
+            ->set('form.porcentaje_facturacion', '100.00')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $waCoverage = ObraSocial::where('os_nombre', 'Obra Social WhatsApp QA')->firstOrFail();
+        $this->assertSame('30711223349', $waCoverage->os_cuit);
+        $this->assertSame('whatsapp', $waCoverage->os_presentacion_canal);
+        $this->assertFalse($waCoverage->os_req_planilla);
+        $this->assertTrue($waCoverage->os_req_autorizacion);
+        $this->assertTrue($waCoverage->os_req_informe);
+        $this->assertSame(6, $waCoverage->os_req_informe_meses);
+
+        // 2. Patient without authorization is blocked on Step 1 until quick-auth creates one inline.
+        $noAuthPatient = Paciente::create([
+            'pac_codigo' => 'DOC-NOAUTH',
+            'pac_nombre_completo' => 'Paciente Sin Autorización',
+            'pac_dni' => '46778899',
+            'pac_numero_afiliado' => 'AF-3030',
+            'pac_cli_id' => $clinic->cli_id,
+            'pac_os_id' => $waCoverage->os_id,
+            'pac_estado' => 'activo',
+        ]);
+
+        $invoicePdf = $this->pdfUpload('fc_wa_noauth.pdf', '
+            <p>Punto de Venta: 00003 Comp. Nro: 00000950</p>
+            <p>Fecha de Emisión: 18/11/2026</p>
+            <p>Período: 2026-11</p>
+            <p>CUIT: 30-71122334-9</p>
+            <p>DNI: 46778899</p>
+            <p>Descripción: Sesiones fonoaudiología</p>
+            <p>Cantidad: 4</p>
+            <p>Precio Unit.: 10000,00</p>
+            <p>Importe Total: 40000,00</p>
+        ');
+
+        $wizard = Livewire::test(InvoiceDirectory::class)
+            ->call('create')
+            ->set('invoiceUpload', $invoicePdf)
+            ->call('verifyUpload')
+            ->assertSee('Este paciente no tiene ninguna autorización cargada en su ficha')
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 1)
+            ->assertHasErrors('form.authorization_id');
+
+        // Quick-auth inline creates authorization without leaving /facturas, then Step 2 skips attendance because os_req_planilla = false.
+        $wizard->call('openQuickAuth')
+            ->assertSet('showQuickAuth', true)
+            ->set('quickAuth.from', '2026-01-01')
+            ->set('quickAuth.to', '2026-12-31')
+            ->set('quickAuth.service', 'Fonoaudiología ambulatoria')
+            ->call('saveQuickAuth')
+            ->assertSet('showQuickAuth', false)
+            ->assertSee('cargada y vinculada')
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 2)
+            ->assertSee('opcional según obra social')
+            ->assertSee('cada 6 mes(es)')
+            ->call('nextWizardStep')
+            ->assertSet('wizardStep', 3)
+            ->assertSet('initialPresentation.channel', 'whatsapp')
+            ->assertSet('initialPresentation.destination', '+54 9 11 5555-0000')
+            ->set('registerPresentationNow', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $saved = Factura::where('fac_numero', '00000950')->firstOrFail();
+        $this->assertSame('presentada', $saved->fac_estado);
+        $this->assertSame('whatsapp', $saved->presentaciones()->firstOrFail()->pre_canal);
+        $this->assertSame(1, Autorizacion::where('aut_pac_id', $noAuthPatient->pac_id)->count());
     }
 }

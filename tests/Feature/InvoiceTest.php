@@ -347,6 +347,14 @@ class InvoiceTest extends TestCase
         Storage::fake('documents');
         Storage::fake('document_uploads');
         [$p] = $this->fixture();
+        app(AuthorizationService::class)->save($p->pac_id, null, [
+            'number' => 'AUT-LIVEWIRE-1',
+            'coverage_id' => $p->pac_os_id,
+            'from' => '2026-01-01',
+            'to' => '2026-12-31',
+            'service' => 'Fonoaudiología',
+            'confirm' => true,
+        ]);
         $attendancePdf = UploadedFile::fake()->createWithContent('asistencia.pdf', Pdf::loadHTML('<p>Asistencia QA</p>')->output());
         $component = Livewire::test(InvoiceDirectory::class)->call('create')->call('save')->assertHasErrors('form.amount');
         $component->set('form', $this->input($p))->set('attendanceUpload', $attendancePdf)->call('save')->assertHasNoErrors()->assertSee('FC 00001-00000023');
