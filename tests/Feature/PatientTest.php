@@ -12,6 +12,7 @@ use App\Models\Paciente;
 use App\Models\Usuario;
 use App\Services\AuditService;
 use App\Services\PatientService;
+use App\Services\ScheduleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -90,14 +91,30 @@ class PatientTest extends TestCase
         $this->assertDatabaseCount('auditoria_logs', 0);
     }
 
-    public function test_invalid_dni_and_negative_sessions_are_rejected(): void
+    public function test_invalid_dni_and_zero_or_negative_sessions_are_rejected(): void
     {
         $this->actor();
         $data = $this->data();
-        $data['dni'] = 'ABC123';
-        $data['sessions'] = '-1';
-        Livewire::test(PatientDirectory::class)->call('create')->set('form', $data)->call('save')->assertHasErrors(['form.dni', 'form.sessions']);
+        foreach (['ABC123', '123456', '1234567890'] as $badDni) {
+            $data['dni'] = $badDni;
+            $data['sessions'] = '0';
+            Livewire::test(PatientDirectory::class)->call('create')->set('form', $data)->call('save')
+                ->assertHasErrors(['form.dni', 'form.sessions'])
+                ->assertSee('Las sesiones autorizadas deben ser al menos 1');
+        }
         $this->assertDatabaseCount('pacientes', 0);
+
+        // 7-digit and 9-digit DNIs are accepted cleanly.
+        $seven = $data;
+        $seven['dni'] = '1234567';
+        $seven['sessions'] = '';
+        Livewire::test(PatientDirectory::class)->call('create')->set('form', $seven)->call('save')->assertHasNoErrors();
+
+        $nine = $data;
+        $nine['dni'] = '123456789';
+        $nine['sessions'] = '4';
+        Livewire::test(PatientDirectory::class)->call('create')->set('form', $nine)->call('save')->assertHasNoErrors();
+        $this->assertDatabaseCount('pacientes', 2);
     }
 
     public function test_same_dni_uses_one_patient_record(): void
@@ -246,5 +263,55 @@ class PatientTest extends TestCase
         $data['discharged_on'] = '2026-11-20';
         Livewire::test(PatientDirectory::class)->call('create')->set('form', $data)->call('save')->assertHasErrors('form.discharged_on');
         $this->travelBack();
+    }
+
+    public function test_baja_automatically_cancels_active_schedules_and_releases_slot(): void
+    {
+        $this->actor();
+        $base = $this->data();
+        $first = $this->createPatient($base);
+        $otherData = $base;
+        $otherData['dni'] = '87654321';
+        $otherData['name'] = 'Segundo paciente';
+        $second = $this->createPatient($otherData);
+
+        $schedule = app(ScheduleService::class)->save($first->pac_id, null, [
+            'day' => '1',
+            'start' => '09:00',
+            'duration' => '45',
+            'from' => '2026-11-02',
+            'to' => '2026-12-28',
+            'clinic_id' => $first->pac_cli_id,
+            'status' => 'activo',
+        ]);
+
+        Livewire::test(PatientDirectory::class)
+            ->call('edit', $first->pac_id)
+            ->set('form.status', 'baja')
+            ->assertSee('cancelarán automáticamente 1 horario(s) activo(s)')
+            ->set('form.status_note', 'Egreso terapéutico')
+            ->set('form.discharged_on', now(config('consultorio.timezone'))->toDateString())
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $schedule->refresh();
+        $this->assertSame('cancelado', $schedule->hor_estado);
+        $this->assertStringContainsString('Egreso terapéutico', (string) $schedule->hor_motivo);
+        $this->assertDatabaseHas('auditoria_logs', [
+            'aud_entidad' => 'horarios_paciente',
+            'aud_entidad_id' => $schedule->hor_id,
+            'aud_accion' => 'cancelacion',
+        ]);
+
+        // Released slot can now be assigned to another patient without overlap error.
+        app(ScheduleService::class)->save($second->pac_id, null, [
+            'day' => '1',
+            'start' => '09:00',
+            'duration' => '45',
+            'from' => '2026-11-02',
+            'to' => '2026-12-28',
+            'clinic_id' => $second->pac_cli_id,
+            'status' => 'activo',
+        ]);
     }
 }

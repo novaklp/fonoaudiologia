@@ -3,7 +3,17 @@
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
 
-## Última entrega funcional — CHG-0041
+## Última entrega funcional — CHG-0042
+Auditoría y blindaje de validaciones en CRUD **Pacientes** (`PatientData`, `PatientService`, `PatientDirectory`):
+- **Longitud válida de DNI (7 a 9 dígitos)**: exige entre 7 y 9 dígitos numéricos tras normalizar puntos/espacios/guiones.
+- **Sesiones autorizadas `min:1`**: rechaza `0` o negativos con mensaje claro en español cuando se informa el campo (mantiene número de afiliado opcional).
+- **Cancelación automática de agenda al dar de baja**: al pasar un paciente a `baja`, `PatientService::save()` adquiere `AgendaLock`, cancela automáticamente todos sus `HorarioPaciente` activos conservando el motivo y audita cada cancelación en `auditoria_logs`, mostrando aviso previo en el modal y conteo en el mensaje de guardado.
+
+Verificación final: Pint y `view:cache`/`view:clear` aprobados. Suites secuenciales completas tras el ajuste de mensaje `sessions.min`: SQLite **257 pruebas / 2.332 aserciones (`57,65 s`)** y MySQL real `gestion_fono_validation` **257 / 2.332 (`01:47,881`)**. QA aislado en `8090`: DNI corto/largo, `sessions = 0`, alta válida, aviso y cancelación automática de horario en `/pacientes/1/horarios`, `1440/390/320` con `0` desbordes y `0` errores JS. QA detenido; principal `8088` y MySQL `3308` activos; historial Git local sin remoto ni PR. Ver `cambios/CHG-0042.md`.
+
+Pendientes vigentes: continuar auditoría CRUD por CRUD (Cobros / Recibos / Comisiones / Agenda / Catálogos); rediseño global de tipografía y estética moderna tras cerrar validaciones; retirar precarga temporal `CHG-0033` antes de entrega final; definir las 3 sedes vacías iniciales (`Senderos`, `CITBE`, `Meraki`) y completar DNI pendientes; y respaldo/restauración + preparación de despliegue en Hostinger.
+
+## Entrega funcional anterior — CHG-0041
 Validación estricta por etapas en el wizard de **Facturación**, bloqueo ante paciente inexistente o inactivo y obligatoriedad de planilla/informe:
 - **Stepper validado en servidor (`InvoiceDirectory`)**: `maxValidatedStep` controla el avance real (`validateStepOne()` y `validateStepTwo()`). Ninguna etapa muestra `✓` ni se destraba al hacer clic sin aprobar la validación previa en servidor, y `save()` vuelve a validar ambas etapas.
 - **Detección y bloqueo de paciente inexistente o inactivo (`baja`)**: `DocumentExtractionService` clasifica `matched.patient_status` (`active`, `inactive`, `not_found`, `unknown`); ante `not_found` o `inactive` la tarjeta `.verification-card.is-error` muestra alerta explícita con enlace a `/pacientes` y bloquea el avance y el guardado. `InvoiceService::register()` exige `pac_estado === 'activo'` y el selector del formulario lista solo pacientes activos.

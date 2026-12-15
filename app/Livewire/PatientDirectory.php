@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\AuditoriaLog;
 use App\Models\Clinica;
+use App\Models\HorarioPaciente;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
 use App\Services\HistoryPresenter;
@@ -100,6 +101,9 @@ class PatientDirectory extends Component
 
     public function save(): void
     {
+        $cancelledCount = $this->editing && ($this->form['status'] ?? '') === 'baja'
+            ? HorarioPaciente::where('hor_pac_id', $this->editing)->where('hor_estado', 'activo')->count()
+            : 0;
         try {
             $patient = app(PatientService::class)->save($this->editing, $this->form, $this->version);
         } catch (ValidationException $e) {
@@ -113,7 +117,9 @@ class PatientDirectory extends Component
         $this->showForm = false;
         $this->selected = $patient->getKey();
         $this->resetPage();
-        session()->flash('status', 'La ficha se guardó correctamente.');
+        session()->flash('status', $cancelledCount > 0
+            ? 'La ficha se guardó correctamente y se cancelaron automáticamente '.$cancelledCount.' horario(s) activo(s) en la agenda.'
+            : 'La ficha se guardó correctamente.');
     }
 
     public function render()
@@ -129,6 +135,10 @@ class PatientDirectory extends Component
             Gate::authorize('view', $patient);
         }
 
-        return view('livewire.patient-directory', ['rows' => $rows, 'patient' => $patient, 'clinics' => Clinica::orderBy('cli_nombre')->get(), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'total' => Paciente::count(), 'active' => Paciente::where('pac_estado', 'activo')->count(), 'history' => $patient ? AuditoriaLog::with('usu')->where('aud_entidad', 'pacientes')->where('aud_entidad_id', $patient->pac_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null, 'presenter' => app(HistoryPresenter::class)])->layout('components.layouts.app');
+        $activeSchedulesCount = $this->showForm && $this->editing && ($this->form['status'] ?? '') === 'baja'
+            ? HorarioPaciente::where('hor_pac_id', $this->editing)->where('hor_estado', 'activo')->count()
+            : 0;
+
+        return view('livewire.patient-directory', ['rows' => $rows, 'patient' => $patient, 'activeSchedulesCount' => $activeSchedulesCount, 'clinics' => Clinica::orderBy('cli_nombre')->get(), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'total' => Paciente::count(), 'active' => Paciente::where('pac_estado', 'activo')->count(), 'history' => $patient ? AuditoriaLog::with('usu')->where('aud_entidad', 'pacientes')->where('aud_entidad_id', $patient->pac_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null, 'presenter' => app(HistoryPresenter::class)])->layout('components.layouts.app');
     }
 }

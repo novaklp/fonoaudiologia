@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Clinica;
+use App\Models\HorarioPaciente;
 use App\Models\ObraSocial;
 use App\Models\Paciente;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -53,6 +54,21 @@ class PatientService
                 }
                 $action = ! $id ? 'alta' : (($before['pac_estado'] ?? null) !== $patient->pac_estado ? ($patient->pac_estado === 'baja' ? 'baja' : 'reactivacion') : 'edicion');
                 app(AuditService::class)->record($patient, $action, $before, ['antes' => $contextBefore, 'despues' => $this->context($patient)]);
+
+                if ($patient->pac_estado === 'baja') {
+                    $activeSchedules = HorarioPaciente::where('hor_pac_id', $patient->pac_id)->where('hor_estado', 'activo')->lockForUpdate()->get();
+                    if ($activeSchedules->isNotEmpty()) {
+                        AgendaLock::acquire();
+                        $cancelReason = mb_substr('Cancelación automática por baja del paciente: '.($data['status_note'] ?? ''), 0, 1000);
+                        foreach ($activeSchedules as $schedule) {
+                            $scheduleBefore = $schedule->getAttributes();
+                            $schedule->fill(['hor_estado' => 'cancelado', 'hor_motivo' => $cancelReason])->save();
+                            app(AuditService::class)->record($schedule, 'cancelacion', $scheduleBefore, [
+                                'despues' => ['motivo_sistema' => 'baja_paciente', 'paciente' => $patient->pac_nombre_completo],
+                            ]);
+                        }
+                    }
+                }
 
                 return $patient->fresh();
             }, 3);
