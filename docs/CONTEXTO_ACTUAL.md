@@ -1,7 +1,16 @@
-# Contexto actual — 14/12/2026
+# Contexto actual — 15/12/2026
 
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
+
+## Última entrega documental — CHG-0044
+Consolidación integral de documentación estructural y estándares profesionales del sistema (sin cambios de código ejecutable ni esquema):
+- **Verificación en vivo de esquema**: ejecutado `tools/generate-context.php` contra MySQL 8.4.13 (`22` tablas documentadas en `BASE_DE_DATOS.md`, `DER.md` y `DER.mmd`, sin drift).
+- **Nuevos documentos maestros**:
+  - `docs/ESTRUCTURA_SISTEMA.md`: stack, árbol de directorios, mapa completo módulo por módulo (rutas → Livewire/Controller → Services → Policies → Models → Vistas → Tests), matriz de permisos verificada en `app/Policies/`, mutex internos y discos privados.
+  - `docs/ESTANDARES_BACKEND.md`: reglas profesionales de arquitectura en capas, prefijos y migraciones incrementales, dinero exacto (`ExactDecimal`/`BigDecimal`/`BigInteger`), fechas UTC/Buenos Aires, `#[Locked]`, transacciones + auditoría atómica, adjuntos privados y pruebas SQLite/MySQL.
+  - `docs/ESTANDARES_FRONTEND_Y_CRUD.md`: Design System real (Tabler 1.7.5 + tokens CSS + Lucide), anatomía obligatoria de vistas CRUD, tablas/tarjetas móviles (`data-label`), modales (`app-backdrop`/`app-dialog`), patrones avanzados (`.verification-card`, `.wizard-steps`, `.invoice-choice`) y checklist de consistencia por CRUD.
+- **Actualización de documentos existentes**: consolidados `ARQUITECTURA.md` (eliminadas referencias obsoletas a Breeze y módulos ya entregados), `ENTIDADES.md` (estados y relaciones polimórficas consolidadas), `DISENO_INTERFAZ.md` (`CHG-0037` a `CHG-0044`), `INDICE.md` y `HISTORIAL_CAMBIOS.md`. Ver `cambios/CHG-0044.md`.
 
 ## Última entrega funcional — CHG-0043
 Auditoría CRUD **Obras Sociales** (metodología, requisitos documentales, CUIT/nomenclador) y control de autorización con acceso rápido en **Facturación**:

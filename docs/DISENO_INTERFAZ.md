@@ -41,3 +41,8 @@ Menú lateral y móvil agrupado en cuatro áreas (*Clínica*, *Facturación y co
 
 ## CHG-0034 — libro maestro consolidado Excel
 Reutiliza `page-heading`, filtros `month` en toolbar, `financial-summary` y tabla/tarjetas móviles describiendo las cinco hojas exportadas sin CSS nuevo.
+
+## CHG-0037 a CHG-0044 — verificación documental, wizard multipaso y manual operativo
+- **CHG-0037 a CHG-0039**: `<x-form-field :state>` con pills semánticas (`extracted` / `missing` / `profile`), `.verification-card` (`.is-ok` / `.is-warn` / `.is-error`), barra de identidad `.verification-match-bar` y grilla `.verification-kv-grid`.
+- **CHG-0040 a CHG-0043**: stepper `.wizard-steps` / `.wizard-step` en Facturación, `.wizard-method-card` y `.wizard-checklist` heredando los 4 canales de Obras Sociales, y carga rápida inline de autorización dentro del modal de Facturas.
+- **Manual operativo unificado (`CHG-0044`)**: consultar `ESTANDARES_FRONTEND_Y_CRUD.md` para los tokens vigentes, la anatomía obligatoria de cada CRUD/modal/tabla/reporte y el checklist de verificación responsive.

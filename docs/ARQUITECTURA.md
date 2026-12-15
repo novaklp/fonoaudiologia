@@ -34,8 +34,10 @@ flowchart LR
 | docs | Memoria, arquitectura, relaciones, impacto y resultados de verificación |
 | .runtime | PHP, Composer, MySQL, secretos locales y herramientas; privado e ignorado por Git |
 
-## Estado de los módulos
-Implementados: acceso, roles, configuración, catálogos, pacientes, autorizaciones manuales, agenda única, originales privados, FC externas/NC totales/reemplazos, presentaciones, cobros completos por lotes, tareas/adjuntos/plazos y seguimiento manual de entrega/confirmación de recibos, alertas cronológicas y cartera PDF. CHG-0025 incorpora Enviada/Recibida en FC e informes privados; CHG-0026 agrega eventos de recibo. CHG-0027 habilita comisiones normales y rendiciones. Pendientes: anticipos/ajustes/agregados IOMA-particulares, correcciones de cobros, respaldos/restauración, notificaciones automáticas, otros reportes/Excel, OCR e IA. Los apartados por CHG conservan antecedentes de implementación.
+## Estado de los módulos (actualizado a CHG-0044)
+- **Implementados y verificados**: acceso y setup inicial, roles (`admin`/`profesional`), configuración, catálogos (clínicas, obras sociales con 4 canales y requisitos documentales configurables, resoluciones arancelarias, usuarios), pacientes (con DNI 7–9 dígitos y baja con cancelación automática de agenda), autorizaciones manuales y guiadas, agenda única semanal, documentos privados por período, facturación externa (wizard 3 pasos, NC totales, presentaciones, reemplazos tras NC total y carga rápida inline de autorización), verificación documental híbrida (`smalot/pdfparser` + Gemini API opcional), cobros completos por lotes y desimputación auditada, tareas/adjuntos/entrega/confirmación/reapertura inmutable de recibos, comisiones normales + agregados manuales IOMA/Particulares + anticipos y ajustes manuales con motivo, alertas de saltos cronológicos y los 5 reportes completos (Libro Maestro `.xlsx` #1, Reporte de cobros #2, Auditoría de comisiones #3, Cartera pendiente #4 y Balanza mensual #5).
+- **Pendientes / reservados**: auditoría de validaciones restante en CRUDs secundarios (Clínicas, Resoluciones, Usuarios, Agenda, Cobros, Recibos, Comisiones), rediseño estético global posterior a validaciones, retiro de precarga temporal `CHG-0033`, respaldos/restauración + preparación de Hostinger, notificaciones persistidas (`notificaciones_sistema`) y asistente de IA (`ia_conversaciones`/`ia_mensajes`).
+- **Referencias cruzadas**: ver `ESTRUCTURA_SISTEMA.md` para el mapa completo de rutas/clases/permisos, `ESTANDARES_BACKEND.md` para reglas de arquitectura backend y `ESTANDARES_FRONTEND_Y_CRUD.md` para el sistema de diseño y plantilla de vistas CRUD. Los apartados por CHG al pie conservan antecedentes de implementación.
 
 ## Dependencias e invariantes
 - Sede y obra social deben existir antes de asignar un paciente. La interfaz muestra opciones reales y el servidor valida FK.
@@ -50,8 +52,8 @@ PHP y MySQL portables no modifican XAMPP. La aplicación principal usa gestion_f
 
 
 
-## Entradas canónicas y archivos de scaffolding
-La autenticación activa está en routes/web.php, app/Livewire/Login.php y Setup.php; las vistas activas usan resources/views/components/layouts. routes/auth.php y los formularios estándar de Breeze en livewire/pages/auth y profile permanecen como scaffolding sin rutas incluidas; no confundirlos con el circuito activo ni habilitar registro público por incorporarlos accidentalmente.
+## Entradas canónicas
+La autenticación activa está en `routes/web.php`, `app/Livewire/Login.php` y `app/Livewire/Setup.php`; las vistas activas usan `resources/views/components/layouts/app.blade.php` y `guest.blade.php`. El scaffolding residual de Breeze/Volt (`routes/auth.php`, `App\Models\User` y vistas sin uso) fue retirado en `CHG-0036`; nunca habilitar registro público ni reintroducir esas vistas.
 
 ## Autorizaciones e historia
 PatientAuthorizations utiliza AuthorizationService y AuthorizationPolicy. Cada paciente tiene múltiples autorizaciones; aut_renueva_id enlaza una renovación con su antecedente. Datos cargados y confirmados se separan. La validación captura paciente, DNI, cobertura y afiliado; las correcciones auditadas exigen motivo. HistoryPresenter y audit-timeline muestran cambios de ficha/autorización con fecha y actor. La cobertura actual de la ficha no se propaga a autorizaciones anteriores. El servicio usa bloqueo y huella de versión para evitar sobrescrituras desde formularios desactualizados.
@@ -173,3 +175,10 @@ CommissionService admite importes manuales opcionales `ioma` y `private` (`>= 0.
 
 ## CHG-0034 — libro maestro consolidado Excel
 MasterWorkbookService consulta en transacción de solo lectura facturas vigentes (ambulatorias y ETP institucional), cobros bancarios y liquidaciones a clínicas, autorizando `Factura`, `CobroBancario`, `LiquidacionClinica` y `ReciboCobro`. Genera un `.xlsx` mediante `PhpSpreadsheet` en cinco hojas con fórmulas reales de totales y KPIs vinculados, protegiendo textos con `DataType::TYPE_STRING`. MasterWorkbookReport (`/reportes/libro-maestro`) y MasterWorkbookController (`/reportes/libro-maestro/xlsx`) exponen filtros URL `desde`/`hasta` y descarga `private, no-store, nosniff` sin migraciones ni escrituras.
+
+## CHG-0035 a CHG-0043 — correcciones contables, verificación documental y auditoría CRUD
+- **CHG-0035**: desimputación auditada en `CollectionService::deallocate()` (bloqueada ante comisiones o recibos con actividad), reapertura inmutable de recibos confirmados (`recibos_eventos.rce_estado = 'reabierto'`) y extensión de reemplazos.
+- **CHG-0036**: limpieza definitiva de 27 archivos de scaffolding Breeze/Volt y paneles obsoletos de `/inicio`.
+- **CHG-0037 a CHG-0039**: `DocumentExtractionService` híbrido (`smalot/pdfparser` local + Gemini API opcional con `composer/ca-bundle`), separación archivo vs. ficha en `<x-form-field :state>`, tarjeta `.verification-card`, bloqueo en servidor por conflicto de DNI y `max_execution_time=120`.
+- **CHG-0040 y CHG-0041**: wizard de 3 pasos en `InvoiceDirectory` con `maxValidatedStep` validado en servidor, bloqueo ante paciente inexistente o `baja`, obligatoriedad de planilla/informe según reglas y reemplazo restringido exclusivamente tras NC total.
+- **CHG-0042 y CHG-0043**: blindaje CRUD Pacientes (DNI 7–9 dígitos, sesiones `>= 1`, cancelación automática de agenda en baja bajo `AgendaLock`) y Obras Sociales (4 canales `portal`/`email`/`whatsapp`/`otro`, requisitos documentales configurables `os_req_*`, CUIT normalizado único, nomenclador `> 0`, y carga rápida inline de autorización en Facturas).

@@ -5,23 +5,23 @@
 | Usuario / usuarios | Acceso, rol, cuenta activa | No desactivar al último administrador; password hash excluido de auditoría |
 | Configuracion / configuraciones | Parámetros por clave y grupo | No implica que la integración seleccionada esté implementada |
 | Clinica / clinicas | Sede y porcentaje actual | Referenciada por pacientes, facturas y liquidaciones; no eliminar si está relacionada |
-| ObraSocial / obras_sociales | Cobertura, portal y requisitos | Referenciada por pacientes, autorizaciones, facturas y cobros |
-| Paciente / pacientes | Ficha actual y estado activo/baja | Código interno único asignado por servidor; sede y cobertura existentes; fecha/motivo al dar de baja; nunca borrar historial; DNI único en la base, una ficha por persona; múltiples autorizaciones |
+| ObraSocial / obras_sociales | Cobertura, canales de presentación/recibo y requisitos documentales | Referenciada por pacientes, autorizaciones, facturas y cobros; CUIT normalizado único (11 dígitos), nomenclador > 0..100, 4 canales de presentación (`portal`/`email`/`whatsapp`/`otro`) y requisitos configurables (`os_req_planilla`, `os_req_autorizacion`, `os_req_informe`, `os_req_informe_meses`) |
+| Paciente / pacientes | Ficha actual y estado activo/baja | Código interno único asignado por servidor; sede y cobertura existentes; DNI único de 7 a 9 dígitos; sesiones `>= 1` cuando se informa; fecha/motivo al dar de baja con cancelación automática de horarios activos bajo `AgendaLock`; nunca borrar historial |
 | ResolucionArancelaria / resoluciones_arancelarias | Valor por sesión y período | Clave código/año/mes única; dinero decimal exacto |
 | Factura / facturas | Registro FC/NC externo, período e importes | FK a paciente opcional por ETP, sede, cobertura, resolución y reemplazo; identificador tipo/punto/número normalizado único; FC/NC externas, histórico JSON e importes reales; NC total única por FC, exclusión de cartera y auditoría atómica; originales propios privados; reemplazo con NC total previa, comparación/motivo/fecha/actor, versiones y grafo acíclico; ambos sentidos de navegación; sin transferencia de movimientos |
 | Presentacion / presentaciones | Envío y respuesta de auditoría | Pertenece a FC activa; eventos conservados, orden cronológico, estado derivado de última novedad y control de versiones; aprobación no implica cobro |
 | CobroBancario / cobros_bancarios | Transferencia, lote, bruto/retención/neto | Cobertura, actor, token y contexto conservado; bruto = neto + retenciones, fecha/hora UTC con fecha local; fondos no imputados visibles; originales privados; sin edición/eliminación |
 | CobroImputacion / cobro_imputaciones | Asignación de importe a factura | Selección 1:N de FC completas sin pagos previos; importe completo calculado por servidor, cobertura y fondos suficientes; bloqueo/UUID/actor/auditoría; marca FC cobrada. Historia de parciales anteriores consultable, no nuevas asignaciones |
 | ReciboCobro / recibos_cobro | Seguimiento del recibo requerido | Tareas de imputaciones completas, plazo histórico y adjuntos privados. Envío/confirmación manual mediante eventos, sin alterar contabilidad. No equivale a presentación de factura |
-| ReciboEvento / recibos_eventos | Hecho externo de envío/confirmación | Recibo 1:N eventos y usuario 1:N eventos; UUID único, fecha/canal/destino/observación; historial inmutable en modelo y triggers, idempotencia y auditoría atómica |
-| LiquidacionClinica / liquidaciones_clinicas | Cabecera de rendición a sede | Rendición normal con actor FK, UUID único, clínica/entrada históricas; detalles y originales privados; agregados IOMA/particulares reservados |
-| ComisionDetalle / comisiones_detalle | Normal, anticipo o ajuste | Unicidad normal por paciente/período y por factura; comisión individual completa, rendición puede seleccionar subconjunto (6/8). Base neta manual, porcentaje histórico y referencia exacta; final manual completo. FK a imputación y contexto de fuente; anticipos/ajustes pendientes |
+| ReciboEvento / recibos_eventos | Hecho externo de envío, confirmación o reapertura | Recibo 1:N eventos y usuario 1:N eventos; UUID único, fecha/canal/destino/observación; estados `enviado`/`confirmado`/`reabierto`; historial inmutable en modelo y triggers (`rce_no_update`, `rce_no_delete`), idempotencia y auditoría atómica |
+| LiquidacionClinica / liquidaciones_clinicas | Cabecera de rendición a sede | Rendición normal o especial con actor FK, UUID único, clínica/entrada históricas; detalles y originales privados; agregados manuales opcionales `liq_ioma_incluido` y `liq_particulares_incluido` sumados exactamente al total entregado |
+| ComisionDetalle / comisiones_detalle | Normal, anticipo o ajuste | Unicidad normal por paciente/período y por factura mediante columnas generadas; comisión individual completa, rendición por selección (6/8). Base neta manual, porcentaje histórico y referencia exacta; final manual completo. Anticipos (`anticipada > 0`) y ajustes (`ajuste_saldo >= 0`) manuales con motivo obligatorio, sin compensación automática |
 | NotificacionSistema / notificaciones_sistema | Alertas y lectura | Referencia polimórfica por tipo/id; sin FK polimórfica física |
 | AuditoriaLog / auditoria_logs | Trazabilidad de altas y cambios | FK a actor opcional; identidad genérica de entidad; UPDATE/DELETE bloqueados por triggers |
 | Autorizacion / autorizaciones | Respaldo y validación de prestaciones | Paciente 1:N autorizaciones; cobertura y vigencia propias; carga manual/confirmada separada; revisor y fecha al validar; renovación por FK a antecedente; corrección con motivo e historia auditada; originales adjuntos desde documentos del paciente; OCR pendiente |
 | HorarioPaciente / horarios_paciente | Franja semanal recurrente de atención | Paciente, sede y autorización opcional del mismo paciente; día ISO, hora civil, 30/45/60 minutos y vigencia; sin superposición global en ocurrencias compartidas; motivo e historial al editar/cancelar; no representa asistencia |
 | DocumentoPeriodo / documentos_periodo | Archivo e identificación por período | Paciente y autor; autorización opcional del mismo paciente, obligatoria para original anual sin período; otros tipos requieren mes; MediaLibrary privado, hash/contexto, token de carga e historial; originales conservados |
-| PrivateMedia / media | Infraestructura de originales de MediaLibrary | Vínculo polimórfico a documento, factura o cobro validado por servicio; columnas oficiales por excepción aprobada; disco privado y UUID; acceso mediante controlador autenticado |
+| PrivateMedia / media | Infraestructura de originales de MediaLibrary | Vínculo polimórfico a `DocumentoPeriodo`, `Factura`, `CobroBancario`, `ReciboCobro` o `LiquidacionClinica` validado por servicio y controlador; columnas oficiales por excepción aprobada (`CHG-0007`); disco privado y UUID; descarga autenticada con verificación SHA-256 |
 | IaConversacion / ia_conversaciones | Conversación del asistente futuro | Usuario; no autoriza mutaciones automáticas |
 | IaMensaje / ia_mensajes | Mensajes del asistente futuro | FK a conversación; herramienta tipada y confirmación pendientes |
 
@@ -65,3 +65,23 @@ Sin cambios de esquema. `LiquidacionClinica` utiliza `liq_ioma_incluido` y `liq_
 
 ## CHG-0034 — proyección de libro maestro Excel
 Sin entidades ni FK nuevas. Proyecta cinco hojas consolidadas a partir de `Factura` (vigentes ambulatorias y ETP), `CobroBancario`/`CobroImputacion` y `LiquidacionClinica`/`ComisionDetalle`.
+
+## Máquinas de estado y relaciones polimórficas consolidadas (CHG-0044)
+
+### Estados vigentes por entidad
+| Entidad | Columna | Valores reales en esquema | Reglas de transición principales |
+|---|---|---|---|
+| `Paciente` | `pac_estado` | `activo`, `baja` | Pasar a `baja` exige fecha y motivo y cancela automáticamente sus `HorarioPaciente` activos bajo `AgendaLock`. Reactivar conserva historial. |
+| `Autorizacion` | `aut_estado` | `pendiente`, `validada`, `vencida`, `reemplazada` | `pendiente` → `validada` captura snapshot completo de paciente/cobertura/afiliado. Renovación enlaza `aut_renueva_id`. |
+| `HorarioPaciente` | `hor_estado` | `activo`, `cancelado` | Cancelación libera la franja conservando historial y motivo; cierre por fecha reduce vigencia sin borrar. |
+| `Factura` | `fac_tipo` / `fac_estado` | Tipo: `FC`, `NC` · Estado: `emitida`, `presentada`, `observada`, `aprobada`, `cobrada`, `anulada_nc`, `reemplazada` | `FC` avanza por `Presentacion` (`presentada`/`observada`/`aprobada`), pasa a `cobrada` con imputación completa (y vuelve a estado previo si se desimputa), pasa a `anulada_nc` con NC total única, y solo desde `anulada_nc` admite vínculo `reemplazada` (`CHG-0040`). |
+| `Presentacion` | `pre_estado_portal` / `pre_canal` | Estado: `enviada`, `recibida`, `en_auditoria`, `observada`, `aprobada` · Canal: `portal`, `email`, `whatsapp`, `otro` | Eventos append-only; la última novedad por fecha/ID determina el estado visible de la FC. |
+| `ReciboCobro` | `rec_estado` | `sin_solicitud`, `solicitado`, `enviado`, `confirmado` | Se crea en `sin_solicitud` ("Pendiente de envío"). Pasa a `enviado` y luego `confirmado` mediante `ReciboEvento`. Un `confirmado` puede reabrirse a `enviado` (`rce_estado = 'reabierto'`). |
+| `ComisionDetalle` | `com_tipo` | `normal`, `anticipada`, `ajuste_saldo` | Solo `normal` activa unicidad por factura y por paciente/período vía columnas generadas. |
+
+### Relaciones polimórficas y referencias lógicas (sin FK física)
+- **`media` (`model_type`, `model_id`)**: vincula originales privados a `DocumentoPeriodo`, `Factura`, `CobroBancario`, `ReciboCobro` y `LiquidacionClinica`. Cada propietario tiene su servicio de carga y controlador autenticado dedicado.
+- **`auditoria_logs` (`aud_entidad`, `aud_entidad_id`)**: trazabilidad inmutable de todas las entidades de dominio (`UPDATE`/`DELETE` bloqueados por triggers `aud_no_update` y `aud_no_delete`).
+- **`notificaciones_sistema` (`not_referencia_tipo`, `not_referencia_id`)**: reservada para circuito futuro.
+
+Para el detalle completo de columnas, tipos, defaults, índices y FK físicas consultar `BASE_DE_DATOS.md` y `DER.md`.
