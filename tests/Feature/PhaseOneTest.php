@@ -8,6 +8,9 @@ use App\Livewire\Settings;
 use App\Livewire\Setup;
 use App\Models\AuditoriaLog;
 use App\Models\Clinica;
+use App\Models\Factura;
+use App\Models\ObraSocial;
+use App\Models\ResolucionArancelaria;
 use App\Models\Usuario;
 use App\Services\AuditService;
 use Illuminate\Database\QueryException;
@@ -195,5 +198,139 @@ class PhaseOneTest extends TestCase
         $this->actingAs($user);
         Livewire::test(Catalog::class, ['kind' => 'usuarios'])->call('edit', $user->getKey())->set('form.nombre', 'Nombre actualizado')->call('save')->assertHasNoErrors();
         $this->assertSame($hash, $user->fresh()->usu_password);
+    }
+
+    public function test_own_clinic_requires_zero_commission_and_rejects_case_insensitive_duplicates(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(Catalog::class, ['kind' => 'clinicas'])
+            ->call('create')
+            ->set('form.nombre', '  Consultorio Propio QA  ')
+            ->set('form.porcentaje_comision', '25.00')
+            ->set('form.es_propio', true)
+            ->assertSet('form.porcentaje_comision', '0.00')
+            ->set('form.porcentaje_comision', '15.00')
+            ->call('save')
+            ->assertHasErrors('form.porcentaje_comision')
+            ->set('form.porcentaje_comision', '0.00')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('clinicas', [
+            'cli_nombre' => 'Consultorio Propio QA',
+            'cli_es_propio' => true,
+            'cli_porcentaje_comision' => '0.00',
+        ]);
+
+        Livewire::test(Catalog::class, ['kind' => 'clinicas'])
+            ->call('create')
+            ->set('form.nombre', '  consultorio propio qa ')
+            ->set('form.porcentaje_comision', '0.00')
+            ->call('save')
+            ->assertHasErrors('form.nombre');
+    }
+
+    public function test_resolution_preloads_period_orders_chronologically_and_warns_when_referenced_by_invoices(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin);
+        $now = now(config('consultorio.timezone'));
+
+        Livewire::test(Catalog::class, ['kind' => 'resoluciones'])
+            ->call('create')
+            ->assertSet('form.anio', (string) $now->year)
+            ->assertSet('form.mes', (string) $now->month)
+            ->set('form.codigo', ' RES-2026-06 ')
+            ->set('form.anio', '2026')
+            ->set('form.mes', '6')
+            ->set('form.valor_sesion', '25000.00')
+            ->set('form.vigente_desde', '2026-06-01')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Livewire::test(Catalog::class, ['kind' => 'resoluciones'])
+            ->call('create')
+            ->set('form.codigo', 'res-2026-06')
+            ->set('form.anio', '2026')
+            ->set('form.mes', '6')
+            ->set('form.valor_sesion', '26000.00')
+            ->set('form.vigente_desde', '2026-06-01')
+            ->call('save')
+            ->assertHasErrors('form.codigo');
+
+        Livewire::test(Catalog::class, ['kind' => 'resoluciones'])
+            ->call('create')
+            ->set('form.codigo', 'RES-2025-11')
+            ->set('form.anio', '2025')
+            ->set('form.mes', '11')
+            ->set('form.valor_sesion', '20000.00')
+            ->set('form.vigente_desde', '2025-11-01')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $res2026 = ResolucionArancelaria::where('res_codigo', 'RES-2026-06')->firstOrFail();
+
+        Livewire::test(Catalog::class, ['kind' => 'resoluciones'])
+            ->assertSeeInOrder(['RES-2026-06', 'RES-2025-11']);
+
+        $clinic = Clinica::create(['cli_nombre' => 'Sede Res QA', 'cli_porcentaje_comision' => '0.00', 'cli_es_propio' => true]);
+        $coverage = ObraSocial::create(['os_nombre' => 'OS Res QA', 'os_porcentaje_facturacion' => '100.00', 'os_requiere_recibo' => false]);
+        $invoice = Factura::create([
+            'fac_cli_id' => $clinic->cli_id,
+            'fac_os_id' => $coverage->os_id,
+            'fac_res_id' => $res2026->res_id,
+            'fac_usu_id' => $admin->usu_id,
+            'fac_tipo' => 'FC',
+            'fac_punto_venta' => '00001',
+            'fac_numero' => '00000777',
+            'fac_fecha_emision' => '2026-06-15',
+            'fac_periodo' => '2026-06',
+            'fac_sesiones' => 4,
+            'fac_valor_unitario' => '25000.00',
+            'fac_porcentaje_aplicado' => '100.00',
+            'fac_importe_bruto' => '100000.00',
+            'fac_descripcion' => 'ETP Institucional QA',
+            'fac_estado' => 'emitida',
+            'fac_es_institucional' => true,
+            'fac_contexto' => ['resolucion_valor_sesion' => '25000.00'],
+        ]);
+
+        Livewire::test(Catalog::class, ['kind' => 'resoluciones'])
+            ->call('edit', $res2026->res_id)
+            ->assertSet('referencedInvoicesCount', 1)
+            ->assertSee('Resolución referenciada por 1 factura')
+            ->set('form.valor_sesion', '28000.00')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('28000.00', $res2026->fresh()->res_valor_sesion);
+        $this->assertSame('100000.00', $invoice->fresh()->fac_importe_bruto);
+        $this->assertSame('25000.00', $invoice->fresh()->fac_contexto['resolucion_valor_sesion']);
+    }
+
+    public function test_users_catalog_searches_by_email_displays_readable_role_and_clears_filters(): void
+    {
+        $admin = $this->admin();
+        $pro = Usuario::create([
+            'usu_nombre' => 'Fonoaudióloga QA',
+            'usu_email' => 'fono.busqueda@example.test',
+            'usu_password' => 'ClaveSegura12345',
+            'usu_rol' => 'profesional',
+            'usu_activo' => true,
+        ]);
+        $this->actingAs($admin);
+
+        Livewire::test(Catalog::class, ['kind' => 'usuarios'])
+            ->assertSee('Administrador')
+            ->assertSee('Profesional')
+            ->set('search', 'fono.busqueda@example.test')
+            ->assertSee($pro->usu_nombre)
+            ->assertDontSee($admin->usu_nombre)
+            ->set('search', 'sin-coincidencia-xyz')
+            ->assertSee('Limpiar filtros')
+            ->call('clearFilters')
+            ->assertSet('search', '')
+            ->assertSee($admin->usu_nombre);
     }
 }

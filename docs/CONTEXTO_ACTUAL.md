@@ -3,6 +3,16 @@
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
 
+## Última entrega funcional — CHG-0045
+Auditoría CRUD **Catálogos** (Clínicas y sedes, Resoluciones arancelarias, Usuarios y accesos) y alineación visual/estructural de `catalog.blade.php` con `ESTANDARES_FRONTEND_Y_CRUD.md`:
+- **Clínicas y sedes (`Catalog`, `CatalogService`)**: si se marca `Consultorio propio` (`cli_es_propio`), la UI ajusta automáticamente `porcentaje_comision = '0.00'` y el servidor bloquea cualquier comisión `> 0` (`BigDecimal`). Unicidad case-insensitive + `trim()` en nombres.
+- **Resoluciones arancelarias (`ResolucionArancelaria`, `Catalog`, `CatalogService`)**: relación `facturas()`, precarga de año/mes actuales en `create()`, orden cronológico (`res_anio DESC, res_mes DESC, res_id DESC`), unicidad case-insensitive de código+período, y aviso `.notice.info` al editar una resolución ya referenciada por facturas aclarando que el histórico no se recalcula.
+- **Usuarios y consistencia CRUD (`Catalog`, `catalog.blade.php`)**: búsqueda por nombre o correo (`usu_email`), etiquetas legibles para campos `select` en la tabla (`Administrador`/`Profesional`, canales), rótulo contextual de contraseña al crear (`mínimo 12 caracteres`), `wire:key` en filas, `type="button"` en cierre de modal, `wire:target="save"` y botón `Limpiar filtros` en estado vacío.
+
+Verificación final: Pint, `npm run build` (`61` módulos) y `view:cache`/`view:clear` aprobados. Suites secuenciales completas: SQLite **261 pruebas / 2.398 aserciones (`01:40,246`)** y MySQL real `gestion_fono_validation` **261 / 2.398 (`01:57,451`)**. Límite real: el recorrido automatizado en Chrome (`8090`) quedó bloqueado porque Chrome no tenía depuración remota activa (`DevToolsActivePort` ausente); QA `8090` detenido. Sin cambios de esquema ni migraciones. Ver `cambios/CHG-0045.md`.
+
+Pendientes vigentes: recorrido visual en navegador de `CHG-0045` (al habilitar Chrome o revisar en `8088`); continuar auditoría CRUD por CRUD (Agenda / Cobros / Recibos / Comisiones); rediseño global de tipografía y estética moderna tras cerrar validaciones; retirar precarga temporal `CHG-0033` antes de entrega final; definir las 3 sedes vacías iniciales (`Senderos`, `CITBE`, `Meraki`) y completar DNI pendientes; y respaldo/restauración + preparación de despliegue en Hostinger.
+
 ## Última entrega documental — CHG-0044
 Consolidación integral de documentación estructural y estándares profesionales del sistema (sin cambios de código ejecutable ni esquema):
 - **Verificación en vivo de esquema**: ejecutado `tools/generate-context.php` contra MySQL 8.4.13 (`22` tablas documentadas en `BASE_DE_DATOS.md`, `DER.md` y `DER.mmd`, sin drift).

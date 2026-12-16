@@ -20,4 +20,9 @@ class ResolucionArancelaria extends Model
     {
         return ['res_valor_sesion' => 'decimal:2', 'res_vigente_desde' => 'date'];
     }
+
+    public function facturas()
+    {
+        return $this->hasMany(Factura::class, 'fac_res_id', $this->getKeyName());
+    }
 }

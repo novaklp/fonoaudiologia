@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Usuario;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -30,25 +31,38 @@ class CatalogService
                     continue;
                 }
 
-                $values[$d['prefix'].'_'.$key] = $data[$key] === '' ? null : $data[$key];
+                $value = $data[$key];
+                if (is_string($value) && in_array($key, ['nombre', 'codigo', 'email'], true)) {
+                    $value = trim($value);
+                }
+
+                $values[$d['prefix'].'_'.$key] = $value === '' ? null : $value;
             }
 
             if ($kind === 'usuarios') {
+                $normalizedEmail = mb_strtolower(trim((string) $data['email']));
                 $admins = Usuario::where('usu_rol', 'admin')->where('usu_activo', true)->lockForUpdate()->get();
                 if ($id && $admins->contains('usu_id', $id) && $admins->count() === 1 && ($data['rol'] !== 'admin' || ! $data['activo'])) {
                     throw ValidationException::withMessages(['form.rol' => 'Debe existir al menos un administrador activo.']);
                 }
 
-                if (Usuario::where('usu_email', mb_strtolower($data['email']))->when($id, fn ($q) => $q->where('usu_id', '!=', $id))->exists()) {
+                if (Usuario::where('usu_email', $normalizedEmail)->when($id, fn ($q) => $q->where('usu_id', '!=', $id))->exists()) {
                     throw ValidationException::withMessages(['form.email' => 'Este correo ya está registrado.']);
                 }
 
-                $values['usu_email'] = mb_strtolower($values['usu_email']);
+                $values['usu_email'] = $normalizedEmail;
             }
 
-            if (in_array($kind, ['clinicas', 'obras-sociales'])) {
-                if ($class::where($d['prefix'].'_nombre', $data['nombre'])->when($id, fn ($q) => $q->whereKeyNot($id))->exists()) {
+            if (in_array($kind, ['clinicas', 'obras-sociales'], true)) {
+                $normalizedName = mb_strtolower(trim((string) $data['nombre']));
+                if ($class::whereRaw('LOWER('.$d['prefix'].'_nombre) = ?', [$normalizedName])->when($id, fn ($q) => $q->whereKeyNot($id))->exists()) {
                     throw ValidationException::withMessages(['form.nombre' => 'Este nombre ya está registrado.']);
+                }
+            }
+
+            if ($kind === 'clinicas' && ! empty($data['es_propio'])) {
+                if (BigDecimal::of((string) $data['porcentaje_comision'])->isGreaterThan(0)) {
+                    throw ValidationException::withMessages(['form.porcentaje_comision' => 'Cuando la sede es Consultorio propio, la comisión debe ser 0 %.']);
                 }
             }
 
@@ -65,8 +79,11 @@ class CatalogService
                 }
             }
 
-            if ($kind === 'resoluciones' && $class::where('res_codigo', $data['codigo'])->where('res_anio', $data['anio'])->where('res_mes', $data['mes'])->when($id, fn ($q) => $q->whereKeyNot($id))->exists()) {
-                throw ValidationException::withMessages(['form.codigo' => 'Ya existe esta resolución para el período indicado.']);
+            if ($kind === 'resoluciones') {
+                $normalizedCode = mb_strtolower(trim((string) $data['codigo']));
+                if ($class::whereRaw('LOWER(res_codigo) = ?', [$normalizedCode])->where('res_anio', $data['anio'])->where('res_mes', $data['mes'])->when($id, fn ($q) => $q->whereKeyNot($id))->exists()) {
+                    throw ValidationException::withMessages(['form.codigo' => 'Ya existe esta resolución para el período indicado.']);
+                }
             }
 
             $row->fill($values);
