@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 15/12/2026 19:59 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 17/12/2026 10:11 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -612,6 +612,38 @@ Relaciones físicas:
 - hor_aut_id → autorizaciones(aut_id); ON DELETE restrict; ON UPDATE no action.
 - hor_cli_id → clinicas(cli_id); ON DELETE restrict; ON UPDATE no action.
 - hor_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
+
+## agenda_eventos
+
+| Columna | Tipo | Nulo | Default | Generada |
+|---|---|---|---|---|
+| age_id | bigint unsigned | No | — | No |
+| age_fecha | date | No | — | No |
+| age_hor_id | bigint unsigned | Sí | — | No |
+| age_pac_id | bigint unsigned | Sí | — | No |
+| age_cli_id | bigint unsigned | Sí | — | No |
+| age_tipo | enum('asistencia_confirmada','no_asiste','turno_puntual','descanso','nota') | No | — | No |
+| age_inicio | time | Sí | — | No |
+| age_fin | time | Sí | — | No |
+| age_duracion | smallint unsigned | Sí | — | No |
+| age_nota | text | Sí | — | No |
+| age_created_at | timestamp | Sí | — | No |
+| age_updated_at | timestamp | Sí | — | No |
+
+Índices:
+
+- agenda_eventos_age_cli_id_foreign (age_cli_id)
+- agenda_eventos_age_hor_id_foreign (age_hor_id)
+- agenda_eventos_age_pac_id_foreign (age_pac_id)
+- agenda_eventos_fecha_hor_index (age_fecha, age_hor_id)
+- agenda_eventos_fecha_index (age_fecha)
+- primary (age_id) — PRIMARY
+
+Relaciones físicas:
+
+- age_cli_id → clinicas(cli_id); ON DELETE restrict; ON UPDATE no action.
+- age_hor_id → horarios_paciente(hor_id); ON DELETE restrict; ON UPDATE no action.
+- age_pac_id → pacientes(pac_id); ON DELETE restrict; ON UPDATE no action.
 
 ## media
 

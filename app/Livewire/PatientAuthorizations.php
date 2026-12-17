@@ -101,7 +101,7 @@ class PatientAuthorizations extends Component
     {
         $patient = Paciente::findOrFail($this->patientId);
         $manual = $row?->aut_datos_cargados ?? $row?->aut_datos_confirmados ?? [];
-        $this->form = ['number' => $row && ! $renewal ? ($row->aut_numero ?? '') : '', 'coverage_id' => (string) ($renewal || ! $row ? $patient->pac_os_id : $row->aut_os_id), 'from' => $row && ! $renewal ? ($row->aut_vigente_desde?->format('Y-m-d') ?? '') : '', 'to' => $row && ! $renewal ? ($row->aut_vigente_hasta?->format('Y-m-d') ?? '') : '', 'service' => $manual['prestacion'] ?? '', 'sessions' => $manual['sesiones'] ?? '', 'unit' => $manual['unidad'] ?? '', 'conditions' => $manual['condiciones'] ?? '', 'affiliate' => $renewal || ! $row ? ($patient->pac_numero_afiliado ?? '') : ($manual['numero_afiliado'] ?? ''), 'confirm' => false, 'reason' => ''];
+        $this->form = ['number' => $row && ! $renewal ? ($row->aut_numero ?? '') : '', 'coverage_id' => (string) ($renewal || ! $row ? $patient->pac_os_id : $row->aut_os_id), 'from' => $row && ! $renewal ? ($row->aut_vigente_desde?->format('Y-m-d') ?? '') : '', 'to' => $row && ! $renewal ? ($row->aut_vigente_hasta?->format('Y-m-d') ?? '') : '', 'service' => $manual['prestacion'] ?? '', 'sessions' => $manual['sesiones'] ?? '', 'unit' => $manual['unidad'] ?? '', 'conditions' => $manual['condiciones'] ?? '', 'schedule_note' => $manual['horario_declarado'] ?? '', 'affiliate' => $renewal || ! $row ? ($patient->pac_numero_afiliado ?? '') : ($manual['numero_afiliado'] ?? ''), 'confirm' => false, 'reason' => ''];
         $this->reset('authUpload');
         $this->verification = null;
         $this->authUploadToken = (string) Str::uuid();
@@ -241,7 +241,10 @@ class PatientAuthorizations extends Component
         }
         $current = $this->showDetails && $this->selected ? $this->scoped($this->selected)->load(['os', 'renueva', 'renovaciones', 'validada_por']) : null;
         $history = $current ? AuditoriaLog::with('usu')->where('aud_entidad', 'autorizaciones')->where('aud_entidad_id', $current->aut_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null;
+        $scheduleWarnings = $this->showForm
+            ? AuthorizationService::scheduleOverlapWarnings($this->patientId, $this->form['schedule_note'] ?? null, $this->form['from'] ?? null ?: null, $this->form['to'] ?? null ?: null)
+            : [];
 
-        return view('livewire.patient-authorizations', ['patient' => $patient, 'rows' => $query->orderByDesc('aut_vigente_desde')->orderByDesc('aut_id')->paginate(10), 'current' => $current, 'history' => $history, 'presenter' => app(HistoryPresenter::class), 'coverages' => ObraSocial::orderBy('os_nombre')->get()])->layout('components.layouts.app');
+        return view('livewire.patient-authorizations', ['patient' => $patient, 'rows' => $query->orderByDesc('aut_vigente_desde')->orderByDesc('aut_id')->paginate(10), 'current' => $current, 'history' => $history, 'presenter' => app(HistoryPresenter::class), 'coverages' => ObraSocial::orderBy('os_nombre')->get(), 'scheduleWarnings' => $scheduleWarnings])->layout('components.layouts.app');
     }
 }

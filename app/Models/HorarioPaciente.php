@@ -35,4 +35,9 @@ class HorarioPaciente extends Model
     {
         return $this->belongsTo(Autorizacion::class, 'hor_aut_id', 'aut_id');
     }
+
+    public function eventos()
+    {
+        return $this->hasMany(AgendaEvento::class, 'age_hor_id', 'hor_id');
+    }
 }

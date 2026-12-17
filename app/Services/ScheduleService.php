@@ -96,6 +96,9 @@ class ScheduleService
                 throw ValidationException::withMessages(['authorization_id' => 'La autorización no pertenece a este paciente.']);
             }
             if ($data['status'] === 'activo') {
+                if ($patient->pac_estado !== 'activo') {
+                    throw ValidationException::withMessages(['status' => 'No se puede programar o reactivar una franja para un paciente dado de baja.']);
+                }
                 if ($authorization) {
                     if ($authorization->aut_estado !== 'validada' || ! $authorization->aut_vigente_desde || ! $authorization->aut_vigente_hasta || $data['from'] < $authorization->aut_vigente_desde->toDateString() || $data['to'] > $authorization->aut_vigente_hasta->toDateString()) {
                         throw ValidationException::withMessages(['authorization_id' => 'La autorización debe estar validada y cubrir toda la vigencia del horario.']);

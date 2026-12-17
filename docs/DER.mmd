@@ -169,6 +169,16 @@ erDiagram
     autorizaciones |o--o{ horarios_paciente : "hor_aut_id"
     clinicas ||--o{ horarios_paciente : "hor_cli_id"
     pacientes ||--o{ horarios_paciente : "hor_pac_id"
+    agenda_eventos {
+        bigint age_id PK
+        bigint age_hor_id FK
+        bigint age_pac_id FK
+        bigint age_cli_id FK
+        enum age_tipo
+    }
+    clinicas |o--o{ agenda_eventos : "age_cli_id"
+    horarios_paciente |o--o{ agenda_eventos : "age_hor_id"
+    pacientes |o--o{ agenda_eventos : "age_pac_id"
     media {
         bigint id PK
     }

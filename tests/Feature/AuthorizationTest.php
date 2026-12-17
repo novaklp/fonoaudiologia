@@ -248,4 +248,43 @@ class AuthorizationTest extends TestCase
         Livewire::test(PatientDirectory::class)->call('show', $patient->pac_id)->assertSee('Historial de cambios')->assertSee('Autorizaciones');
         $this->get('/pacientes')->assertSeeHtml('<option value="activo">Activos</option>');
     }
+
+    public function test_authorization_declared_schedule_warns_descriptively_without_blocking_save(): void
+    {
+        [, $patient, $coverage, $data] = $this->fixture();
+        $other = Paciente::create([
+            'pac_codigo' => 'QA-AUT-2',
+            'pac_nombre_completo' => 'Paciente Dos Aut',
+            'pac_dni' => '70000002',
+            'pac_cli_id' => $patient->pac_cli_id,
+            'pac_os_id' => $coverage->os_id,
+            'pac_estado' => 'activo',
+        ]);
+
+        $this->create($patient, array_merge($data, [
+            'schedule_note' => 'Lunes 10:45-11:30, Jueves 11:00-12:00',
+        ]));
+
+        $warnings = AuthorizationService::scheduleOverlapWarnings(
+            $other->pac_id,
+            'Lunes 11:00-11:45',
+            '2026-01-01',
+            '2026-12-31'
+        );
+        $this->assertNotEmpty($warnings);
+        $this->assertStringContainsString('No bloquea el guardado', $warnings[0]);
+
+        $savedOther = $this->create($other, array_merge($data, [
+            'number' => 'AUT-SOLAPA-2',
+            'schedule_note' => 'Lunes 11:00-11:45',
+        ]));
+        $this->assertSame('Lunes 11:00-11:45', $savedOther->aut_datos_confirmados['horario_declarado']);
+
+        Livewire::test(PatientAuthorizations::class, ['patientId' => $other->pac_id])
+            ->call('create')
+            ->set('form.schedule_note', 'Lunes 11:00-11:45')
+            ->set('form.from', '2026-01-01')
+            ->set('form.to', '2026-12-31')
+            ->assertSee('Aviso descriptivo de horarios en autorizaciones');
+    }
 }

@@ -1,7 +1,7 @@
 @props(['name'])
 @php
     // Only repository-owned SVGs from the reviewed library may be rendered.
-    $icons = ['layout-dashboard','users','receipt-text','calendar-days','heart-pulse','list-filter','user-round-cog','settings-2','panel-left-close','menu','log-out','search','plus','x','arrow-up-right','file-text','shield-check'];
+    $icons = ['layout-dashboard','users','receipt-text','calendar-days','heart-pulse','list-filter','user-round-cog','settings-2','panel-left-close','menu','log-out','search','plus','x','arrow-up-right','file-text','shield-check','sun','moon','ellipsis'];
     abort_unless(in_array($name, $icons, true), 500);
     $svg = file_get_contents(resource_path('icons/lucide/'.$name.'.svg'));
     $content = substr($svg, strpos($svg, '>') + 1);

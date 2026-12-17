@@ -1,9 +1,41 @@
-# Contexto actual — 15/12/2026
+# Contexto actual — 17/12/2026
 
 ## Acceso temporal de desarrollo — CHG-0033 (Retirar al finalizar el sistema)
 Por solicitud del usuario, `/ingresar` precarga temporalmente un usuario y contraseña locales de desarrollo (`dev.admin@fonoaudiologia.local`, variables `DEV_LOGIN_EMAIL` y `DEV_LOGIN_PASSWORD` exclusivamente en `.env` fuera de Git) únicamente cuando `app()->isLocal() && ! app()->runningUnitTests()`. Sin contraseñas en Git ni documentación; la cuenta principal no fue alterada. Ver `cambios/CHG-0033.md`. **Recordatorio obligatorio: retirar esta precarga y desactivar el usuario temporal al finalizar el sistema.**
 
-## Última entrega funcional — CHG-0045
+## Última entrega funcional — CHG-0048
+Rediseño Visual Global fusionando **Opción 3 (Salvia & Marfil)** en Modo Claro y **Opción 2 (Obsidian SaaS)** en Modo Oscuro, con tipografía local moderna y acciones de tabla rediseñadas:
+- **Tipografía local (`@fontsource/outfit` + `@fontsource/dm-sans`, sin CDNs)**: `Outfit` en encabezados/marca/métricas y `DM Sans` con `tabular-nums` en tablas y formularios.
+- **Modo Claro / Oscuro sin FOUC (`theme-toggle.js`, `app.blade.php`, `guest.blade.php`, `app.css`)**: `<meta name="color-scheme" content="light dark">` + micro-script inline inmediato + variables `light-dark(...)` cubriendo todo el sistema (sidebar, topbar, tarjetas, tablas, modales, formularios, login y FullCalendar) y botón visible en la topbar y menú móvil.
+- **Modernización de tablas y vista Pacientes (`patient-directory.blade.php`, `app.css`, íconos Lucide `sun`/`moon`/`ellipsis`)**: barra de flujo del ciclo comercial, avatares circulares con iniciales, pills de sede, botones compactos con ícono (`Autorizaciones`, `Facturas`) + menú desplegable `⋯` accesible (`Documentos`, `Horarios`, `Ver ficha`, `Editar`), y `.row-actions` estilizados como botones en el resto de los módulos.
+
+Verificación final: `npm run build` (`85` módulos, `3,24 s`) y `view:cache`/`view:clear` aprobados. Suites secuenciales completas: SQLite **267 pruebas / 2.466 aserciones (`97,89 s`)** y MySQL real `gestion_fono_validation` **267 / 2.466 (`00:54,358`)**. Sin cambios de esquema (`23` tablas). Ver `cambios/CHG-0048.md`.
+
+Pendientes vigentes: recorrido visual en `http://127.0.0.1:8088/pacientes` y `/agenda` (Claro y Oscuro); continuar auditoría CRUD por CRUD (Cobros / Recibos / Comisiones); lectura opcional de autorizaciones/cronogramas con `GEMINI_API_KEY`; retirar precarga temporal `CHG-0033` antes de entrega final; completar los 8 DNI faltantes y sede de *Romero Cortez Gael Milan*; y respaldo/restauración + preparación de despliegue en Hostinger.
+
+## Entrega funcional anterior — CHG-0047
+Rediseño UX/UI profesional de **Agenda** con cronograma horario interactivo (**FullCalendar 6** compilado localmente en Vite, sin CDNs) + **Modern Web Guidance**:
+- **Cronograma interactivo (`resources/js/agenda-calendar.js`, `schedule-directory.blade.php`, `app.css`)**: grilla horaria `07:30–21:00` por tramos de 15 min con bloques proporcionales, línea roja de hora actual (`nowIndicator`), vistas **Día / Semana / Mes / Lista**, cambio automático a `listWeek` en móvil (`< 768px`), `@container agenda-shell`, targets `>= 44px` en pantallas táctiles, `role="toolbar"` accesible y feedback en clipboard para **Copiar WhatsApp**.
+- **Feed JSON y acciones rápidas en 1 clic (`AgendaFeedController`, `/agenda/eventos`, `AgendaEventService::calendarEvents`, `ScheduleDirectory`)**:
+  - Clic en cualquier turno abre panel rápido (*✓ Asistencia confirmada*, *✕ No asiste hoy*, *Nota / editar novedad*, *Editar franja*, *Ver historial*).
+  - Clic en cualquier hueco vacío del cronograma permite elegir en 1 clic *Franja semanal recurrente*, *Turno puntual* o *Descanso* con esa fecha y hora precargadas.
+
+Verificación final: Pint (`passed`), `npm run build` (`77` módulos, `11,67 s`) y `view:cache`/`view:clear` aprobados. Suites secuenciales completas: SQLite **267 pruebas / 2.466 aserciones (`89,18 s`)** y MySQL real `gestion_fono_validation` **267 / 2.466 (`02:06,525`)**. Sin cambios de esquema (`23` tablas). Ver `cambios/CHG-0047.md`.
+
+Pendientes vigentes: recorrido visual en `http://127.0.0.1:8088/agenda`; continuar auditoría CRUD por CRUD (Cobros / Recibos / Comisiones); rediseño global de tipografía y estética moderna en el resto de módulos tras cerrar validaciones; lectura opcional de cronogramas por imagen (requiere `GEMINI_API_KEY`); retirar precarga temporal `CHG-0033` antes de entrega final; completar los 8 DNI faltantes y sede de *Romero Cortez Gael Milan*; y respaldo/restauración + preparación de despliegue en Hostinger.
+
+## Entrega funcional anterior — CHG-0046
+Auditoría CRUD **Agenda / Horarios** y agenda operativa profesional (Diaria / Semanal / Mensual, novedades puntuales, PDF/WhatsApp) más horario descriptivo en **Autorizaciones**:
+- **Bloqueos y precarga en franjas (`ScheduleService`, `ScheduleDirectory`, `schedule-directory.blade.php`)**: bloqueado crear o reactivar franjas activas para pacientes en `baja`; alta desde `/agenda` lista solo pacientes activos y precarga su sede (`pac_cli_id`); selector de autorización muestra únicamente autorizaciones validadas; corregida autorización de `useAuthorizationDates()` al editar y `type="button"` en botones no-submit.
+- **Vistas Diaria / Semanal / Mensual, paleta profesional y novedades puntuales (`2026_12_17_000001_create_agenda_events_table`, `AgendaEvento`, `AgendaEventService`)**: tabla `agenda_eventos` (FK restrict a `horarios_paciente`, `pacientes`, `clinicas`) para `asistencia_confirmada`, `no_asiste` (libera el hueco solo ese día para un `turno_puntual`), `turno_puntual` (con bloqueo estricto de superposición), `descanso` y `nota`. Estados visuales en `app.css`: *OS autorizada*, *Esperando autorización*, *Asistencia confirmada*, *No asiste*, *Turno puntual* y *Descanso*. Estas marcas son exclusivamente operativas/visuales y nunca alteran facturación ni planillas.
+- **Exportación PDF y WhatsApp (`AgendaPdfController`, `/agenda/pdf`, `pdf/agenda.blade.php`)**: descarga PDF A4 diario/semanal autorizada para admin y profesional (`private, no-store, nosniff`) y botón `Copiar WhatsApp` en la cabecera.
+- **Autorizaciones (`AuthorizationService`, `PatientAuthorizations`, `patient-authorizations.blade.php`)**: campo opcional `Días y horarios declarados en la autorización` guardado en `aut_datos_cargados`/`aut_datos_confirmados` con **aviso descriptivo no bloqueante** si coincide con otra autorización activa.
+
+Verificación final: migración aplicada en `gestion_fono`, `tools/generate-context.php` (`23` tablas en `BASE_DE_DATOS.md`/`DER.md`), Pint (`passed`), `npm run build` (`61` módulos) y `view:cache`/`view:clear` aprobados. Suites secuenciales completas: SQLite **266 pruebas / 2.442 aserciones (`62,95 s`)** y MySQL real `gestion_fono_validation` **266 / 2.442 (`43,912 s`)**. Límite real: verificación visual en navegador pendiente para `CHG-0045`/`CHG-0046`. Ver `cambios/CHG-0046.md`.
+
+Pendientes vigentes: continuar auditoría CRUD por CRUD (Cobros / Recibos / Comisiones); rediseño global de tipografía y estética moderna tras cerrar validaciones; lectura opcional de cronogramas por imagen (requiere `GEMINI_API_KEY`); retirar precarga temporal `CHG-0033` antes de entrega final; completar los 8 DNI faltantes y sede de *Romero Cortez Gael Milan*; y respaldo/restauración + preparación de despliegue en Hostinger.
+
+## Entrega funcional anterior — CHG-0045
 Auditoría CRUD **Catálogos** (Clínicas y sedes, Resoluciones arancelarias, Usuarios y accesos) y alineación visual/estructural de `catalog.blade.php` con `ESTANDARES_FRONTEND_Y_CRUD.md`:
 - **Clínicas y sedes (`Catalog`, `CatalogService`)**: si se marca `Consultorio propio` (`cli_es_propio`), la UI ajusta automáticamente `porcentaje_comision = '0.00'` y el servidor bloquea cualquier comisión `> 0` (`BigDecimal`). Unicidad case-insensitive + `trim()` en nombres.
 - **Resoluciones arancelarias (`ResolucionArancelaria`, `Catalog`, `CatalogService`)**: relación `facturas()`, precarga de año/mes actuales en `create()`, orden cronológico (`res_anio DESC, res_mes DESC, res_id DESC`), unicidad case-insensitive de código+período, y aviso `.notice.info` al editar una resolución ya referenciada por facturas aclarando que el histórico no se recalcula.

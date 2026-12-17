@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AgendaFeedController;
+use App\Http\Controllers\AgendaPdfController;
 use App\Http\Controllers\CollectionFileController;
 use App\Http\Controllers\CollectionReportPdfController;
 use App\Http\Controllers\CommissionFileController;
@@ -47,6 +49,8 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::get('/cartera', Livewire\PortfolioDirectory::class)->name('portfolio');
     Route::get('/alertas', Livewire\CollectionAlerts::class)->name('collection-alerts');
     Route::get('/facturas', Livewire\InvoiceDirectory::class)->name('invoices');
+    Route::get('/agenda/eventos', AgendaFeedController::class)->name('agenda-events');
+    Route::get('/agenda/pdf', AgendaPdfController::class)->name('agenda-pdf');
     Route::get('/agenda', Livewire\ScheduleDirectory::class)->name('agenda');
     Route::get('/pacientes/{patientId}/horarios', Livewire\ScheduleDirectory::class)->whereNumber('patientId')->name('patient-schedules');
     Route::get('/pacientes', Livewire\PatientDirectory::class)->name('patients');
