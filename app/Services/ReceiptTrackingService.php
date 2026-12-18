@@ -33,10 +33,15 @@ class ReceiptTrackingService
         $input = array_map(fn ($value) => is_string($value) ? trim($value) : $value, $input);
         $data = Validator::make($input + ['token' => $token], [
             'state' => 'required|in:enviado,confirmado', 'date' => 'required|date_format:Y-m-d\TH:i',
-            'channel' => 'required|in:portal,email', 'destination' => 'required|string|max:255',
+            'channel' => 'required|in:portal,email,presencial_postal', 'destination' => 'required|string|max:255',
             'notes' => 'nullable|string|max:5000', 'token' => 'required|uuid',
         ], [], ['state' => 'situación del recibo', 'date' => 'fecha y hora', 'channel' => 'canal', 'destination' => 'destino', 'notes' => 'observaciones'])->validate();
-        Validator::make($data, ['destination' => $data['channel'] === 'email' ? 'email|max:255' : 'url:http,https|max:255'], [], ['destination' => 'destino'])->validate();
+        $destinationRule = match ($data['channel']) {
+            'email' => 'email|max:255',
+            'portal' => 'url:http,https|max:255',
+            default => 'string|max:255',
+        };
+        Validator::make($data, ['destination' => $destinationRule], [], ['destination' => 'destino'])->validate();
         $at = CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $data['date'], config('consultorio.timezone'))->utc();
         if ($at->isFuture()) {
             throw ValidationException::withMessages(['date' => 'Registrá una fecha real que no sea futura.']);

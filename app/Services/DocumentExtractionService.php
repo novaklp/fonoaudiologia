@@ -599,11 +599,24 @@ class DocumentExtractionService
             return [[], null];
         }
 
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $model = (string) config('services.gemini.model', 'gemini-3-flash-preview');
         $endpoint = rtrim((string) config('services.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $bytes = file_get_contents($file->getRealPath());
         if ($bytes === false) {
             return [[], 'No se pudo leer el archivo para enviarlo a verificación.'];
+        }
+
+        $guard = app(GeminiGuardService::class);
+        $cacheScope = 'doc:'.substr(hash('sha256', $prompt), 0, 12);
+        $sha256 = hash('sha256', $bytes);
+        $cached = $guard->getCached($cacheScope, $sha256);
+        if ($cached !== null) {
+            return [$cached, null];
+        }
+
+        $quotaError = $guard->consumeQuota();
+        if ($quotaError !== null) {
+            return [[], $quotaError];
         }
 
         try {
@@ -620,6 +633,7 @@ class DocumentExtractionService
                     'generationConfig' => [
                         'response_mime_type' => 'application/json',
                         'temperature' => 0,
+                        'maxOutputTokens' => 4096,
                     ],
                 ]);
         } catch (ConnectionException) {
@@ -654,7 +668,10 @@ class DocumentExtractionService
             return [[], 'Gemini API respondió en un formato no interpretable para este archivo. Completá los datos manualmente.'];
         }
 
-        return [$this->sanitizeGeminiPayload($decoded), null];
+        $sanitized = $this->sanitizeGeminiPayload($decoded);
+        $guard->putCached($cacheScope, $sha256, $sanitized);
+
+        return [$sanitized, null];
     }
 
     private function sanitizeGeminiPayload(array $raw): array

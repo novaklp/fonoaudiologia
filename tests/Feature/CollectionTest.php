@@ -462,4 +462,38 @@ class CollectionTest extends TestCase
         $this->rejected(fn () => app(CollectionService::class)->deallocate($bankCom->cob_id, $impCom->imp_id, 'Intento con comisión ya rendida', true, CollectionService::allocationVersion($bankCom->fresh(), $impCom, $fCom->fresh(), null)));
         $this->assertSame('cobrada', $fCom->fresh()->fac_estado);
     }
+
+    public function test_collection_form_calculates_exact_net_stores_issuer_and_filters_by_month(): void
+    {
+        [, $os] = $this->fixture();
+
+        Livewire::test(CollectionDirectory::class)
+            ->call('create')
+            ->assertSet('form.withheld', '0.00')
+            ->set('form.coverage_id', (string) $os->os_id)
+            ->set('form.bank', 'Banco Provincia / BIP')
+            ->set('form.accredited_at', '2026-01-20T10:15')
+            ->set('form.op', 'OP.7038495')
+            ->set('form.reference', '482816')
+            ->set('form.issuer', 'O.S.P.E.S.G.Y P.E.')
+            ->set('form.gross', '1000.00')
+            ->assertSet('form.net', '1000.00')
+            ->set('form.withheld', '50.25')
+            ->assertSet('form.net', '949.75')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $saved = CobroBancario::where('cob_op_numero', 'OP.7038495')->firstOrFail();
+        $this->assertSame('O.S.P.E.S.G.Y P.E.', $saved->cob_contexto['emisor_extracto']);
+        $this->assertSame('949.75', $saved->cob_importe_neto_acreditado);
+
+        Livewire::test(CollectionDirectory::class)
+            ->set('period', '2026-01')
+            ->assertSee('OP.7038495')
+            ->set('period', '2026-02')
+            ->assertDontSee('OP.7038495')
+            ->assertSee('Limpiar filtros')
+            ->call('clearFilters')
+            ->assertSee('OP.7038495');
+    }
 }

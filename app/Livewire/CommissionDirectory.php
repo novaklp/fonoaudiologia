@@ -69,11 +69,17 @@ class CommissionDirectory extends Component
 
     public bool $specialConfirmed = false;
 
+    public string $pendingSearch = '';
+
+    public string $pendingBankId = '';
+
     public function create(): void
     {
         Gate::authorize('create', LiquidacionClinica::class);
         $this->draft = ['clinic_id' => ctype_digit($this->clinic) ? $this->clinic : '', 'date' => '', 'reference' => '', 'notes' => '', 'ioma' => '', 'private' => ''];
         $this->invoiceIds = $this->entries = [];
+        $this->pendingSearch = '';
+        $this->pendingBankId = '';
         $this->review = null;
         $this->confirmed = false;
         $this->operationToken = (string) Str::uuid();
@@ -82,6 +88,12 @@ class CommissionDirectory extends Component
         $this->showDetails = false;
         $this->showSpecialForm = false;
         $this->showForm = true;
+    }
+
+    public function createForClinic(int $clinicId): void
+    {
+        $this->create();
+        $this->draft['clinic_id'] = (string) $clinicId;
     }
 
     public function createSpecial(): void
@@ -115,7 +127,10 @@ class CommissionDirectory extends Component
         }
         if (! in_array($id, $this->invoiceIds, true)) {
             $this->invoiceIds[] = $id;
-            $this->entries[$id] = ['net_base' => '', 'amount' => ''];
+            $this->entries[$id] = [
+                'net_base' => $candidate['suggested_base'] ?? '',
+                'amount' => $candidate['suggested_amount'] ?? '',
+            ];
         }
         $this->review = null;
         $this->confirmed = false;
@@ -250,8 +265,13 @@ class CommissionDirectory extends Component
             $this->confirmed = false;
             if ($property === 'draft.clinic_id') {
                 $this->invoiceIds = $this->entries = [];
+                $this->pendingSearch = '';
+                $this->pendingBankId = '';
                 $this->resetPage('pendingPage');
             }
+        }
+        if (in_array($property, ['pendingSearch', 'pendingBankId'], true)) {
+            $this->resetPage('pendingPage');
         }
         if (str_starts_with($property, 'special.')) {
             $this->specialReview = null;
@@ -319,7 +339,11 @@ class CommissionDirectory extends Component
         try {
             Validator::make(['clinic' => $this->clinic, 'period' => $this->period], ['clinic' => 'nullable|integer|exists:clinicas,cli_id', 'period' => 'nullable|date_format:Y-m'], [], ['clinic' => 'clínica', 'period' => 'mes de rendición'])->validate();
             $query->when($this->clinic !== '', fn ($query) => $query->where('liq_cli_id', $this->clinic))
-                ->when($this->period !== '', fn ($query) => $query->where('liq_fecha_rendicion', '>=', $this->period.'-01')->where('liq_fecha_rendicion', '<', CarbonImmutable::createFromFormat('!Y-m', $this->period)->addMonth()->format('Y-m-d')));
+                ->when($this->period !== '', function ($query) {
+                    $start = CarbonImmutable::createFromFormat('!Y-m', $this->period)->startOfMonth()->toDateString();
+                    $end = CarbonImmutable::createFromFormat('!Y-m', $this->period)->endOfMonth()->toDateString();
+                    $query->whereBetween('liq_fecha_rendicion', [$start, $end]);
+                });
         } catch (ValidationException $error) {
             foreach ($error->errors() as $field => $messages) {
                 foreach ($messages as $message) {
@@ -334,13 +358,34 @@ class CommissionDirectory extends Component
         }
 
         $pending = null;
+        $pendingBanks = collect();
         $draftRows = collect();
+        $service = app(CommissionService::class);
         if ($this->showForm) {
             Gate::authorize('create', LiquidacionClinica::class);
-            $service = app(CommissionService::class);
             $draftClinic = $this->draft['clinic_id'] ?? '';
             if (is_scalar($draftClinic) && ctype_digit((string) $draftClinic)) {
-                $pending = $service->pendingQuery((int) $draftClinic)->orderBy('fac_periodo')->orderBy('fac_id')->paginate(8, ['*'], 'pendingPage');
+                $basePending = $service->pendingQuery((int) $draftClinic);
+                $pendingBanks = (clone $basePending)->get()
+                    ->flatMap(fn (Factura $inv) => $inv->imputaciones->pluck('cob'))
+                    ->filter()
+                    ->unique('cob_id')
+                    ->sortByDesc('cob_fecha_acreditacion')
+                    ->values();
+
+                $filteredPending = (clone $basePending)
+                    ->when($this->pendingBankId !== '' && ctype_digit($this->pendingBankId), fn ($q) => $q->whereHas('imputaciones', fn ($imp) => $imp->where('imp_cob_id', (int) $this->pendingBankId)))
+                    ->when(trim($this->pendingSearch) !== '', function ($q) {
+                        $term = '%'.trim($this->pendingSearch).'%';
+                        $q->where(fn ($sub) => $sub
+                            ->where('fac_numero', 'like', $term)
+                            ->orWhere('fac_periodo', 'like', $term)
+                            ->orWhere('fac_contexto->paciente', 'like', $term)
+                            ->orWhere('fac_contexto->obra_social', 'like', $term)
+                            ->orWhereHas('imputaciones.cob', fn ($cob) => $cob->where('cob_op_numero', 'like', $term)));
+                    });
+
+                $pending = $filteredPending->orderBy('fac_periodo')->orderBy('fac_id')->paginate(8, ['*'], 'pendingPage');
                 $pending->setCollection($pending->getCollection()->map(fn ($invoice) => $service->candidate($invoice)));
             }
             $draftRows = Factura::with('imputaciones.cob')->whereIn('fac_id', $this->invoiceIds)->orderBy('fac_id')->get()->map(fn ($invoice) => $service->candidate($invoice));
@@ -351,14 +396,15 @@ class CommissionDirectory extends Component
             Gate::authorize('create', LiquidacionClinica::class);
             $specialClinic = $this->special['clinic_id'] ?? '';
             if (is_scalar($specialClinic) && ctype_digit((string) $specialClinic)) {
-                $specialInvoices = app(CommissionService::class)->specialInvoicesQuery((int) $specialClinic)->orderByDesc('fac_periodo')->orderByDesc('fac_id')->limit(100)->get();
+                $specialInvoices = $service->specialInvoicesQuery((int) $specialClinic)->orderByDesc('fac_periodo')->orderByDesc('fac_id')->limit(100)->get();
             }
         }
 
         return view('livewire.commission-directory', [
             'rows' => $query->orderByDesc('liq_fecha_rendicion')->orderByDesc('liq_id')->paginate(12),
             'clinics' => Clinica::orderBy('cli_nombre')->get(['cli_id', 'cli_nombre']), 'current' => $current,
-            'pending' => $pending, 'draftRows' => $draftRows, 'specialInvoices' => $specialInvoices,
+            'pendingSummary' => $service->pendingSummaryByClinic(),
+            'pending' => $pending, 'pendingBanks' => $pendingBanks, 'draftRows' => $draftRows, 'specialInvoices' => $specialInvoices,
             'history' => $current ? AuditoriaLog::with('usu')->where('aud_entidad', 'liquidaciones_clinicas')->where('aud_entidad_id', $current->liq_id)->orderByDesc('aud_id')->paginate(8, ['*'], 'historyPage') : null,
             'presenter' => app(HistoryPresenter::class),
         ])->layout('components.layouts.app');

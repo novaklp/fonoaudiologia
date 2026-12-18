@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AgendaFeedController;
 use App\Http\Controllers\AgendaPdfController;
+use App\Http\Controllers\CobroAnalyzeController;
 use App\Http\Controllers\CollectionFileController;
 use App\Http\Controllers\CollectionReportPdfController;
 use App\Http\Controllers\CommissionFileController;
@@ -42,6 +43,7 @@ Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::get('/reportes/balanza', Livewire\MonthlyBalanceReport::class)->name('balance-report');
     Route::get('/reportes/libro-maestro/xlsx', MasterWorkbookController::class)->name('master-workbook.xlsx');
     Route::get('/reportes/libro-maestro', Livewire\MasterWorkbookReport::class)->name('master-workbook');
+    Route::post('/cobros/analizar', CobroAnalyzeController::class)->middleware('throttle:15,1')->name('collections.analyze');
     Route::get('/cobros/{collectionId}/archivos/{mediaId}', CollectionFileController::class)->whereNumber(['collectionId', 'mediaId'])->name('collections.file');
     Route::get('/recibos/{receiptId}/archivos/{mediaId}', ReceiptFileController::class)->whereNumber(['receiptId', 'mediaId'])->name('receipts.file');
     Route::get('/recibos', Livewire\ReceiptDirectory::class)->name('receipts');

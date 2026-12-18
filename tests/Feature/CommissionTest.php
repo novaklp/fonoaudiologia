@@ -456,4 +456,43 @@ class CommissionTest extends TestCase
         Livewire::test(CommissionDirectory::class)->call('reviewSpecial')->assertForbidden();
         Livewire::test(CommissionDirectory::class)->call('saveSpecial')->assertForbidden();
     }
+
+    public function test_pending_summary_by_clinic_transfer_filter_and_exact_prefill(): void
+    {
+        [$clinic, $coverage] = $this->fixture('25');
+        $unpaid = $this->invoice($clinic, $coverage, null, '2026-01');
+        $paid1 = $this->invoice($clinic, $coverage, null, '2026-02');
+        $paid2 = $this->invoice($clinic, $coverage, null, '2026-03');
+
+        $bank1 = $this->pay($coverage, [$paid1], ['op' => 'OP-TRANSF-01', 'gross' => '100.30', 'withheld' => '0.00', 'net' => '100.30']);
+        $bank2 = $this->pay($coverage, [$paid2], ['op' => 'OP-TRANSF-02', 'gross' => '100.30', 'withheld' => '10.30', 'net' => '90.00']);
+
+        $summary = app(CommissionService::class)->pendingSummaryByClinic();
+        $this->assertCount(1, $summary);
+        $this->assertSame($clinic->cli_id, $summary[0]['clinic_id']);
+        $this->assertSame(2, $summary[0]['count']);
+        $this->assertSame(2, $summary[0]['banks_count']);
+        $this->assertSame('200.60', $summary[0]['gross_total']);
+        // 25% de 100.30 = 25.08 (HALF_UP) + 25% de 90.00 = 22.50 => 47.58
+        $this->assertSame('47.58', $summary[0]['estimated_commission']);
+
+        Livewire::test(CommissionDirectory::class)
+            ->assertSee('Pendiente')
+            ->assertSee('Rendir esta clínica')
+            ->call('createForClinic', $clinic->cli_id)
+            ->assertSet('draft.clinic_id', (string) $clinic->cli_id)
+            ->assertSee('OP-TRANSF-01')
+            ->assertSee('OP-TRANSF-02')
+            ->assertDontSee($unpaid->identificacion)
+            ->set('pendingBankId', (string) $bank1->cob_id)
+            ->assertSee($paid1->identificacion)
+            ->assertDontSee($paid2->identificacion)
+            ->set('pendingBankId', '')
+            ->call('addInvoice', $paid1->fac_id)
+            ->assertSet('entries.'.$paid1->fac_id.'.net_base', '100.30')
+            ->assertSet('entries.'.$paid1->fac_id.'.amount', '25.08')
+            ->call('addInvoice', $paid2->fac_id)
+            ->assertSet('entries.'.$paid2->fac_id.'.net_base', '90.00')
+            ->assertSet('entries.'.$paid2->fac_id.'.amount', '22.50');
+    }
 }

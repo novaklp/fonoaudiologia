@@ -11,6 +11,7 @@ use App\Models\ReciboCobro;
 use App\Models\ReciboEvento;
 use App\Models\Usuario;
 use App\Services\AuditService;
+use App\Services\CatalogService;
 use App\Services\CollectionService;
 use App\Services\InvoiceService;
 use App\Services\ReceiptQueueService;
@@ -268,5 +269,33 @@ class ReceiptTrackingTest extends TestCase
         Livewire::test(ReceiptDirectory::class)->call('reopenReceipt')->assertForbidden();
         $this->expectException(AuthorizationException::class);
         app(ReceiptTrackingService::class)->reopen($receipt->rec_id, 'Profesional bloqueado', true, ReceiptTrackingService::version($receipt->fresh()), (string) Str::uuid());
+    }
+
+    public function test_presencial_postal_channel_is_supported_in_coverage_and_receipt_tracking(): void
+    {
+        [$receipt] = $this->fixture();
+
+        $os = app(CatalogService::class)->save('obras-sociales', null, [
+            'nombre' => 'Cobertura Postal QA',
+            'porcentaje_facturacion' => '100.00',
+            'requiere_recibo' => true,
+            'plazo_recibo_horas' => 72,
+            'recibo_canal' => 'presencial_postal',
+            'recibo_destino' => 'Tucumán 949, CP 1049, CABA',
+        ]);
+        $this->assertSame('presencial_postal', $os->os_recibo_canal);
+
+        $event = $this->record($receipt, [
+            'channel' => 'presencial_postal',
+            'destination' => 'Tucumán 949, CABA',
+            'notes' => 'Enviado por correo postal',
+        ]);
+        $this->assertSame('presencial_postal', $event->rce_canal);
+        $this->assertSame('Tucumán 949, CABA', $event->rce_destino);
+
+        Livewire::test(ReceiptDirectory::class)
+            ->call('show', $receipt->rec_id)
+            ->assertSee('Presencial / correo postal')
+            ->assertSee('Tucumán 949, CABA');
     }
 }

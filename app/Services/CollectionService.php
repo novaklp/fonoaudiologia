@@ -42,7 +42,7 @@ class CollectionService
     {
         Gate::authorize('create', CobroBancario::class);
         $this->token($token);
-        $keys = ['coverage_id', 'bank', 'accredited_at', 'op', 'reference', 'gross', 'withheld', 'net', 'notes'];
+        $keys = ['coverage_id', 'bank', 'accredited_at', 'op', 'reference', 'issuer', 'gross', 'withheld', 'net', 'notes'];
         $input = array_intersect_key($input, array_flip($keys));
         foreach ($input as &$v) {
             if (is_string($v)) {
@@ -51,10 +51,10 @@ class CollectionService
         }unset($v);
         $data = Validator::make($input, [
             'coverage_id' => 'required|integer|exists:obras_sociales,os_id', 'bank' => 'required|string|max:255',
-            'accredited_at' => 'required|date_format:Y-m-d\TH:i', 'op' => 'required|string|max:255', 'reference' => 'nullable|string|max:255',
+            'accredited_at' => 'required|date_format:Y-m-d\TH:i', 'op' => 'required|string|max:255', 'reference' => 'nullable|string|max:255', 'issuer' => 'nullable|string|max:255',
             'gross' => 'required|string', 'withheld' => 'required|string', 'net' => 'required|string', 'notes' => 'nullable|string|max:5000',
-        ], [], ['coverage_id' => 'obra social', 'bank' => 'banco', 'accredited_at' => 'fecha y hora de acreditación', 'op' => 'OP / referencia bancaria', 'gross' => 'bruto', 'withheld' => 'retenciones', 'net' => 'neto'])->validate();
-        foreach (['reference', 'notes'] as $key) {
+        ], [], ['coverage_id' => 'obra social', 'bank' => 'banco', 'accredited_at' => 'fecha y hora de acreditación', 'op' => 'referencia bancaria / OP', 'issuer' => 'emisor del extracto', 'gross' => 'bruto', 'withheld' => 'retenciones', 'net' => 'neto'])->validate();
+        foreach (['reference', 'issuer', 'notes'] as $key) {
             $data[$key] = $data[$key] ?? '';
         }
         $data['coverage_id'] = (int) $data['coverage_id'];
@@ -92,7 +92,7 @@ class CollectionService
             $similar = CobroBancario::where('cob_os_id', $os->os_id)->where('cob_banco', $data['bank'])->where('cob_op_numero', $data['op'])->exists();
             $row = CobroBancario::create(['cob_os_id' => $os->os_id, 'cob_banco' => $data['bank'], 'cob_fecha_acreditacion' => $date->toDateString(), 'cob_acreditado_at' => $date->utc(), 'cob_op_numero' => $data['op'], 'cob_referencia_lote' => $data['reference'] ?: null,
                 'cob_importe_bruto_liquidado' => $data['gross'], 'cob_retenciones' => $data['withheld'], 'cob_importe_neto_acreditado' => $data['net'], 'cob_observaciones' => $data['notes'] ?: null, 'cob_carga_id' => $token, 'cob_usu_id' => Auth::id(),
-                'cob_contexto' => ['entrada' => $data, 'obra_social' => $os->os_nombre, 'cuit' => $os->os_cuit, 'requiere_recibo' => $os->os_requiere_recibo, 'plazo_recibo_horas' => $os->os_plazo_recibo_horas, 'recibo_canal' => $os->os_recibo_canal, 'recibo_destino' => $os->os_recibo_destino, 'recibo_instrucciones' => $os->os_recibo_instrucciones, 'advertencias' => $similar ? ['Existe otra acreditación con la misma obra social, banco y OP. Revisar posible duplicado.'] : []]]);
+                'cob_contexto' => ['entrada' => $data, 'obra_social' => $os->os_nombre, 'cuit' => $os->os_cuit, 'emisor_extracto' => $data['issuer'] ?: null, 'requiere_recibo' => $os->os_requiere_recibo, 'plazo_recibo_horas' => $os->os_plazo_recibo_horas, 'recibo_canal' => $os->os_recibo_canal, 'recibo_destino' => $os->os_recibo_destino, 'recibo_instrucciones' => $os->os_recibo_instrucciones, 'advertencias' => $similar ? ['Existe otra acreditación con la misma obra social, banco y OP. Revisar posible duplicado.'] : []]]);
             app(AuditService::class)->record($row, 'registro_cobro');
 
             return $row;

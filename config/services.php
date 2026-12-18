@@ -37,8 +37,11 @@ return [
 
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-3-flash-preview'),
         'endpoint' => env('GEMINI_ENDPOINT', 'https://generativelanguage.googleapis.com/v1beta'),
+        'per_minute_limit' => (int) env('GEMINI_PER_MINUTE_LIMIT', 10),
+        'daily_limit' => (int) env('GEMINI_DAILY_LIMIT', 50),
+        'cache_minutes' => (int) env('GEMINI_CACHE_MINUTES', 15),
     ],
 
 ];

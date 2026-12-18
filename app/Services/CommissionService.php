@@ -9,8 +9,10 @@ use App\Models\ComisionDetalle;
 use App\Models\Factura;
 use App\Models\LiquidacionClinica;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -22,6 +24,11 @@ class CommissionService
     public static function reference(string $base, string $percentage): string
     {
         return (string) BigDecimal::of($base)->multipliedBy($percentage)->multipliedBy('0.01')->stripTrailingZeros();
+    }
+
+    public static function suggestedAmount(string $base, string $percentage): string
+    {
+        return (string) BigDecimal::of($base)->multipliedBy($percentage)->multipliedBy('0.01')->toScale(2, RoundingMode::HALF_UP);
     }
 
     private static function stable(mixed $value): mixed
@@ -51,6 +58,63 @@ class CommissionService
                     $query->whereColumn('com_fac_id', 'fac_id')->orWhere(fn ($query) => $query->whereNotNull('facturas.fac_pac_id')->whereColumn('com_pac_id', 'fac_pac_id')->whereColumn('com_periodo', 'fac_periodo'));
                 });
             });
+    }
+
+    public function pendingSummaryByClinic(): Collection
+    {
+        Gate::authorize('viewAny', LiquidacionClinica::class);
+
+        $invoices = Factura::with(['cli', 'imputaciones.cob'])
+            ->where('fac_tipo', 'FC')
+            ->where('fac_estado', 'cobrada')
+            ->whereNull('fac_reemplazada_por_id')
+            ->whereNotExists(function ($query) {
+                $query->selectRaw('1')->from('comisiones_detalle')->where('com_tipo', 'normal')->where(function ($query) {
+                    $query->whereColumn('com_fac_id', 'fac_id')->orWhere(fn ($query) => $query->whereNotNull('facturas.fac_pac_id')->whereColumn('com_pac_id', 'fac_pac_id')->whereColumn('com_periodo', 'fac_periodo'));
+                });
+            })
+            ->orderBy('fac_cli_id')
+            ->orderBy('fac_periodo')
+            ->get();
+
+        return $invoices->groupBy('fac_cli_id')->map(function (Collection $group, $clinicId) {
+            $clinic = $group->first()->cli;
+            $grossMinor = 0;
+            $estimatedMinor = 0;
+            $banks = [];
+            $validCount = 0;
+
+            foreach ($group as $invoice) {
+                $cand = $this->candidate($invoice);
+                if ($cand['issue'] !== null) {
+                    continue;
+                }
+                if ($cand['percentage'] === '0.00' && $clinic?->cli_es_propio) {
+                    continue;
+                }
+                $validCount++;
+                $grossMinor += ExactDecimal::minor($invoice->fac_importe_bruto);
+                if ($cand['suggested_amount'] !== '') {
+                    $estimatedMinor += ExactDecimal::minor($cand['suggested_amount']);
+                }
+                if ($cand['bank_id'] !== null) {
+                    $banks[$cand['bank_id']] = true;
+                }
+            }
+
+            if ($validCount === 0) {
+                return null;
+            }
+
+            return [
+                'clinic_id' => (int) $clinicId,
+                'clinic_name' => $clinic?->cli_nombre ?? 'Clínica #'.$clinicId,
+                'count' => $validCount,
+                'banks_count' => count($banks),
+                'gross_total' => CollectionService::decimal($grossMinor),
+                'estimated_commission' => CollectionService::decimal($estimatedMinor),
+            ];
+        })->filter()->values();
     }
 
     private function source(Factura $invoice): array
@@ -83,12 +147,38 @@ class CommissionService
     public function candidate(Factura $invoice): array
     {
         Gate::authorize('viewAny', LiquidacionClinica::class);
-        $row = ['id' => $invoice->fac_id, 'invoice' => $invoice->identificacion, 'patient' => $invoice->fac_contexto['paciente'] ?? 'Institucional / sin contexto', 'period' => $invoice->fac_periodo, 'gross' => $invoice->fac_importe_bruto, 'percentage' => null, 'op' => '', 'bank_net' => null, 'issue' => null];
+        $row = [
+            'id' => $invoice->fac_id,
+            'invoice' => $invoice->identificacion,
+            'patient' => $invoice->fac_contexto['paciente'] ?? 'Institucional / sin contexto',
+            'coverage' => $invoice->fac_contexto['obra_social'] ?? 'Sin contexto histórico',
+            'period' => $invoice->fac_periodo,
+            'gross' => $invoice->fac_importe_bruto,
+            'percentage' => null,
+            'bank_id' => null,
+            'bank_date' => null,
+            'op' => '',
+            'bank_net' => null,
+            'suggested_base' => '',
+            'suggested_amount' => '',
+            'issue' => null,
+        ];
         try {
             $source = $this->source($invoice);
+            $bank = $source['bank'];
             $row['percentage'] = $source['percentage'];
-            $row['op'] = $source['bank']->cob_op_numero;
-            $row['bank_net'] = $source['bank']->cob_importe_neto_acreditado;
+            $row['bank_id'] = $bank->cob_id;
+            $row['bank_date'] = $bank->cob_fecha_acreditacion->format('d/m/Y');
+            $row['op'] = $bank->cob_op_numero;
+            $row['bank_net'] = $bank->cob_importe_neto_acreditado;
+
+            $grossMinor = ExactDecimal::minor($invoice->fac_importe_bruto);
+            $bankNetMinor = ExactDecimal::minor($bank->cob_importe_neto_acreditado);
+            $suggestedBase = CollectionService::decimal(min($grossMinor, $bankNetMinor));
+            $row['suggested_base'] = $suggestedBase;
+            $row['suggested_amount'] = ExactDecimal::minor($source['percentage']) > 0
+                ? self::suggestedAmount($suggestedBase, $source['percentage'])
+                : '';
         } catch (ValidationException $error) {
             $row['issue'] = collect($error->errors())->flatten()->first();
         }

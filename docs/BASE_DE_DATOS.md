@@ -1,6 +1,6 @@
 # Base de datos — esquema real
 
-Generado el 17/12/2026 10:11 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
+Generado el 18/12/2026 09:08 (America/Buenos_Aires) mediante tools/generate-context.php. Solo metadatos: no contiene registros ni secretos.
 
 Motor comprobado: MySQL 8.4.13. No confundir una tabla disponible con una funcionalidad implementada.
 
@@ -91,7 +91,7 @@ Relaciones físicas:
 | os_req_informe_meses | smallint unsigned | Sí | — | No |
 | os_created_at | timestamp | Sí | — | No |
 | os_updated_at | timestamp | Sí | — | No |
-| os_recibo_canal | enum('portal','email') | Sí | — | No |
+| os_recibo_canal | enum('portal','email','presencial_postal') | Sí | — | No |
 | os_recibo_destino | varchar(255) | Sí | — | No |
 | os_recibo_instrucciones | text | Sí | — | No |
 
@@ -344,7 +344,7 @@ Relaciones físicas:
 | rce_carga_id | char(36) | No | — | No |
 | rce_estado | enum('enviado','confirmado','reabierto') | No | — | No |
 | rce_fecha | datetime | No | — | No |
-| rce_canal | enum('portal','email') | No | — | No |
+| rce_canal | enum('portal','email','presencial_postal') | No | — | No |
 | rce_destino | varchar(255) | No | — | No |
 | rce_observaciones | text | Sí | — | No |
 | rce_created_at | timestamp | Sí | — | No |

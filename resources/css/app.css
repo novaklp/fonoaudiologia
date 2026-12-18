@@ -2964,3 +2964,133 @@ h2 {
     overflow:visible;
   }
 }
+
+/* Flujo guiado de cobros (CHG-0051) */
+.cobro-dropzone {
+  border: 1.5px dashed var(--line-strong, var(--line));
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.cobro-dropzone.is-dragging {
+  border-color: var(--accent);
+  background: light-dark(#ecfdf5, rgba(16, 185, 129, .12));
+}
+.cobro-dropzone-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cobro-dropzone-head strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.cobro-analysis-banner {
+  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.cobro-analysis-banner.is-ok {
+  border-color: light-dark(#a7f3d0, rgba(16, 185, 129, .38));
+  background: light-dark(#ecfdf5, rgba(16, 185, 129, .12));
+}
+.cobro-analysis-banner.is-warn {
+  border-color: light-dark(#fde68a, rgba(245, 158, 11, .38));
+  background: light-dark(#fffbeb, rgba(245, 158, 11, .12));
+}
+.cobro-analysis-banner.is-error {
+  border-color: light-dark(#fecaca, rgba(239, 68, 68, .4));
+  background: light-dark(#fef2f2, rgba(239, 68, 68, .12));
+}
+.cobro-guided-invoices {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cobro-guided-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+}
+.cobro-guided-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cobro-guided-summary small {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.cobro-guided-summary strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.invoice-choice.is-suggested {
+  border-color: light-dark(#10b981, rgba(52, 211, 153, .5));
+  background: light-dark(#f0fdf4, rgba(16, 185, 129, .1));
+}
+
+/* Tarjetas de comisiones pendientes por clínica (CHG-0053) */
+.commission-pending-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.commission-pending-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.commission-pending-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.commission-pending-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+}
+.commission-pending-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.commission-pending-metrics small {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.commission-pending-metrics strong {
+  color: var(--ink);
+  font-size: 14px;
+}
